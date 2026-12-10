@@ -21,6 +21,7 @@ public final class Aew1Command {
       BattlefieldCommand.attachTo(root);
       root.then(BreakthroughCommand.tree());
       LoadoutCommand.attachTo(root);
+      FormationCommand.attachTo(root);
       dispatcher.register(root);
    }
 }

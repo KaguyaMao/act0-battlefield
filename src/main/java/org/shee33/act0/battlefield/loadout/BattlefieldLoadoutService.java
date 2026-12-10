@@ -26,7 +26,10 @@ import org.shee33.act0.battlefield.core.arena.LoadoutSlot;
 import org.shee33.act0.battlefield.data.ArenaKey;
 import org.shee33.act0.battlefield.data.BattlefieldData;
 import org.shee33.act0.battlefield.data.PlayerLoadoutStore;
+import org.shee33.act0.battlefield.formation.FormationClassDef;
+import org.shee33.act0.battlefield.formation.SlotOption;
 import org.shee33.act0.battlefield.integration.TaczGunBridge;
+import org.shee33.act0.battlefield.match.MatchFormationSession;
 import org.shee33.act0.battlefield.network.DeployLoadoutDto;
 import org.shee33.act0.battlefield.network.DeploySlotDto;
 import org.slf4j.Logger;
@@ -72,6 +75,11 @@ public final class BattlefieldLoadoutService {
          return DeployLoadoutDto.empty();
       }
 
+      MatchFormationSession.Resolved formation = formationLoadout(player, arenaKey);
+      if (formation != null) {
+         return formationDeployLoadout(formation);
+      }
+
       SoldierClass soldierClass = classOf(player, arenaKey);
       LoadoutPresetDef preset = effectivePreset(player, arenaKey, faction, soldierClass);
       if (preset == null) {
@@ -106,6 +114,12 @@ public final class BattlefieldLoadoutService {
    }
 
    public static boolean setSelectedClass(ServerPlayer player, @Nullable String arenaKey, @Nullable String classId) {
+      MatchFormationSession session = MatchFormationSession.forArena(arenaKey);
+      if (player != null && session != null && session.classDefOf(player.getUUID()) != null) {
+         // The side fields a formation: class ids are the formation's own, with caps.
+         return classId != null && session.selectClass(player, classId);
+      }
+
       SoldierClass soldierClass = SoldierClass.byId(classId);
       if (player != null && arenaKey != null && soldierClass != null) {
          PlayerLoadoutStore.get(player.server).setSelectedClass(player.getUUID(), arenaKey, soldierClass);
@@ -129,6 +143,12 @@ public final class BattlefieldLoadoutService {
    }
 
    public static void apply(ServerPlayer player, @Nullable String arenaKey, Faction faction) {
+      MatchFormationSession.Resolved formation = player == null ? null : formationLoadout(player, arenaKey);
+      if (formation != null) {
+         applyFormation(player, formation);
+         return;
+      }
+
       if (player != null) {
          SoldierClass soldierClass = classOf(player, arenaKey);
          LoadoutPresetDef preset = effectivePreset(player, arenaKey, faction, soldierClass);
@@ -152,6 +172,55 @@ public final class BattlefieldLoadoutService {
 
          player.getInventory().setChanged();
       }
+   }
+
+   /** The member's formation loadout when their side fields a formation in this arena's match, else null. */
+   @Nullable
+   private static MatchFormationSession.Resolved formationLoadout(ServerPlayer player, @Nullable String arenaKey) {
+      MatchFormationSession session = MatchFormationSession.forArena(arenaKey);
+      return session == null ? null : session.resolvedFor(player);
+   }
+
+   private static DeployLoadoutDto formationDeployLoadout(MatchFormationSession.Resolved formation) {
+      List<DeploySlotDto> slots = new ArrayList<>();
+      for (LoadoutSlot slot : LoadoutPresetDef.PRESET_SLOTS) {
+         SlotOption option = formation.slots().get(slot);
+         if (option != null) {
+            slots.add(new DeploySlotDto(slot.hotbarIndex(), option.itemId(), option.ammo(), option.label()));
+         }
+      }
+
+      FormationClassDef classDef = formation.classDef();
+      return new DeployLoadoutDto(classDef.id(), formation.formation().id(), classDef.name(), slots);
+   }
+
+   /**
+    * Issues a formation loadout. Same item construction as legacy presets ({@link #stackFor});
+    * non-weapon stack sizes come from the option's {@code count}.
+    */
+   private static void applyFormation(ServerPlayer player, MatchFormationSession.Resolved formation) {
+      player.getInventory().clearContent();
+      player.getInventory().armor.clear();
+      for (LoadoutSlot slot : LoadoutPresetDef.PRESET_SLOTS) {
+         SlotOption option = formation.slots().get(slot);
+         if (option == null) {
+            continue;
+         }
+
+         ItemStack stack = stackFor(slot, option.itemId(), option.ammo(), option.nbt());
+         if (stack.isEmpty()) {
+            continue;
+         }
+
+         if (!LoadoutPresetDef.isWeaponSlot(slot)) {
+            stack.setCount(Math.max(1, Math.min(option.count(), stack.getMaxStackSize())));
+         }
+
+         player.getInventory().setItem(slot.hotbarIndex(), stack);
+      }
+
+      applyArmor(player, formation.classDef().armor());
+      player.getInventory().setChanged();
    }
 
    private static void applyArmor(ServerPlayer player, LoadoutPresetDef.ArmorSet armor) {

@@ -237,11 +237,28 @@ public final class RedeployService {
 
    private void pushLoadoutConfig(ServerPlayer player) {
       BattlefieldNetwork.sendLoadoutConfig(player, LoadoutConfigService.snapshot(player, this.arenaKey));
+      MatchFormationSession formations = MatchFormationSession.forArena(this.arenaKey);
+      if (formations != null) {
+         formations.pushLoadout(player);
+      }
+   }
+
+   /** Re-sends the deploy-screen loadout summary after a formation pick changed it. */
+   public void refreshDeployLoadout(ServerPlayer player) {
+      if (this.redeployReadyTick.containsKey(player.getUUID())) {
+         BattlefieldNetwork.sendDeployLoadout(player, this.deployLoadoutFor(player));
+      }
    }
 
    public void handleDeployAction(ServerPlayer player, String kind, String targetId) {
       UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
+      MatchFormationSession formations = MatchFormationSession.forArena(this.arenaKey);
+      if (formations != null && formations.isSelecting()) {
+         // Nobody enters the field before both formations are decided: the loadout would be wrong.
+         return;
+      }
+
       if (faction != null && this.redeployReadyTick.containsKey(id)) {
          String normalized = normalizeDeployKind(kind);
          String target = targetId != null ? targetId : "";

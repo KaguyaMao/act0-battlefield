@@ -10,9 +10,10 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class BattlefieldNetwork {
-   private static final String PROTOCOL = "28";
+   /** 29: formation flow, formation loadout, vote and customize packets added. */
+   private static final String PROTOCOL = "29";
    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      new ResourceLocation("act0_battlefield", "main"), () -> "28", "28"::equals, "28"::equals
+      new ResourceLocation("act0_battlefield", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
    );
 
    private BattlefieldNetwork() {
@@ -265,6 +266,47 @@ public final class BattlefieldNetwork {
          SyncOutOfBoundsPacket::handle,
          Optional.of(NetworkDirection.PLAY_TO_CLIENT)
       );
+      // Formation system (protocol 29). Appended so the ids of older packets stay unchanged.
+      CHANNEL.registerMessage(
+         id++,
+         SyncFormationFlowPacket.class,
+         SyncFormationFlowPacket::encode,
+         SyncFormationFlowPacket::decode,
+         SyncFormationFlowPacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+      );
+      CHANNEL.registerMessage(
+         id++,
+         SyncFormationLoadoutPacket.class,
+         SyncFormationLoadoutPacket::encode,
+         SyncFormationLoadoutPacket::decode,
+         SyncFormationLoadoutPacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+      );
+      CHANNEL.registerMessage(
+         id++,
+         FormationVotePacket.class,
+         FormationVotePacket::encode,
+         FormationVotePacket::decode,
+         FormationVotePacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_SERVER)
+      );
+      CHANNEL.registerMessage(
+         id++,
+         FormationCustomizePacket.class,
+         FormationCustomizePacket::encode,
+         FormationCustomizePacket::decode,
+         FormationCustomizePacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_SERVER)
+      );
+   }
+
+   public static void sendFormationFlow(ServerPlayer player, FormationFlowDto flow) {
+      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SyncFormationFlowPacket(flow));
+   }
+
+   public static void sendFormationLoadout(ServerPlayer player, FormationLoadoutDto loadout) {
+      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SyncFormationLoadoutPacket(loadout));
    }
 
    public static void sendDamageDirection(ServerPlayer player, float bearingRad) {

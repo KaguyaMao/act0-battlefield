@@ -13,6 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig.Type;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.shee33.act0.battlefield.bot.mc.BotManager;
+import org.shee33.act0.battlefield.formation.FormationLifecycle;
 import org.shee33.act0.battlefield.hologram.BattlefieldEntranceHolograms;
 import org.shee33.act0.battlefield.match.BreakthroughManager;
 import org.shee33.act0.battlefield.match.ConquestManager;
@@ -38,6 +39,7 @@ public final class Act0Battlefield {
       MinecraftForge.EVENT_BUS.register(MANAGER);
       MinecraftForge.EVENT_BUS.register(BREAKTHROUGH_MANAGER);
       MinecraftForge.EVENT_BUS.register(BotManager.INSTANCE);
+      MinecraftForge.EVENT_BUS.register(FormationLifecycle.INSTANCE);
       MinecraftForge.EVENT_BUS.register(BattlefieldEntranceHolograms.INSTANCE);
       MinecraftForge.EVENT_BUS.register(new MatchChatHandler(MANAGER, BREAKTHROUGH_MANAGER));
       LOGGER.info("{}constructed", "[ACT/0/Battlefield] ");

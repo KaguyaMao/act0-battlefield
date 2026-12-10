@@ -2,6 +2,7 @@ package org.shee33.act0.battlefield;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.ForgeConfigSpec.BooleanValue;
+import net.minecraftforge.common.ForgeConfigSpec.ConfigValue;
 import net.minecraftforge.common.ForgeConfigSpec.Builder;
 import net.minecraftforge.common.ForgeConfigSpec.DoubleValue;
 import net.minecraftforge.common.ForgeConfigSpec.IntValue;
@@ -30,6 +31,12 @@ public final class BattlefieldConfig {
    public static final DoubleValue MATCH_RETURN_Z;
    public static final DoubleValue MATCH_RETURN_YAW;
    public static final DoubleValue MATCH_RETURN_PITCH;
+   public static final BooleanValue FORMATIONS_ENABLED;
+   public static final IntValue FORMATION_POOL_SIZE;
+   public static final IntValue FORMATION_VOTE_SECONDS;
+   public static final IntValue FORMATION_REVEAL_SECONDS;
+   public static final IntValue FORMATION_EARLY_FINISH_SECONDS;
+   public static final ConfigValue<String> FORMATION_FIRST_SIDE;
 
    private BattlefieldConfig() {
    }
@@ -84,6 +91,23 @@ public final class BattlefieldConfig {
       MATCH_RETURN_YAW = builder.comment("Custom return yaw (degrees). Only used when useCustomCoords = true.").defineInRange("returnYaw", 0.0, -180.0, 180.0);
       MATCH_RETURN_PITCH = builder.comment("Custom return pitch (degrees). Only used when useCustomCoords = true.")
          .defineInRange("returnPitch", 0.0, -90.0, 90.0);
+      builder.pop();
+      builder.push("formations");
+      FORMATIONS_ENABLED = builder.comment(
+            "Formation (编制) selection before each match. Formations are JSON files in config/act0_battlefield/formations/. When disabled, or when no formation fits the map, matches use the map's legacy presets as before."
+         )
+         .define("enabled", true);
+      FORMATION_POOL_SIZE = builder.comment("Formations drawn at random into each match's pool; each side votes among this many cards")
+         .defineInRange("poolSize", 6, 1, 12);
+      FORMATION_VOTE_SECONDS = builder.comment("Seconds each side has to vote for its formation").defineInRange("voteSeconds", 20, 3, 120);
+      FORMATION_REVEAL_SECONDS = builder.comment("Seconds the reveal screen (both formations) stays before the deploy countdown")
+         .defineInRange("revealSeconds", 6, 1, 30);
+      FORMATION_EARLY_FINISH_SECONDS = builder.comment("Once every player of the voting side has voted, the vote ends after at most this many seconds")
+         .defineInRange("earlyFinishSeconds", 3, 1, 30);
+      FORMATION_FIRST_SIDE = builder.comment(
+            "Which side votes first in Conquest: RANDOM, ALPHA or BRAVO. Breakthrough always lets the attackers (ALPHA) vote first, as in Espetro's AAS."
+         )
+         .define("conquestFirstSide", "RANDOM", value -> value instanceof String text && (text.equals("RANDOM") || text.equals("ALPHA") || text.equals("BRAVO")));
       builder.pop();
       SPEC = builder.build();
    }

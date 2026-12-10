@@ -41,6 +41,7 @@ import org.shee33.act0.battlefield.bot.mc.BotManager;
 import org.shee33.act0.battlefield.core.CapturePoint;
 import org.shee33.act0.battlefield.core.ConquestRules;
 import org.shee33.act0.battlefield.core.Faction;
+import org.shee33.act0.battlefield.formation.FlowStep;
 import org.shee33.act0.battlefield.core.MatchPhase;
 import org.shee33.act0.battlefield.core.SquadJoinRules;
 import org.shee33.act0.battlefield.core.SupplyRules;
@@ -131,6 +132,9 @@ public final class ConquestMatch {
    private long alphaEmptySinceTick = -1L;
    private long bravoEmptySinceTick = -1L;
    private static final long EMPTY_FACTION_TIMEOUT_TICKS = 1200L;
+   /** Formation vote/reveal before the deploy countdown; null = legacy map presets. */
+   @Nullable
+   private final MatchFormationSession formations;
 
    public ConquestMatch(
       ServerLevel level, ServerLevel lobbyLevel, ConquestRules rules, List<ControlPointDef> defs, Map<UUID, Faction> roster, BattlefieldData data
@@ -187,10 +191,22 @@ public final class ConquestMatch {
          "征服模式",
          this.arenaKey
       );
+      this.formations = MatchFormationSession.open(
+         this.server,
+         this.arenaKey,
+         "征服",
+         this.factionOf,
+         this.squadManager::squadIdOf,
+         this.data::factionNames,
+         this.redeployService::refreshDeployLoadout,
+         MatchFormationSession.conquestFirstSide()
+      );
    }
 
    public void begin() {
-      this.startCountdownTicks = (Integer)BattlefieldConfig.START_COUNTDOWN_TICKS.get();
+      boolean selecting = this.formationSelecting();
+      // While formations are voted on, the deploy countdown waits; see startDeployCountdown().
+      this.startCountdownTicks = selecting ? 0 : (Integer)BattlefieldConfig.START_COUNTDOWN_TICKS.get();
       this.startCountdownLastSecond = -1;
       this.setupNameTagTeams();
 
@@ -202,8 +218,39 @@ public final class ConquestMatch {
          }
       }
 
-      this.showTitle("§e准备", "§7部署界面选好配装与部署点，5 秒后对局开始", 5, 30, 8);
+      if (selecting) {
+         this.formations.broadcastFlow();
+         this.showTitle("§e编制投票", "§7双方依次投票选择本局编制", 5, 30, 8);
+      } else {
+         this.showTitle("§e准备", "§7部署界面选好配装与部署点，5 秒后对局开始", 5, 30, 8);
+      }
+
       this.broadcastHud();
+   }
+
+   private boolean formationSelecting() {
+      return this.formations != null && this.formations.isSelecting();
+   }
+
+   /** Called once the formation reveal ends: starts the usual deploy countdown. */
+   private void startDeployCountdown() {
+      this.startCountdownTicks = (Integer)BattlefieldConfig.START_COUNTDOWN_TICKS.get();
+      this.startCountdownLastSecond = -1;
+      this.setupNameTagTeams();
+      for (UUID id : this.factionOf.keySet()) {
+         ServerPlayer p = this.player(id);
+         if (p != null) {
+            this.redeployService.refreshDeployLoadout(p);
+            this.redeployService.refreshDeployStatus(p);
+         }
+      }
+
+      this.showTitle("§e准备", "§7部署界面选好兵种、配装与部署点", 5, 30, 8);
+   }
+
+   @Nullable
+   public MatchFormationSession formations() {
+      return this.formations;
    }
 
    public boolean addLatecomer(ServerPlayer player, Faction faction) {
@@ -214,10 +261,9 @@ public final class ConquestMatch {
          RelativeTeamSync.reset(id);
          this.squadManager.assignLatecomer(id, faction);
          this.setupNameTagTeams();
-         if (this.startCountdownTicks > 0) {
-            this.beginRedeploy(player, faction);
-         } else {
-            this.beginRedeploy(player, faction);
+         this.beginRedeploy(player, faction);
+         if (this.formations != null) {
+            this.formations.onMemberJoined(player);
          }
 
          this.broadcast("§b" + player.getGameProfile().getName() + " §7加入了 " + this.coloredFaction(faction) + "§7。");
@@ -238,6 +284,11 @@ public final class ConquestMatch {
       this.clearRelativeTeamsFor(player);
       this.clearEnemyGlowFor(player);
       this.clearEnemyGlowTarget(player);
+      if (this.formations != null) {
+         this.formations.onMemberLeft(id);
+         this.formations.clearClient(player);
+      }
+
       this.clearRedeployState(player, true);
       MatchReturnLocation.returnToMainWorld(player, this.data);
       player.getInventory().clearContent();
@@ -297,6 +348,19 @@ public final class ConquestMatch {
    public void tick() {
       if (!this.ended && !this.paused) {
          this.checkEmptyFactionTimeout();
+         if (!this.ended && this.formationSelecting()) {
+            if (this.formations.tick()) {
+               this.startDeployCountdown();
+            }
+
+            if (++this.hudAccum >= this.hudInterval) {
+               this.hudAccum = 0;
+               this.broadcastHud();
+            }
+
+            return;
+         }
+
          if (!this.ended) {
             if (this.startCountdownTicks > 0) {
                this.tickStartCountdown();
@@ -534,6 +598,10 @@ public final class ConquestMatch {
          this.sendFireLockToAll(false);
          this.sendMatchStartFxToAll();
          this.showTitle("§a§l战斗开始", "", 2, 24, 8);
+         if (this.formations != null) {
+            this.formations.setStep(FlowStep.BATTLE);
+         }
+
          this.playToAll(SoundEvents.PLAYER_LEVELUP, 1.0F);
          this.broadcast("§a大战场正式开始！");
       }
@@ -656,7 +724,7 @@ public final class ConquestMatch {
    public boolean shouldCancelDamage(UUID victimId, @Nullable UUID attackerId) {
       if (!this.factionOf.containsKey(victimId)) {
          return false;
-      } else if (this.startCountdownTicks > 0) {
+      } else if (this.formationSelecting() || this.startCountdownTicks > 0) {
          return true;
       } else if (this.redeployService.isRedeploying(victimId)) {
          return true;
@@ -692,6 +760,10 @@ public final class ConquestMatch {
          } else {
             BattlefieldNetwork.sendVanillaHudMode(player, this.data.vanillaHudMode(), this.data.pointZoneHud());
             this.redeployService.onPlayerLogin(player, faction);
+            if (this.formations != null) {
+               this.formations.onMemberJoined(player);
+            }
+
             if (!this.redeployService.isRedeploying(id)) {
                player.setInvulnerable(false);
                BattlefieldNetwork.sendBattleHud(player, this.buildHudFor(player));
@@ -752,6 +824,10 @@ public final class ConquestMatch {
 
    private void end(Faction w) {
       if (!this.ended) {
+         if (this.formations != null) {
+            this.formations.close();
+         }
+
          BotManager.INSTANCE.onMatchEnded(this.level.dimension());
          this.ended = true;
          this.winner = w;
@@ -992,6 +1068,10 @@ public final class ConquestMatch {
 
    public void abort() {
       if (!this.ended) {
+         if (this.formations != null) {
+            this.formations.close();
+         }
+
          this.ended = true;
          this.clearNameTagTeams();
 
@@ -1482,11 +1562,11 @@ public final class ConquestMatch {
    }
 
    private String factionName(Faction faction) {
-      return this.data.factionNames().name(faction);
+      return this.formations != null ? this.formations.sideName(faction) : this.data.factionNames().name(faction);
    }
 
    private String coloredFaction(Faction faction) {
-      return this.data.factionNames().colored(faction);
+      return faction.colorCode() + this.factionName(faction);
    }
 
    static int factionCode(@Nullable Faction faction) {
@@ -2408,6 +2488,8 @@ public final class ConquestMatch {
    public MatchPhase phase() {
       if (this.ended) {
          return MatchPhase.ENDED;
+      } else if (this.formationSelecting()) {
+         return MatchPhase.COUNTDOWN;
       } else {
          return this.startCountdownTicks > 0 ? MatchPhase.COUNTDOWN : MatchPhase.LIVE;
       }

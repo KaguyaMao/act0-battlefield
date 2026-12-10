@@ -88,3 +88,19 @@ main@f904ccb）的阶段链、编制随机池、编制 JSON 与职业/变体设�
   取第一个 `nextInt(2)` 恒相同，无法覆盖并列随机；改为单个生成器多次抽取（合同不变）。
   生产中每局种子取随机 64 位值，不受此影响。
 - 下一步：对局接入（会话、网络、配置项、两种模式）、发装接入、Bot。
+
+### 2026-12-10 P2/P3 对局接入完成（服务端）
+
+- `MatchFormationSession`（每局一个，按地图键查找）：投票流程推进、全员投票提前结束、阶段播报、
+  兵种分配与人数上限、逐槽选择持久化（`PlayerFormationStore`，主世界存档）、Bot 按 UUID 与本局种子
+  随机兵种和选项、流程状态线后续步骤（部署/战斗）、成员加入/离开/重连、对局结束关闭。
+- 征服：先手按配置 `conquestFirstSide`（默认随机）；突破：进攻方（ALPHA）先手。投票与揭示期间部署
+  倒计时暂停、伤害取消、拒绝部署请求；揭示结束后开始原有倒计时。阵营显示名改为编制简称。
+- 发装：`BattlefieldLoadoutService.apply/readDeployLoadout/setSelectedClass` 在本方有编制时走编制路径，
+  否则沿用地图旧配装（未启用编制、本图无可用编制、该方无候选时）。非武器槽按选项 `count` 发放数量。
+- 网络协议 28→29，新增 4 个包（流程同步、配装同步、投票、逐槽自定义）；新包追加在末尾，旧包编号不变。
+- `/aew1 formation list|reload|delete|skip|import-legacy`（OP 2 级）；服务器启动时加载
+  `config/act0_battlefield/formations/`，首次写出 `example_mech_infantry.json.example`（不入池）。
+- 验证：`compileJava` 与 37 项单测通过。对局接入部分无自动化覆盖（依赖运行中的服务器与玩家），
+  投票、揭示、兵种上限、Bot 发装、重连等需实机验证，记为待用户测试。
+- 下一步：P4 客户端界面（投票、揭示、部署界面兵种栏、逐槽自定义）。

@@ -39,6 +39,7 @@ import org.shee33.act0.battlefield.core.BreakthroughRules;
 import org.shee33.act0.battlefield.core.CapturePoint;
 import org.shee33.act0.battlefield.core.ConquestRules;
 import org.shee33.act0.battlefield.core.Faction;
+import org.shee33.act0.battlefield.formation.FlowStep;
 import org.shee33.act0.battlefield.core.Sector;
 import org.shee33.act0.battlefield.core.SquadJoinRules;
 import org.shee33.act0.battlefield.core.SupplyRules;
@@ -126,6 +127,9 @@ public final class BreakthroughMatch {
    private long alphaEmptySinceTick = -1L;
    private long bravoEmptySinceTick = -1L;
    private static final long EMPTY_FACTION_TIMEOUT_TICKS = 1200L;
+   /** Formation vote/reveal before the deploy countdown; null = legacy map presets. */
+   @Nullable
+   private final MatchFormationSession formations;
 
    public BreakthroughMatch(
       ServerLevel level, ServerLevel lobbyLevel, BreakthroughRules rules, List<ControlPointDef> defs, Map<UUID, Faction> roster, BattlefieldData data
@@ -191,6 +195,17 @@ public final class BreakthroughMatch {
          "突破模式",
          this.arenaKey
       );
+      // Attackers (ALPHA) choose first, as in Espetro's AAS flow.
+      this.formations = MatchFormationSession.open(
+         this.server,
+         this.arenaKey,
+         "突破",
+         this.factionOf,
+         this.squadManager::squadIdOf,
+         this.data::factionNames,
+         this.redeployService::refreshDeployLoadout,
+         Faction.ALPHA
+      );
       this.captureRules = ConquestRules.builder()
          .startingTickets(1.0)
          .captureSeconds(rules.captureSeconds())
@@ -201,7 +216,9 @@ public final class BreakthroughMatch {
    }
 
    public void begin() {
-      this.startCountdownTicks = (Integer)BattlefieldConfig.START_COUNTDOWN_TICKS.get();
+      boolean selecting = this.formationSelecting();
+      // While formations are voted on, the deploy countdown waits; see startDeployCountdown().
+      this.startCountdownTicks = selecting ? 0 : (Integer)BattlefieldConfig.START_COUNTDOWN_TICKS.get();
       this.startCountdownLastSecond = -1;
       this.setupNameTagTeams();
 
@@ -221,7 +238,42 @@ public final class BreakthroughMatch {
          }
       }
 
-      this.showTitle("§e准备", "§7部署界面选好配装与部署点，5 秒后突破开始", 5, 30, 8);
+      if (selecting) {
+         this.formations.broadcastFlow();
+         this.showTitle("§e编制投票", "§7进攻方先选编制，随后防守方", 5, 30, 8);
+      } else {
+         this.showTitle("§e准备", "§7部署界面选好配装与部署点，5 秒后突破开始", 5, 30, 8);
+      }
+   }
+
+   private boolean formationSelecting() {
+      return this.formations != null && this.formations.isSelecting();
+   }
+
+   /** Before the battle: formation selection or the deploy countdown. */
+   private boolean isPreMatch() {
+      return this.formationSelecting() || this.startCountdownTicks > 0;
+   }
+
+   /** Called once the formation reveal ends: starts the usual deploy countdown. */
+   private void startDeployCountdown() {
+      this.startCountdownTicks = (Integer)BattlefieldConfig.START_COUNTDOWN_TICKS.get();
+      this.startCountdownLastSecond = -1;
+      this.setupNameTagTeams();
+      for (UUID id : this.factionOf.keySet()) {
+         ServerPlayer p = this.player(id);
+         if (p != null) {
+            this.redeployService.refreshDeployLoadout(p);
+            this.redeployService.refreshDeployStatus(p);
+         }
+      }
+
+      this.showTitle("§e准备", "§7部署界面选好兵种、配装与部署点", 5, 30, 8);
+   }
+
+   @Nullable
+   public MatchFormationSession formations() {
+      return this.formations;
    }
 
    public boolean addLatecomer(ServerPlayer player, Faction faction) {
@@ -232,10 +284,9 @@ public final class BreakthroughMatch {
          RelativeTeamSync.reset(id);
          this.squadManager.assignLatecomer(id, faction);
          this.setupNameTagTeams();
-         if (this.startCountdownTicks > 0) {
-            this.beginRedeploy(player, faction);
-         } else {
-            this.beginRedeploy(player, faction);
+         this.beginRedeploy(player, faction);
+         if (this.formations != null) {
+            this.formations.onMemberJoined(player);
          }
 
          this.broadcast("§b" + player.getGameProfile().getName() + " §7加入了 " + this.coloredFaction(faction) + "§7。");
@@ -255,6 +306,11 @@ public final class BreakthroughMatch {
       this.clearEnemyGlowFor(player);
       this.clearEnemyGlowTarget(player);
       this.clearRelativeTeamsFor(player);
+      if (this.formations != null) {
+         this.formations.onMemberLeft(id);
+         this.formations.clearClient(player);
+      }
+
       this.clearRedeployState(player, true);
       MatchReturnLocation.returnToMainWorld(player, this.data);
       player.getInventory().clearContent();
@@ -309,6 +365,19 @@ public final class BreakthroughMatch {
    public void tick() {
       if (!this.ended) {
          this.checkEmptyFactionTimeout();
+         if (!this.ended && this.formationSelecting()) {
+            if (this.formations.tick()) {
+               this.startDeployCountdown();
+            }
+
+            if (++this.hudAccum >= this.hudInterval) {
+               this.hudAccum = 0;
+               this.broadcastHud();
+            }
+
+            return;
+         }
+
          if (!this.ended) {
             if (this.startCountdownTicks > 0) {
                this.tickStartCountdown();
@@ -393,6 +462,10 @@ public final class BreakthroughMatch {
          this.sendFireLockToAll(false);
          this.sendMatchStartFxToAll();
          this.showTitle("§a§l突破开始", "§7进攻方推进！防守方守住阵地！", 2, 24, 8);
+         if (this.formations != null) {
+            this.formations.setStep(FlowStep.BATTLE);
+         }
+
          this.playToAll(SoundEvents.PLAYER_LEVELUP, 1.0F);
          this.broadcast("§a突破模式正式开始！");
       }
@@ -921,7 +994,7 @@ public final class BreakthroughMatch {
    public boolean shouldCancelDamage(UUID victimId, @Nullable UUID attackerId) {
       if (!this.factionOf.containsKey(victimId)) {
          return false;
-      } else if (this.startCountdownTicks > 0) {
+      } else if (this.isPreMatch()) {
          return true;
       } else if (this.redeployService.isRedeploying(victimId)) {
          return true;
@@ -1412,6 +1485,10 @@ public final class BreakthroughMatch {
 
    private void end(Faction w) {
       if (!this.ended) {
+         if (this.formations != null) {
+            this.formations.close();
+         }
+
          this.ended = true;
          this.winner = w;
          this.clearNameTagTeams();
@@ -1459,6 +1536,10 @@ public final class BreakthroughMatch {
 
    public void abort() {
       if (!this.ended) {
+         if (this.formations != null) {
+            this.formations.close();
+         }
+
          this.ended = true;
          this.clearNameTagTeams();
 
@@ -1621,6 +1702,10 @@ public final class BreakthroughMatch {
          } else {
             BattlefieldNetwork.sendVanillaHudMode(player, this.data.vanillaHudMode(), this.data.pointZoneHud());
             this.redeployService.onPlayerLogin(player, faction);
+            if (this.formations != null) {
+               this.formations.onMemberJoined(player);
+            }
+
             BattlefieldNetwork.sendBreakthroughHud(player, this.buildHudFor(player));
          }
       }
@@ -1629,7 +1714,7 @@ public final class BreakthroughMatch {
    public BreakthroughHudDto buildHudFor(ServerPlayer viewer) {
       UUID viewerId = viewer.getUUID();
       Faction viewerFaction = this.factionOf.get(viewerId);
-      int phase = this.startCountdownTicks > 0 ? 0 : (this.ended ? 2 : 1);
+      int phase = this.isPreMatch() ? 0 : (this.ended ? 2 : 1);
       int winnerCode = this.winner == null ? 0 : (this.winner == Faction.ALPHA ? 1 : 2);
       List<BreakthroughPointDto> pointDtos = new ArrayList<>(this.points.size());
 
@@ -1907,11 +1992,11 @@ public final class BreakthroughMatch {
    }
 
    private String factionName(Faction faction) {
-      return this.data.factionNames().name(faction);
+      return this.formations != null ? this.formations.sideName(faction) : this.data.factionNames().name(faction);
    }
 
    private String coloredFaction(Faction faction) {
-      return this.data.factionNames().colored(faction);
+      return faction.colorCode() + this.factionName(faction);
    }
 
    private void broadcast(String msg) {
