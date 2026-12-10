@@ -1,0 +1,95 @@
+{
+  "name": "示例机械化步兵旅",
+  "short_name": "机步旅",
+  "description": "示例编制：四个基础兵种 + 机枪手。物品 ID 需与服务器安装的 TaCZ 枪包一致。",
+  "faction_id": "EXAMPLE_BLUE",
+  "color": "3D7DD8",
+  "icon": "★",
+  "image": "",
+  "maps": [],
+  "sides": [],
+  "classes": [
+    {
+      "id": "rifleman",
+      "name": "步枪兵",
+      "description": "突击步枪 + 榴弹，前线主力",
+      "role": "assault",
+      "icon": "",
+      "max_players": 0,
+      "max_per_squad": 0,
+      "armor": { "helmet": "minecraft:iron_helmet", "chest": "", "legs": "", "boots": "" },
+      "slots": {
+        "primary": {
+          "default": "m4a1",
+          "optional": false,
+          "options": [
+            { "id": "m4a1", "item": "tacz:m4a1", "ammo": 210 },
+            { "id": "hk416d", "item": "tacz:hk416d", "label": "HK416D 短管", "ammo": 210 },
+            { "id": "ak47", "item": "tacz:ak47", "ammo": 180 }
+          ]
+        },
+        "secondary": {
+          "default": "glock_17",
+          "optional": true,
+          "options": [ "tacz:glock_17", "tacz:deagle" ]
+        },
+        "gadget1": {
+          "default": "syringe",
+          "optional": false,
+          "options": [ { "id": "syringe", "item": "act0_battlefield:medic_syringe" } ]
+        }
+      }
+    },
+    {
+      "id": "machine_gunner",
+      "name": "机枪手",
+      "description": "班用机枪压制，每小队限 1 人",
+      "role": "medic",
+      "max_players": 6,
+      "max_per_squad": 1,
+      "slots": {
+        "primary": {
+          "default": "m249",
+          "optional": false,
+          "options": [ { "id": "m249", "item": "tacz:m249", "ammo": 400 }, { "id": "rpk", "item": "tacz:rpk", "ammo": 300 } ]
+        },
+        "gadget1": {
+          "default": "ammo_box",
+          "optional": false,
+          "options": [ { "id": "ammo_box", "item": "act0_battlefield:ammo_box" } ]
+        }
+      }
+    },
+    {
+      "id": "marksman",
+      "name": "精确射手",
+      "description": "远距离火力，每方限 4 人",
+      "role": "recon",
+      "max_players": 4,
+      "max_per_squad": 0,
+      "slots": {
+        "primary": {
+          "default": "",
+          "optional": false,
+          "options": [ { "id": "m700", "item": "tacz:m700", "ammo": 40 } ]
+        },
+        "secondary": { "optional": true, "options": [ "tacz:glock_17" ] }
+      }
+    },
+    {
+      "id": "engineer",
+      "name": "工程兵",
+      "description": "反装甲与维修",
+      "role": "engineer",
+      "max_players": 0,
+      "max_per_squad": 2,
+      "slots": {
+        "primary": { "options": [ { "id": "ump45", "item": "tacz:ump45", "ammo": 200 } ] },
+        "gadget1": {
+          "optional": true,
+          "options": [ { "id": "tnt", "item": "minecraft:tnt", "label": "爆破炸药", "count": 2 } ]
+        }
+      }
+    }
+  ]
+}
