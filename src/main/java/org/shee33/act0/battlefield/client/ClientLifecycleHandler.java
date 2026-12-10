@@ -27,6 +27,9 @@ public final class ClientLifecycleHandler {
       ClientBreakthroughHud.clear();
       ClientDeployStatus.clear();
       ClientDeployLoadout.clear();
+      ClientFormationFlow.clear();
+      ClientFormationLoadout.clear();
+      ClientItemIcons.clear();
       ClientDeployables.clear();
       ClientTabFocus.reset();
       ClientSquadRoster.clear();

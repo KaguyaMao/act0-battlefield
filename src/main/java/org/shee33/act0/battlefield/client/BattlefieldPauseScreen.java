@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import org.shee33.act0.battlefield.client.screen.BattlefieldLoadoutScreen;
+import org.shee33.act0.battlefield.client.screen.FormationCustomizeScreen;
 import org.shee33.act0.battlefield.network.BattlefieldNetwork;
 import org.shee33.act0.battlefield.network.DeployStatusDto;
 import org.shee33.act0.battlefield.network.SquadActionPacket;
@@ -60,7 +61,13 @@ public final class BattlefieldPauseScreen extends Screen {
             this.deferredAtMs = now + 460L;
             break;
          case LOADOUT:
-            Minecraft.getInstance().setScreen(new BattlefieldLoadoutScreen());
+            // Formation matches customize per class and slot; otherwise the map preset screen.
+            if (ClientFormationLoadout.current() != null) {
+               Minecraft.getInstance().setScreen(new FormationCustomizeScreen(null, null, null));
+            } else {
+               Minecraft.getInstance().setScreen(new BattlefieldLoadoutScreen());
+            }
+
          case SQUAD:
       }
    }
