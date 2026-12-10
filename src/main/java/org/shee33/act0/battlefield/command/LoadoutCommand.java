@@ -14,7 +14,6 @@ import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,7 +25,7 @@ import org.shee33.act0.battlefield.core.SoldierClass;
 import org.shee33.act0.battlefield.core.arena.LoadoutPresetDef;
 import org.shee33.act0.battlefield.core.arena.LoadoutSlot;
 import org.shee33.act0.battlefield.data.BattlefieldData;
-import org.shee33.act0.battlefield.integration.TaczGunBridge;
+import org.shee33.act0.battlefield.loadout.LoadoutCapture;
 
 public final class LoadoutCommand {
    private static final SuggestionProvider<CommandSourceStack> FACTIONS = (c, b) -> SharedSuggestionProvider.suggest(new String[]{"ALPHA", "BRAVO"}, b);
@@ -157,35 +156,20 @@ public final class LoadoutCommand {
             return 0;
          }
 
-         String itemId;
-         if (LoadoutPresetDef.isWeaponSlot(slot)) {
-            if (!TaczGunBridge.isGun(held)) {
-               BattlefieldCommand.feedback(c, "§c武器槽只能上架 TaCZ 枪械（当前手持不是枪）。");
-               return 0;
-            }
-
-            itemId = TaczGunBridge.gunId(held);
-            if (itemId == null) {
-               BattlefieldCommand.feedback(c, "§c无法读取当前枪械的 ID，无法上架。");
-               return 0;
-            }
-         } else {
-            ResourceLocation key = ForgeRegistries.ITEMS.getKey(held.getItem());
-            itemId = key == null ? null : key.toString();
-            if (itemId == null) {
-               BattlefieldCommand.feedback(c, "§c手持物品无注册 ID，无法上架。");
-               return 0;
-            }
+         LoadoutCapture.Result result = LoadoutCapture.capture(slot, held);
+         if (result.error() != null) {
+            String message = switch (result.error()) {
+               case NOT_A_GUN -> "§c武器槽只能上架 TaCZ 枪械（当前手持不是枪）。";
+               case NO_GUN_ID -> "§c无法读取当前枪械的 ID，无法上架。";
+               case NO_ITEM_ID -> "§c手持物品无注册 ID，无法上架。";
+            };
+            BattlefieldCommand.feedback(c, message);
+            return 0;
          }
 
+         String itemId = result.captured().itemId();
          LoadoutPresetDef next = def.withSlot(slot, itemId);
-         String snapshot;
-         if (LoadoutPresetDef.isWeaponSlot(slot)) {
-            snapshot = TaczGunBridge.snapshotGunNbt(held);
-         } else {
-            snapshot = snapshotItemNbt(held);
-         }
-
+         String snapshot = result.captured().snbt();
          next = next.withGunNbt(slot, snapshot);
          next = next.withSlotName(slot, held.getItem().getDescriptionId(held));
          if (LoadoutPresetDef.isWeaponSlot(slot) && ammo > 0) {
@@ -198,21 +182,6 @@ public final class LoadoutCommand {
       } else {
          BattlefieldCommand.feedback(c, "§c阵营/兵种/槽位无效（槽位：主武器/副武器/近战/道具/投掷物）。");
          return 0;
-      }
-   }
-
-   @Nullable
-   private static String snapshotItemNbt(ItemStack stack) {
-      if (stack != null && !stack.isEmpty()) {
-         try {
-            CompoundTag tag = new CompoundTag();
-            stack.save(tag);
-            return tag.toString();
-         } catch (Throwable e) {
-            return null;
-         }
-      } else {
-         return null;
       }
    }
 
