@@ -30,13 +30,13 @@ final class BotTask {
    }
 
    void tick(MinecraftServer server, BiPredicate<ServerPlayer, ServerPlayer> hostility) {
-      BotMatchContext context = BotMatchContext.of(this.bot, server.m_129921_());
+      BotMatchContext context = BotMatchContext.of(this.bot, server.getTickCount());
       this.tactics.tick(context);
       if (context == null || !context.live()) {
          BotMovementDriver.halt(this.bot);
       } else if (this.life.downed(context)) {
          this.life.tickDowned(context);
-      } else if (this.bot.m_5833_()) {
+      } else if (this.bot.isSpectator()) {
          this.life.tickRedeploy(context);
       } else {
          UUID reviveTarget = this.life.pickReviveTarget(context);
@@ -59,7 +59,7 @@ final class BotTask {
    }
 
    private void rescan(MinecraftServer server, BiPredicate<ServerPlayer, ServerPlayer> hostility, BotMatchContext context) {
-      if ((server.m_129921_() + this.bot.m_19879_()) % 10 == 0) {
+      if ((server.getTickCount() + this.bot.getId()) % 10 == 0) {
          ServerPlayer found = BotPerception.findTarget(
             this.bot,
             this.weapon.aimTracker().model(),
@@ -78,14 +78,14 @@ final class BotTask {
    }
 
    private float focusFireBonus(BotMatchContext context, UUID candidateId) {
-      boolean engaged = BotSquadBoard.INSTANCE.teammateEngaging(context.match().level().m_46472_(), context.squadId(), this.bot.m_20148_(), candidateId);
+      boolean engaged = BotSquadBoard.INSTANCE.teammateEngaging(context.match().level().dimension(), context.squadId(), this.bot.getUUID(), candidateId);
       return SquadTactics.focusFireBonus(engaged);
    }
 
    private void publishEngagement(BotMatchContext context) {
       Entity target = this.weapon.target();
       BotSquadBoard.INSTANCE
-         .reportEngagement(context.match().level().m_46472_(), context.squadId(), this.bot.m_20148_(), target != null ? target.m_20148_() : null);
+         .reportEngagement(context.match().level().dimension(), context.squadId(), this.bot.getUUID(), target != null ? target.getUUID() : null);
    }
 
    void rebuildWeapon(AimModel.Difficulty difficulty) {
@@ -97,6 +97,6 @@ final class BotTask {
 
    private static BotWeaponController newWeapon(BotPlayer bot, AimModel.Difficulty difficulty) {
       AimModel model = BotManager.difficultyRegistry().get(difficulty);
-      return new BotWeaponController(bot, model, bot.m_20148_().hashCode());
+      return new BotWeaponController(bot, model, bot.getUUID().hashCode());
    }
 }

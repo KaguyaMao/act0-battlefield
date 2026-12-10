@@ -17,24 +17,24 @@ public final class BotPlayer extends ServerPlayer {
    }
 
    private void recoverIfDown() {
-      if (this.m_21223_() > 0.0F) {
+      if (this.getHealth() > 0.0F) {
          this.ticksAtZeroHealth = 0;
       } else if (++this.ticksAtZeroHealth > 2) {
          this.ticksAtZeroHealth = 0;
-         this.m_21153_(this.m_21233_());
-         this.f_20919_ = 0;
-         this.f_20890_ = false;
+         this.setHealth(this.getMaxHealth());
+         this.deathTime = 0;
+         this.dead = false;
       }
    }
 
-   public void m_8119_() {
-      super.m_8119_();
-      if (this.f_8906_ != null) {
-         this.m_9240_();
+   public void tick() {
+      super.tick();
+      if (this.connection != null) {
+         this.doTick();
          this.recoverIfDown();
-         if (this.f_19797_ % 10 == 0) {
-            this.f_8906_.m_9953_();
-            this.m_284548_().m_7726_().m_8385_(this);
+         if (this.tickCount % 10 == 0) {
+            this.connection.resetPosition();
+            this.serverLevel().getChunkSource().move(this);
          }
 
          this.applyHeadYawOffset();
@@ -43,7 +43,7 @@ public final class BotPlayer extends ServerPlayer {
 
    private void applyHeadYawOffset() {
       if (this.headYawOffset != 0.0F) {
-         this.m_5616_(Mth.m_14177_(this.m_146908_() + this.headYawOffset));
+         this.setYHeadRot(Mth.wrapDegrees(this.getYRot() + this.headYawOffset));
          this.headYawOffset = 0.0F;
       }
    }

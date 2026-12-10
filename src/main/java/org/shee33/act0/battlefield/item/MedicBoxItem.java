@@ -12,6 +12,6 @@ public final class MedicBoxItem extends DeployableBoxItem {
 
    @Override
    protected ItemStack displayStack() {
-      return new ItemStack(Items.f_42108_);
+      return new ItemStack(Items.ENDER_CHEST);
    }
 }

@@ -9,16 +9,16 @@ public record LoadoutConfigDto(List<String> mapNames, String mapName, String sel
    private static final int MAX_FACTIONS = 8;
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130130_(this.mapNames.size());
+      buf.writeVarInt(this.mapNames.size());
 
       for (String name : this.mapNames) {
-         buf.m_130070_(name);
+         buf.writeUtf(name);
       }
 
-      buf.m_130070_(this.mapName);
-      buf.m_130070_(this.selectedClassId);
-      buf.m_130070_(this.factionId);
-      buf.m_130130_(this.factions.size());
+      buf.writeUtf(this.mapName);
+      buf.writeUtf(this.selectedClassId);
+      buf.writeUtf(this.factionId);
+      buf.writeVarInt(this.factions.size());
 
       for (FactionPresetsDto f : this.factions) {
          f.encode(buf);
@@ -26,17 +26,17 @@ public record LoadoutConfigDto(List<String> mapNames, String mapName, String sel
    }
 
    public static LoadoutConfigDto decode(FriendlyByteBuf buf) {
-      int mapCount = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int mapCount = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<String> mapNames = new ArrayList<>(mapCount);
 
       for (int i = 0; i < mapCount; i++) {
-         mapNames.add(buf.m_130277_());
+         mapNames.add(buf.readUtf());
       }
 
-      String mapName = buf.m_130277_();
-      String selectedClassId = buf.m_130277_();
-      String factionId = buf.m_130277_();
-      int factionCount = Math.max(0, Math.min(buf.m_130242_(), 8));
+      String mapName = buf.readUtf();
+      String selectedClassId = buf.readUtf();
+      String factionId = buf.readUtf();
+      int factionCount = Math.max(0, Math.min(buf.readVarInt(), 8));
       List<FactionPresetsDto> factions = new ArrayList<>(factionCount);
 
       for (int i = 0; i < factionCount; i++) {

@@ -17,11 +17,11 @@ public final class ActionPacket {
    }
 
    public static void encode(ActionPacket msg, FriendlyByteBuf buf) {
-      buf.m_130068_(msg.action);
+      buf.writeEnum(msg.action);
    }
 
    public static ActionPacket decode(FriendlyByteBuf buf) {
-      int ordinal = buf.m_130242_();
+      int ordinal = buf.readVarInt();
       ActionPacket.Action[] actions = ActionPacket.Action.values();
       ActionPacket.Action action = ordinal >= 0 && ordinal < actions.length ? actions[ordinal] : ActionPacket.Action.REFRESH;
       return new ActionPacket(action);
@@ -35,7 +35,7 @@ public final class ActionPacket {
             try {
                Act0Battlefield.manager().handleAction(player, msg.action);
             } catch (Throwable t) {
-               LOGGER.warn("ActionPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("ActionPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

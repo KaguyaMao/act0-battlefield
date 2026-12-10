@@ -47,7 +47,7 @@ import org.shee33.act0.battlefield.reg.BattlefieldRegistry;
 
 public final class BattlefieldCommand {
    static final SuggestionProvider<CommandSourceStack> FACTION_NAMES = (c, b) -> {
-      FactionNames names = BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81372_()).factionNames();
+      FactionNames names = BattlefieldData.get(((CommandSourceStack)c.getSource()).getLevel()).factionNames();
 
       for (String name : List.of(names.alpha(), names.bravo())) {
          b.suggest(StringArgumentType.escapeIfRequired(name));
@@ -63,67 +63,67 @@ public final class BattlefieldCommand {
       ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)root.executes(
                                                                                                 BattlefieldCommand::openUi
                                                                                              ))
-                                                                                             .then(Commands.m_82127_("ui").executes(BattlefieldCommand::openUi)))
+                                                                                             .then(Commands.literal("ui").executes(BattlefieldCommand::openUi)))
                                                                                           .then(
-                                                                                             Commands.m_82127_("browse").executes(BattlefieldCommand::openUi)
+                                                                                             Commands.literal("browse").executes(BattlefieldCommand::openUi)
                                                                                           ))
-                                                                                       .then(Commands.m_82127_("browser").executes(BattlefieldCommand::openUi)))
-                                                                                    .then(Commands.m_82127_("join").executes(BattlefieldCommand::join)))
+                                                                                       .then(Commands.literal("browser").executes(BattlefieldCommand::openUi)))
+                                                                                    .then(Commands.literal("join").executes(BattlefieldCommand::join)))
                                                                                  .then(
-                                                                                    ((LiteralArgumentBuilder)Commands.m_82127_("joinall")
-                                                                                          .requires(s -> s.m_6761_(2)))
+                                                                                    ((LiteralArgumentBuilder)Commands.literal("joinall")
+                                                                                          .requires(s -> s.hasPermission(2)))
                                                                                        .executes(BattlefieldCommand::joinAll)
                                                                                  ))
                                                                               .then(
-                                                                                 ((LiteralArgumentBuilder)Commands.m_82127_("join_all")
-                                                                                       .requires(s -> s.m_6761_(2)))
+                                                                                 ((LiteralArgumentBuilder)Commands.literal("join_all")
+                                                                                       .requires(s -> s.hasPermission(2)))
                                                                                     .executes(BattlefieldCommand::joinAll)
                                                                               ))
                                                                            .then(
-                                                                              Commands.m_82127_("quickjoin")
+                                                                              Commands.literal("quickjoin")
                                                                                  .then(
-                                                                                    Commands.m_82129_("battle", StringArgumentType.greedyString())
+                                                                                    Commands.argument("battle", StringArgumentType.greedyString())
                                                                                        .executes(BattlefieldCommand::quickJoin)
                                                                                  )
                                                                            ))
                                                                         .then(
-                                                                           Commands.m_82127_("quick_join")
+                                                                           Commands.literal("quick_join")
                                                                               .then(
-                                                                                 Commands.m_82129_("battle", StringArgumentType.greedyString())
+                                                                                 Commands.argument("battle", StringArgumentType.greedyString())
                                                                                     .executes(BattlefieldCommand::quickJoin)
                                                                               )
                                                                         ))
-                                                                     .then(Commands.m_82127_("leave").executes(BattlefieldCommand::leave)))
-                                                                  .then(Commands.m_82127_("squad").executes(BattlefieldCommand::squadInfo)))
+                                                                     .then(Commands.literal("leave").executes(BattlefieldCommand::leave)))
+                                                                  .then(Commands.literal("squad").executes(BattlefieldCommand::squadInfo)))
                                                                .then(buildBotBranch()))
                                                             .then(buildOrderBranch()))
-                                                         .then(Commands.m_82127_("status").executes(BattlefieldCommand::status)))
+                                                         .then(Commands.literal("status").executes(BattlefieldCommand::status)))
                                                       .then(buildHologramBranch()))
                                                    .then(
-                                                      ((LiteralArgumentBuilder)Commands.m_82127_("base").requires(s -> s.m_6761_(2)))
+                                                      ((LiteralArgumentBuilder)Commands.literal("base").requires(s -> s.hasPermission(2)))
                                                          .then(
-                                                            ((LiteralArgumentBuilder)Commands.m_82127_("set")
-                                                                  .then(Commands.m_82127_("alpha").executes(c -> setBase(c, Faction.ALPHA))))
-                                                               .then(Commands.m_82127_("bravo").executes(c -> setBase(c, Faction.BRAVO)))
+                                                            ((LiteralArgumentBuilder)Commands.literal("set")
+                                                                  .then(Commands.literal("alpha").executes(c -> setBase(c, Faction.ALPHA))))
+                                                               .then(Commands.literal("bravo").executes(c -> setBase(c, Faction.BRAVO)))
                                                          )
                                                    ))
                                                 .then(
-                                                   ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+                                                   ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                                                               "map"
                                                                            )
-                                                                           .requires(s -> s.m_6761_(2)))
+                                                                           .requires(s -> s.hasPermission(2)))
                                                                         .then(
-                                                                           Commands.m_82127_("name")
+                                                                           Commands.literal("name")
                                                                               .then(
-                                                                                 Commands.m_82129_("name", StringArgumentType.string())
+                                                                                 Commands.argument("name", StringArgumentType.string())
                                                                                     .then(
-                                                                                       Commands.m_82129_("faction1", StringArgumentType.string())
+                                                                                       Commands.argument("faction1", StringArgumentType.string())
                                                                                           .suggests(FACTION_NAMES)
                                                                                           .then(
-                                                                                             Commands.m_82129_("faction2", StringArgumentType.string())
+                                                                                             Commands.argument("faction2", StringArgumentType.string())
                                                                                                 .suggests(FACTION_NAMES)
                                                                                                 .then(
-                                                                                                   Commands.m_82129_(
+                                                                                                   Commands.argument(
                                                                                                          "tickets", IntegerArgumentType.integer(1, 100000)
                                                                                                       )
                                                                                                       .executes(BattlefieldCommand::setMapName)
@@ -133,152 +133,152 @@ public final class BattlefieldCommand {
                                                                               )
                                                                         ))
                                                                      .then(
-                                                                        Commands.m_82127_("tickets")
+                                                                        Commands.literal("tickets")
                                                                            .then(
-                                                                              Commands.m_82129_("value", IntegerArgumentType.integer(1, 100000))
+                                                                              Commands.argument("value", IntegerArgumentType.integer(1, 100000))
                                                                                  .executes(BattlefieldCommand::setTicketsCmd)
                                                                            )
                                                                      ))
                                                                   .then(
-                                                                     ((LiteralArgumentBuilder)Commands.m_82127_("returnpoint")
+                                                                     ((LiteralArgumentBuilder)Commands.literal("returnpoint")
                                                                            .executes(BattlefieldCommand::setReturnPoint))
-                                                                        .then(Commands.m_82127_("clear").executes(BattlefieldCommand::clearReturnPoint))
+                                                                        .then(Commands.literal("clear").executes(BattlefieldCommand::clearReturnPoint))
                                                                   ))
                                                                .then(
-                                                                  Commands.m_82127_("factions")
+                                                                  Commands.literal("factions")
                                                                      .then(
-                                                                        Commands.m_82129_("faction1", StringArgumentType.string())
+                                                                        Commands.argument("faction1", StringArgumentType.string())
                                                                            .suggests(FACTION_NAMES)
                                                                            .then(
-                                                                              Commands.m_82129_("faction2", StringArgumentType.string())
+                                                                              Commands.argument("faction2", StringArgumentType.string())
                                                                                  .suggests(FACTION_NAMES)
                                                                                  .executes(BattlefieldCommand::setFactions)
                                                                            )
                                                                      )
                                                                ))
                                                             .then(
-                                                               Commands.m_82127_("minplayers")
+                                                               Commands.literal("minplayers")
                                                                   .then(
-                                                                     Commands.m_82129_("value", IntegerArgumentType.integer(0, 128))
+                                                                     Commands.argument("value", IntegerArgumentType.integer(0, 128))
                                                                         .executes(BattlefieldCommand::setMinPlayers)
                                                                   )
                                                             ))
                                                          .then(
-                                                            Commands.m_82127_("maxplayers")
+                                                            Commands.literal("maxplayers")
                                                                .then(
-                                                                  Commands.m_82129_("value", IntegerArgumentType.integer(0, 128))
+                                                                  Commands.argument("value", IntegerArgumentType.integer(0, 128))
                                                                      .executes(BattlefieldCommand::setMaxPlayers)
                                                                )
                                                          ))
-                                                      .then(Commands.m_82127_("info").executes(BattlefieldCommand::mapInfo))
+                                                      .then(Commands.literal("info").executes(BattlefieldCommand::mapInfo))
                                                 ))
                                              .then(
-                                                ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_("hud").requires(s -> s.m_6761_(2)))
+                                                ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("hud").requires(s -> s.hasPermission(2)))
                                                       .then(
-                                                         Commands.m_82127_("vanilla")
+                                                         Commands.literal("vanilla")
                                                             .then(
-                                                               Commands.m_82129_("enabled", BoolArgumentType.bool())
+                                                               Commands.argument("enabled", BoolArgumentType.bool())
                                                                   .executes(BattlefieldCommand::setHudVanilla)
                                                             )
                                                       ))
                                                    .then(
-                                                      Commands.m_82127_("pointzone")
+                                                      Commands.literal("pointzone")
                                                          .then(
-                                                            Commands.m_82129_("enabled", BoolArgumentType.bool()).executes(BattlefieldCommand::setHudPointZone)
+                                                            Commands.argument("enabled", BoolArgumentType.bool()).executes(BattlefieldCommand::setHudPointZone)
                                                          )
                                                    )
                                              ))
                                           .then(
-                                             ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+                                             ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                                                         "point"
                                                                      )
-                                                                     .requires(s -> s.m_6761_(2)))
+                                                                     .requires(s -> s.hasPermission(2)))
                                                                   .then(
-                                                                     Commands.m_82127_("add")
+                                                                     Commands.literal("add")
                                                                         .then(
-                                                                           Commands.m_82129_("pos", BlockPosArgument.m_118239_())
+                                                                           Commands.argument("pos", BlockPosArgument.blockPos())
                                                                               .executes(BattlefieldCommand::addPointAt)
                                                                         )
                                                                   ))
-                                                               .then(Commands.m_82127_("list").executes(BattlefieldCommand::listPoints)))
+                                                               .then(Commands.literal("list").executes(BattlefieldCommand::listPoints)))
                                                             .then(
-                                                               ((LiteralArgumentBuilder)Commands.m_82127_("boundary")
+                                                               ((LiteralArgumentBuilder)Commands.literal("boundary")
                                                                      .then(
-                                                                        Commands.m_82127_("edit")
+                                                                        Commands.literal("edit")
                                                                            .then(
-                                                                              Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                                              Commands.argument("id", IntegerArgumentType.integer(0))
                                                                                  .executes(BattlefieldCommand::editBoundary)
                                                                            )
                                                                      ))
                                                                   .then(
-                                                                     Commands.m_82127_("clear")
+                                                                     Commands.literal("clear")
                                                                         .then(
-                                                                           Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                                           Commands.argument("id", IntegerArgumentType.integer(0))
                                                                               .executes(BattlefieldCommand::clearBoundary)
                                                                         )
                                                                   )
                                                             ))
                                                          .then(
-                                                            Commands.m_82127_("radius")
+                                                            Commands.literal("radius")
                                                                .then(
-                                                                  Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                                  Commands.argument("id", IntegerArgumentType.integer(0))
                                                                      .then(
-                                                                        Commands.m_82129_("value", IntegerArgumentType.integer(1, 64))
+                                                                        Commands.argument("value", IntegerArgumentType.integer(1, 64))
                                                                            .executes(BattlefieldCommand::setRadius)
                                                                      )
                                                                )
                                                          ))
                                                       .then(
-                                                         Commands.m_82127_("height")
+                                                         Commands.literal("height")
                                                             .then(
-                                                               Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                               Commands.argument("id", IntegerArgumentType.integer(0))
                                                                   .then(
-                                                                     Commands.m_82129_("value", IntegerArgumentType.integer(1, 64))
+                                                                     Commands.argument("value", IntegerArgumentType.integer(1, 64))
                                                                         .executes(BattlefieldCommand::setHeight)
                                                                   )
                                                             )
                                                       ))
                                                    .then(
-                                                      Commands.m_82127_("name")
+                                                      Commands.literal("name")
                                                          .then(
-                                                            Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                            Commands.argument("id", IntegerArgumentType.integer(0))
                                                                .then(
-                                                                  Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::setName)
+                                                                  Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::setName)
                                                                )
                                                          )
                                                    ))
                                                 .then(
-                                                   ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_("marker")
+                                                   ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("marker")
                                                             .then(
-                                                               Commands.m_82127_("size")
+                                                               Commands.literal("size")
                                                                   .then(
-                                                                     Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                                     Commands.argument("id", IntegerArgumentType.integer(0))
                                                                         .then(
-                                                                           Commands.m_82129_("value", DoubleArgumentType.doubleArg(0.4, 5.0))
+                                                                           Commands.argument("value", DoubleArgumentType.doubleArg(0.4, 5.0))
                                                                               .executes(BattlefieldCommand::setMarkerSize)
                                                                         )
                                                                   )
                                                             ))
                                                          .then(
-                                                            Commands.m_82127_("distance")
+                                                            Commands.literal("distance")
                                                                .then(
-                                                                  Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                                  Commands.argument("id", IntegerArgumentType.integer(0))
                                                                      .then(
-                                                                        Commands.m_82129_("blocks", IntegerArgumentType.integer(32, 1000))
+                                                                        Commands.argument("blocks", IntegerArgumentType.integer(32, 1000))
                                                                            .executes(BattlefieldCommand::setMarkerDistance)
                                                                      )
                                                                )
                                                          ))
                                                       .then(
-                                                         Commands.m_82127_("offset")
+                                                         Commands.literal("offset")
                                                             .then(
-                                                               Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                                                               Commands.argument("id", IntegerArgumentType.integer(0))
                                                                   .then(
-                                                                     Commands.m_82129_("x", DoubleArgumentType.doubleArg(-64.0, 64.0))
+                                                                     Commands.argument("x", DoubleArgumentType.doubleArg(-64.0, 64.0))
                                                                         .then(
-                                                                           Commands.m_82129_("y", DoubleArgumentType.doubleArg(-64.0, 64.0))
+                                                                           Commands.argument("y", DoubleArgumentType.doubleArg(-64.0, 64.0))
                                                                               .then(
-                                                                                 Commands.m_82129_("z", DoubleArgumentType.doubleArg(-64.0, 64.0))
+                                                                                 Commands.argument("z", DoubleArgumentType.doubleArg(-64.0, 64.0))
                                                                                     .executes(BattlefieldCommand::setMarkerOffset)
                                                                               )
                                                                         )
@@ -288,12 +288,12 @@ public final class BattlefieldCommand {
                                                 )
                                           ))
                                        .then(
-                                          ((LiteralArgumentBuilder)Commands.m_82127_("start").requires(s -> s.m_6761_(2)))
+                                          ((LiteralArgumentBuilder)Commands.literal("start").requires(s -> s.hasPermission(2)))
                                              .then(
-                                                ((RequiredArgumentBuilder)Commands.m_82129_("tickets", IntegerArgumentType.integer(1, 100000))
+                                                ((RequiredArgumentBuilder)Commands.argument("tickets", IntegerArgumentType.integer(1, 100000))
                                                       .executes(c -> start(c, IntegerArgumentType.getInteger(c, "tickets"))))
                                                    .then(
-                                                      Commands.m_82129_("name", StringArgumentType.greedyString())
+                                                      Commands.argument("name", StringArgumentType.greedyString())
                                                          .executes(
                                                             c -> start(c, IntegerArgumentType.getInteger(c, "tickets"), StringArgumentType.getString(c, "name"))
                                                          )
@@ -303,184 +303,184 @@ public final class BattlefieldCommand {
                                     .then(buildAreaBranch()))
                                  .then(buildTemplateBranch()))
                               .then(buildPresetBranch()))
-                           .then(((LiteralArgumentBuilder)Commands.m_82127_("stop").requires(s -> s.m_6761_(2))).executes(BattlefieldCommand::stop)))
+                           .then(((LiteralArgumentBuilder)Commands.literal("stop").requires(s -> s.hasPermission(2))).executes(BattlefieldCommand::stop)))
                         .then(
-                           ((LiteralArgumentBuilder)Commands.m_82127_("kick").requires(s -> s.m_6761_(2)))
-                              .then(Commands.m_82129_("target", EntityArgument.m_91466_()).executes(BattlefieldCommand::kick))
+                           ((LiteralArgumentBuilder)Commands.literal("kick").requires(s -> s.hasPermission(2)))
+                              .then(Commands.argument("target", EntityArgument.player()).executes(BattlefieldCommand::kick))
                         ))
                      .then(
-                        ((LiteralArgumentBuilder)Commands.m_82127_("force").requires(s -> s.m_6761_(2)))
+                        ((LiteralArgumentBuilder)Commands.literal("force").requires(s -> s.hasPermission(2)))
                            .then(
-                              ((RequiredArgumentBuilder)Commands.m_82129_("target", EntityArgument.m_91466_())
-                                    .then(Commands.m_82127_("alpha").executes(c -> force(c, Faction.ALPHA))))
-                                 .then(Commands.m_82127_("bravo").executes(c -> force(c, Faction.BRAVO)))
+                              ((RequiredArgumentBuilder)Commands.argument("target", EntityArgument.player())
+                                    .then(Commands.literal("alpha").executes(c -> force(c, Faction.ALPHA))))
+                                 .then(Commands.literal("bravo").executes(c -> force(c, Faction.BRAVO)))
                            )
                      ))
-                  .then(((LiteralArgumentBuilder)Commands.m_82127_("pause").requires(s -> s.m_6761_(2))).executes(BattlefieldCommand::pauseCmd)))
-               .then(((LiteralArgumentBuilder)Commands.m_82127_("resume").requires(s -> s.m_6761_(2))).executes(BattlefieldCommand::resumeCmd)))
+                  .then(((LiteralArgumentBuilder)Commands.literal("pause").requires(s -> s.hasPermission(2))).executes(BattlefieldCommand::pauseCmd)))
+               .then(((LiteralArgumentBuilder)Commands.literal("resume").requires(s -> s.hasPermission(2))).executes(BattlefieldCommand::resumeCmd)))
             .then(
-               ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_("tickets").requires(s -> s.m_6761_(2)))
+               ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("tickets").requires(s -> s.hasPermission(2)))
                         .then(
-                           ((LiteralArgumentBuilder)Commands.m_82127_("set")
+                           ((LiteralArgumentBuilder)Commands.literal("set")
                                  .then(
-                                    Commands.m_82127_("alpha")
+                                    Commands.literal("alpha")
                                        .then(
-                                          Commands.m_82129_("amount", IntegerArgumentType.integer(0, 100000)).executes(c -> ticketsOp(c, "set", Faction.ALPHA))
+                                          Commands.argument("amount", IntegerArgumentType.integer(0, 100000)).executes(c -> ticketsOp(c, "set", Faction.ALPHA))
                                        )
                                  ))
                               .then(
-                                 Commands.m_82127_("bravo")
-                                    .then(Commands.m_82129_("amount", IntegerArgumentType.integer(0, 100000)).executes(c -> ticketsOp(c, "set", Faction.BRAVO)))
+                                 Commands.literal("bravo")
+                                    .then(Commands.argument("amount", IntegerArgumentType.integer(0, 100000)).executes(c -> ticketsOp(c, "set", Faction.BRAVO)))
                               )
                         ))
                      .then(
-                        ((LiteralArgumentBuilder)Commands.m_82127_("add")
+                        ((LiteralArgumentBuilder)Commands.literal("add")
                               .then(
-                                 Commands.m_82127_("alpha")
-                                    .then(Commands.m_82129_("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "add", Faction.ALPHA)))
+                                 Commands.literal("alpha")
+                                    .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "add", Faction.ALPHA)))
                               ))
                            .then(
-                              Commands.m_82127_("bravo")
-                                 .then(Commands.m_82129_("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "add", Faction.BRAVO)))
+                              Commands.literal("bravo")
+                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "add", Faction.BRAVO)))
                            )
                      ))
                   .then(
-                     ((LiteralArgumentBuilder)Commands.m_82127_("sub")
+                     ((LiteralArgumentBuilder)Commands.literal("sub")
                            .then(
-                              Commands.m_82127_("alpha")
-                                 .then(Commands.m_82129_("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "sub", Faction.ALPHA)))
+                              Commands.literal("alpha")
+                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "sub", Faction.ALPHA)))
                            ))
                         .then(
-                           Commands.m_82127_("bravo")
-                              .then(Commands.m_82129_("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "sub", Faction.BRAVO)))
+                           Commands.literal("bravo")
+                              .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000)).executes(c -> ticketsOp(c, "sub", Faction.BRAVO)))
                         )
                   )
             ))
-         .then(Commands.m_82127_("suicide").executes(BattlefieldCommand::suicide));
+         .then(Commands.literal("suicide").executes(BattlefieldCommand::suicide));
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildHologramBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                      "hologram"
                   )
-                  .requires(src -> src.m_6761_(2)))
-               .then(Commands.m_82127_("battlefield").executes(ctx -> createHologram(ctx, BattlefieldEntranceHolograms.EntryType.BATTLEFIELD))))
-            .then(Commands.m_82127_("all").executes(BattlefieldCommand::createAllHolograms)))
+                  .requires(src -> src.hasPermission(2)))
+               .then(Commands.literal("battlefield").executes(ctx -> createHologram(ctx, BattlefieldEntranceHolograms.EntryType.BATTLEFIELD))))
+            .then(Commands.literal("all").executes(BattlefieldCommand::createAllHolograms)))
          .then(
-            ((LiteralArgumentBuilder)Commands.m_82127_("clear").executes(ctx -> clearHolograms(ctx, 6.0)))
+            ((LiteralArgumentBuilder)Commands.literal("clear").executes(ctx -> clearHolograms(ctx, 6.0)))
                .then(
-                  Commands.m_82129_("radius", DoubleArgumentType.doubleArg(1.0, 64.0))
+                  Commands.argument("radius", DoubleArgumentType.doubleArg(1.0, 64.0))
                      .executes(ctx -> clearHolograms(ctx, DoubleArgumentType.getDouble(ctx, "radius")))
                )
          );
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildOrderBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)Commands.m_82127_("order")
-            .then(Commands.m_82127_("attack").then(Commands.m_82129_("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, true)))))
-         .then(Commands.m_82127_("defend").then(Commands.m_82129_("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, false))));
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)Commands.literal("order")
+            .then(Commands.literal("attack").then(Commands.argument("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, true)))))
+         .then(Commands.literal("defend").then(Commands.argument("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, false))));
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildAreaBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                         "area"
                      )
-                     .then(Commands.m_82127_("info").executes(BattlefieldCommand::areaInfo)))
+                     .then(Commands.literal("info").executes(BattlefieldCommand::areaInfo)))
                   .then(
-                     ((LiteralArgumentBuilder)Commands.m_82127_("set").requires(s -> s.m_6761_(2)))
+                     ((LiteralArgumentBuilder)Commands.literal("set").requires(s -> s.hasPermission(2)))
                         .then(
-                           Commands.m_82129_("minX", IntegerArgumentType.integer())
+                           Commands.argument("minX", IntegerArgumentType.integer())
                               .then(
-                                 Commands.m_82129_("minY", IntegerArgumentType.integer())
+                                 Commands.argument("minY", IntegerArgumentType.integer())
                                     .then(
-                                       Commands.m_82129_("minZ", IntegerArgumentType.integer())
+                                       Commands.argument("minZ", IntegerArgumentType.integer())
                                           .then(
-                                             Commands.m_82129_("maxX", IntegerArgumentType.integer())
+                                             Commands.argument("maxX", IntegerArgumentType.integer())
                                                 .then(
-                                                   Commands.m_82129_("maxY", IntegerArgumentType.integer())
-                                                      .then(Commands.m_82129_("maxZ", IntegerArgumentType.integer()).executes(BattlefieldCommand::areaSet))
+                                                   Commands.argument("maxY", IntegerArgumentType.integer())
+                                                      .then(Commands.argument("maxZ", IntegerArgumentType.integer()).executes(BattlefieldCommand::areaSet))
                                                 )
                                           )
                                     )
                               )
                         )
                   ))
-               .then(((LiteralArgumentBuilder)Commands.m_82127_("clear").requires(s -> s.m_6761_(2))).executes(BattlefieldCommand::areaClear)))
+               .then(((LiteralArgumentBuilder)Commands.literal("clear").requires(s -> s.hasPermission(2))).executes(BattlefieldCommand::areaClear)))
             .then(
-               ((LiteralArgumentBuilder)Commands.m_82127_("here").requires(s -> s.m_6761_(2)))
-                  .then(Commands.m_82129_("radius", IntegerArgumentType.integer(8, 4096)).executes(BattlefieldCommand::areaHere))
+               ((LiteralArgumentBuilder)Commands.literal("here").requires(s -> s.hasPermission(2)))
+                  .then(Commands.argument("radius", IntegerArgumentType.integer(8, 4096)).executes(BattlefieldCommand::areaHere))
             ))
          .then(
-            ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_("polygon").requires(s -> s.m_6761_(2)))
-                  .then(Commands.m_82127_("edit").executes(BattlefieldCommand::areaPolygonEdit)))
-               .then(Commands.m_82127_("clear").executes(BattlefieldCommand::areaPolygonClear))
+            ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("polygon").requires(s -> s.hasPermission(2)))
+                  .then(Commands.literal("edit").executes(BattlefieldCommand::areaPolygonEdit)))
+               .then(Commands.literal("clear").executes(BattlefieldCommand::areaPolygonClear))
          );
    }
 
    private static int createHologram(CommandContext<CommandSourceStack> ctx, BattlefieldEntranceHolograms.EntryType type) throws CommandSyntaxException {
-      return BattlefieldEntranceHolograms.create(((CommandSourceStack)ctx.getSource()).m_81375_(), type);
+      return BattlefieldEntranceHolograms.create(((CommandSourceStack)ctx.getSource()).getPlayerOrException(), type);
    }
 
    private static int createAllHolograms(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-      return BattlefieldEntranceHolograms.createAll(((CommandSourceStack)ctx.getSource()).m_81375_());
+      return BattlefieldEntranceHolograms.createAll(((CommandSourceStack)ctx.getSource()).getPlayerOrException());
    }
 
    private static int clearHolograms(CommandContext<CommandSourceStack> ctx, double radius) throws CommandSyntaxException {
-      return BattlefieldEntranceHolograms.clear(((CommandSourceStack)ctx.getSource()).m_81375_(), radius);
+      return BattlefieldEntranceHolograms.clear(((CommandSourceStack)ctx.getSource()).getPlayerOrException(), radius);
    }
 
    private static int suicide(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ((CommandSourceStack)c.getSource()).m_81375_().m_6074_();
+      ((CommandSourceStack)c.getSource()).getPlayerOrException().kill();
       return 1;
    }
 
    private static int joinAll(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      return Act0Battlefield.manager().joinAllInWorld(((CommandSourceStack)c.getSource()).m_81375_());
+      return Act0Battlefield.manager().joinAllInWorld(((CommandSourceStack)c.getSource()).getPlayerOrException());
    }
 
    private static int openUi(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Act0Battlefield.manager().openFor(player);
       return 1;
    }
 
    private static int join(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Faction faction = Act0Battlefield.manager().join(player);
       if (faction == null) {
          feedback(c, "§c该大战场已满员，无法加入。");
          return 0;
       } else {
-         feedback(c, "§a已加入 " + namesOf(player.m_284548_()).colored(faction) + "§a，等待开局。");
+         feedback(c, "§a已加入 " + namesOf(player.serverLevel()).colored(faction) + "§a，等待开局。");
          return 1;
       }
    }
 
    private static int leave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       if (Act0Battlefield.manager().leaveMatch(player)) {
          return 1;
       }
 
-      Act0Battlefield.manager().leaveLobby(player.m_20148_());
-      Act0Battlefield.broadcastRoomList(player.m_20194_());
+      Act0Battlefield.manager().leaveLobby(player.getUUID());
+      Act0Battlefield.broadcastRoomList(player.getServer());
       feedback(c, "§7已退出候选名单。");
       return 1;
    }
 
    private static int quickJoin(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Act0Battlefield.manager().quickJoin(player, StringArgumentType.getString(c, "battle"));
       return 1;
    }
 
    private static int squadInfo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ConquestMatch match = Act0Battlefield.manager().activeContaining(player.m_20148_());
-      if (match != null && match.contains(player.m_20148_())) {
-         int squadId = match.squadIdOf(player.m_20148_());
-         int size = match.squadSizeOf(player.m_20148_());
-         Faction faction = match.factionOf(player.m_20148_());
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ConquestMatch match = Act0Battlefield.manager().activeContaining(player.getUUID());
+      if (match != null && match.contains(player.getUUID())) {
+         int squadId = match.squadIdOf(player.getUUID());
+         int size = match.squadSizeOf(player.getUUID());
+         Faction faction = match.factionOf(player.getUUID());
          feedback(
             c,
             "§a你在 " + (faction != null ? namesOf(match.level()).colored(faction) : "§7未知") + " §a第 §e" + displaySquadNumber(squadId) + " §a小队（" + size + "/4）。"
@@ -493,18 +493,18 @@ public final class BattlefieldCommand {
    }
 
    private static int setOrder(CommandContext<CommandSourceStack> c, boolean attack) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ConquestMatch match = Act0Battlefield.manager().activeContaining(player.m_20148_());
-      if (match == null || !match.contains(player.m_20148_())) {
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ConquestMatch match = Act0Battlefield.manager().activeContaining(player.getUUID());
+      if (match == null || !match.contains(player.getUUID())) {
          feedback(c, "§7当前未加入任何对局。");
          return 0;
-      } else if (!match.isSquadLeader(player.m_20148_())) {
+      } else if (!match.isSquadLeader(player.getUUID())) {
          feedback(c, "§c只有小队长可以下达命令。");
          return 0;
       } else {
          int pointId = IntegerArgumentType.getInteger(c, "pointId");
          ConquestMatch mgr = match;
-         String result = mgr.setSquadOrder(player.m_20148_(), pointId, attack);
+         String result = mgr.setSquadOrder(player.getUUID(), pointId, attack);
          feedback(c, result != null ? result : "§a命令已下达。");
          return result != null ? 0 : 1;
       }
@@ -515,10 +515,10 @@ public final class BattlefieldCommand {
    }
 
    private static int setBase(CommandContext<CommandSourceStack> c, Faction faction) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ServerLevel level = player.m_284548_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ServerLevel level = player.serverLevel();
       BattlefieldData.get(level)
-         .setBase(faction, new BattlefieldData.BaseSpawn(player.m_20185_(), player.m_20186_(), player.m_20189_(), player.m_146908_(), player.m_146909_()));
+         .setBase(faction, new BattlefieldData.BaseSpawn(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
       feedback(c, "§a已把 " + namesOf(level).colored(faction) + " §a的基地设在你当前位置。");
       return 1;
    }
@@ -536,7 +536,7 @@ public final class BattlefieldCommand {
          return new FactionNames(alpha, bravo);
       }
 
-      ((CommandSourceStack)c.getSource()).m_81352_(Component.m_237113_(switch (problem) {
+      ((CommandSourceStack)c.getSource()).sendFailure(Component.literal(switch (problem) {
          case BLANK -> "§c阵营名不能为空。";
          case TOO_LONG -> "§c阵营名最多 16 个字符——TAB 面板与对局浏览器按这个宽度排版，更长的名字会被截断。";
          case ILLEGAL_CHAR -> "§c阵营名不能含 § 格式码或控制字符（会覆盖阵营配色、打乱 HUD 排版）。";
@@ -563,11 +563,11 @@ public final class BattlefieldCommand {
    }
 
    private static int setFactions(CommandContext<CommandSourceStack> c) {
-      return setFactions(c, ((CommandSourceStack)c.getSource()).m_81372_());
+      return setFactions(c, ((CommandSourceStack)c.getSource()).getLevel());
    }
 
    private static int setMapName(CommandContext<CommandSourceStack> c) {
-      return setMapName(c, ((CommandSourceStack)c.getSource()).m_81372_());
+      return setMapName(c, ((CommandSourceStack)c.getSource()).getLevel());
    }
 
    static int setMapName(CommandContext<CommandSourceStack> c, ServerLevel level) {
@@ -588,7 +588,7 @@ public final class BattlefieldCommand {
    }
 
    private static int setTicketsCmd(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int tickets = IntegerArgumentType.getInteger(c, "value");
       BattlefieldData.get(level).setTickets(tickets);
       feedback(c, "§a已设置本地图每方起始票数为 §f" + tickets);
@@ -596,38 +596,38 @@ public final class BattlefieldCommand {
    }
 
    private static int setReturnPoint(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ServerLevel level = player.m_284548_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ServerLevel level = player.serverLevel();
       BattlefieldData.get(level)
          .setReturnPoint(
             new BattlefieldData.ReturnPoint(
-               level.m_46472_().m_135782_().toString(), player.m_20185_(), player.m_20186_(), player.m_20189_(), player.m_146908_(), player.m_146909_()
+               level.dimension().location().toString(), player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()
             )
          );
       feedback(
          c,
          "§a已将当前位置设为对局结束返回点（"
-            + level.m_46472_().m_135782_()
+            + level.dimension().location()
             + " "
-            + Math.round(player.m_20185_())
+            + Math.round(player.getX())
             + "/"
-            + Math.round(player.m_20186_())
+            + Math.round(player.getY())
             + "/"
-            + Math.round(player.m_20189_())
+            + Math.round(player.getZ())
             + "）。"
       );
       return 1;
    }
 
    private static int clearReturnPoint(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData.get(level).setReturnPoint(null);
       feedback(c, "§a已清除返回点，对局结束回主世界出生点。");
       return 1;
    }
 
    private static int setMinPlayers(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int value = IntegerArgumentType.getInteger(c, "value");
       BattlefieldData data = BattlefieldData.get(level);
       if (value > 0) {
@@ -640,17 +640,17 @@ public final class BattlefieldCommand {
 
       data.setMinPlayersToStart(value);
       feedback(c, value > 0 ? "§a本地图自动开始人数已设为 §e" + value : "§7本地图自动开始人数已清除，跟随全局配置（当前 " + BattlefieldConfig.MIN_PLAYERS_TO_START.get() + "）");
-      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).m_81377_());
+      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).getServer());
       return 1;
    }
 
    private static int setHudVanilla(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       boolean vanilla = BoolArgumentType.getBool(c, "enabled");
       BattlefieldData data = BattlefieldData.get(level);
       data.setVanillaHudMode(vanilla);
 
-      for (ServerPlayer p : level.m_6907_()) {
+      for (ServerPlayer p : level.players()) {
          BattlefieldNetwork.sendVanillaHudMode(p, vanilla, data.pointZoneHud());
       }
 
@@ -659,12 +659,12 @@ public final class BattlefieldCommand {
    }
 
    private static int setHudPointZone(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       boolean enabled = BoolArgumentType.getBool(c, "enabled");
       BattlefieldData data = BattlefieldData.get(level);
       data.setPointZoneHud(enabled);
 
-      for (ServerPlayer p : level.m_6907_()) {
+      for (ServerPlayer p : level.players()) {
          BattlefieldNetwork.sendVanillaHudMode(p, data.vanillaHudMode(), enabled);
       }
 
@@ -673,7 +673,7 @@ public final class BattlefieldCommand {
    }
 
    private static int setMaxPlayers(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int value = IntegerArgumentType.getInteger(c, "value");
       BattlefieldData data = BattlefieldData.get(level);
       if (value > 0) {
@@ -686,16 +686,16 @@ public final class BattlefieldCommand {
 
       data.setMaxPlayers(value);
       feedback(c, value > 0 ? "§a本地图人数上限已设为 §e" + value : "§7本地图人数上限已清除，跟随全局配置（当前 " + BattlefieldConfig.MAX_PLAYERS.get() + "）");
-      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).m_81377_());
+      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).getServer());
       return 1;
    }
 
    private static int mapInfo(CommandContext<CommandSourceStack> c) {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81372_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getLevel();
       BattlefieldData data = BattlefieldData.get(level);
       int min = data.effectiveMinPlayers((Integer)BattlefieldConfig.MIN_PLAYERS_TO_START.get());
       int max = data.effectiveMaxPlayers((Integer)BattlefieldConfig.MAX_PLAYERS.get());
-      feedback(c, "§7地图 §e" + (data.mapName().isBlank() ? level.m_46472_().m_135782_() : data.mapName()));
+      feedback(c, "§7地图 §e" + (data.mapName().isBlank() ? level.dimension().location() : data.mapName()));
       reportFactions(c, data.factionNames());
       feedback(c, "§7自动开始人数：§e" + min + (data.minPlayersToStartRaw() > 0 ? " §7(本地图自定义)" : " §7(跟随全局)"));
       feedback(c, "§7人数上限：§e" + max + (data.maxPlayersRaw() > 0 ? " §7(本地图自定义)" : " §7(跟随全局)"));
@@ -711,21 +711,21 @@ public final class BattlefieldCommand {
    }
 
    private static int addPointAt(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81372_();
-      BlockPos pos = BlockPosArgument.m_118242_(c, "pos");
-      level.m_46597_(pos, ((Block)BattlefieldRegistry.CONTROL_POINT.get()).m_49966_());
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getLevel();
+      BlockPos pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+      level.setBlockAndUpdate(pos, ((Block)BattlefieldRegistry.CONTROL_POINT.get()).defaultBlockState());
       ControlPointDef def = BattlefieldData.get(level).addPoint(pos);
       ((CommandSourceStack)c.getSource())
-         .m_288197_(
-            () -> Component.m_237113_(
+         .sendSuccess(
+            () -> Component.literal(
                "§a已登记据点 §e"
                   + def.name()
                   + " §7("
-                  + pos.m_123341_()
+                  + pos.getX()
                   + ", "
-                  + pos.m_123342_()
+                  + pos.getY()
                   + ", "
-                  + pos.m_123343_()
+                  + pos.getZ()
                   + " · 半径 "
                   + def.radius()
                   + " · 高度 "
@@ -738,7 +738,7 @@ public final class BattlefieldCommand {
    }
 
    private static int listPoints(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       List<ControlPointDef> defs = BattlefieldData.get(level).points();
       if (defs.isEmpty()) {
          feedback(c, "§7当前世界没有据点。放置“据点标记”方块即可登记。");
@@ -755,11 +755,11 @@ public final class BattlefieldCommand {
                + " §e"
                + def.name()
                + " §7@ "
-               + def.pos().m_123341_()
+               + def.pos().getX()
                + ","
-               + def.pos().m_123342_()
+               + def.pos().getY()
                + ","
-               + def.pos().m_123343_()
+               + def.pos().getZ()
                + " §7半径 "
                + def.radius()
                + " 高度 "
@@ -777,7 +777,7 @@ public final class BattlefieldCommand {
       }
 
       def.setRadius(IntegerArgumentType.getInteger(c, "value"));
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()).m_77762_();
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()).setDirty();
       feedback(c, "§a据点 §e" + def.name() + " §a半径已设为 " + def.radius() + "。");
       return 1;
    }
@@ -789,7 +789,7 @@ public final class BattlefieldCommand {
       }
 
       def.setHeight(IntegerArgumentType.getInteger(c, "value"));
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()).m_77762_();
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()).setDirty();
       feedback(c, "§a据点 §e" + def.name() + " §a高度已设为 " + def.height() + "。");
       return 1;
    }
@@ -801,7 +801,7 @@ public final class BattlefieldCommand {
       }
 
       def.setName(StringArgumentType.getString(c, "name"));
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()).m_77762_();
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()).setDirty();
       feedback(c, "§a据点已重命名为 §e" + def.name() + "§a。");
       return 1;
    }
@@ -813,7 +813,7 @@ public final class BattlefieldCommand {
       }
 
       def.setMarkerScale(DoubleArgumentType.getDouble(c, "value"));
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()).m_77762_();
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()).setDirty();
       feedback(c, "§a据点 §e" + def.name() + " §a浮标大小已设为 §e" + def.markerScale() + "§a。");
       return 1;
    }
@@ -825,7 +825,7 @@ public final class BattlefieldCommand {
       }
 
       def.setMarkerDistance(IntegerArgumentType.getInteger(c, "blocks"));
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()).m_77762_();
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()).setDirty();
       feedback(c, "§a据点 §e" + def.name() + " §a浮标距离已设为 §e" + def.markerDistance() + " §a格。");
       return 1;
    }
@@ -840,13 +840,13 @@ public final class BattlefieldCommand {
       double y = DoubleArgumentType.getDouble(c, "y");
       double z = DoubleArgumentType.getDouble(c, "z");
       def.setMarkerOffset(x, y, z);
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()).m_77762_();
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()).setDirty();
       feedback(c, "§a据点 §e" + def.name() + " §a浮标偏移已设为 §e" + def.markerOffsetX() + ", " + def.markerOffsetY() + ", " + def.markerOffsetZ() + "§a。");
       return 1;
    }
 
    private static ControlPointDef requirePoint(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int id = IntegerArgumentType.getInteger(c, "id");
       ControlPointDef def = BattlefieldData.get(level).pointById(id);
       if (def == null) {
@@ -862,7 +862,7 @@ public final class BattlefieldCommand {
          return 0;
       }
 
-      PointBoundaryWandHandler.beginEditing(((CommandSourceStack)c.getSource()).m_81375_(), def);
+      PointBoundaryWandHandler.beginEditing(((CommandSourceStack)c.getSource()).getPlayerOrException(), def);
       return 1;
    }
 
@@ -872,9 +872,9 @@ public final class BattlefieldCommand {
          return 0;
       }
 
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       def.clearBoundary();
-      BattlefieldData.get(level).m_77762_();
+      BattlefieldData.get(level).setDirty();
       feedback(c, "§a据点 §e" + def.name() + "§a 的多边形边界已清除，恢复方形半径判定。");
       return 1;
    }
@@ -884,7 +884,7 @@ public final class BattlefieldCommand {
    }
 
    private static int start(CommandContext<CommandSourceStack> c, int tickets, String name) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       ConquestRules rules = ConquestRules.builder().startingTickets(tickets).build();
       String err = name == null ? Act0Battlefield.manager().start(level, rules) : Act0Battlefield.manager().start(level, rules, name);
       if (err != null) {
@@ -899,7 +899,7 @@ public final class BattlefieldCommand {
    private static int stop(CommandContext<CommandSourceStack> c) {
       boolean stopped;
       try {
-         stopped = Act0Battlefield.manager().stop(((CommandSourceStack)c.getSource()).m_81375_().m_284548_());
+         stopped = Act0Battlefield.manager().stop(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel());
       } catch (CommandSyntaxException e) {
          stopped = false;
       }
@@ -909,7 +909,7 @@ public final class BattlefieldCommand {
    }
 
    private static int areaInfo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       BattleArea override = data.areaOverride();
       BattleArea effective = data.effectiveArea();
@@ -943,7 +943,7 @@ public final class BattlefieldCommand {
    }
 
    private static int areaSet(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int minX = IntegerArgumentType.getInteger(c, "minX");
       int minY = IntegerArgumentType.getInteger(c, "minY");
       int minZ = IntegerArgumentType.getInteger(c, "minZ");
@@ -966,7 +966,7 @@ public final class BattlefieldCommand {
    }
 
    private static int areaClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       data.setArea(BattleArea.EMPTY);
       data.clearAreaBoundary();
@@ -975,39 +975,39 @@ public final class BattlefieldCommand {
    }
 
    private static int areaHere(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer p = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer p = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       int r = IntegerArgumentType.getInteger(c, "radius");
-      BattleArea area = new BattleArea(p.m_20185_() - r, p.m_20186_() - 32.0, p.m_20189_() - r, p.m_20185_() + r, p.m_20186_() + 96.0, p.m_20189_() + r);
-      BattlefieldData.get(p.m_284548_()).setArea(area);
+      BattleArea area = new BattleArea(p.getX() - r, p.getY() - 32.0, p.getZ() - r, p.getX() + r, p.getY() + 96.0, p.getZ() + r);
+      BattlefieldData.get(p.serverLevel()).setArea(area);
       feedback(c, "§a战斗区域已设为以你为中心、半径 §e" + r + " §a格（高度自动 32~96）。");
       return 1;
    }
 
    private static int areaPolygonEdit(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      AreaBoundaryWandHandler.beginEditing(((CommandSourceStack)c.getSource()).m_81375_());
+      AreaBoundaryWandHandler.beginEditing(((CommandSourceStack)c.getSource()).getPlayerOrException());
       return 1;
    }
 
    private static int areaPolygonClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData.get(level).clearAreaBoundary();
       feedback(c, "§7已清除战斗区域的不规则多边形边界，恢复为矩形判定。");
       return 1;
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildTemplateBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                         "template"
                      )
-                     .requires(s -> s.m_6761_(2)))
-                  .then(Commands.m_82127_("save").then(Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::templateSave))))
-               .then(Commands.m_82127_("list").executes(BattlefieldCommand::templateList)))
-            .then(Commands.m_82127_("delete").then(Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::templateDelete))))
-         .then(Commands.m_82127_("info").then(Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::templateInfo)));
+                     .requires(s -> s.hasPermission(2)))
+                  .then(Commands.literal("save").then(Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::templateSave))))
+               .then(Commands.literal("list").executes(BattlefieldCommand::templateList)))
+            .then(Commands.literal("delete").then(Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::templateDelete))))
+         .then(Commands.literal("info").then(Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::templateInfo)));
    }
 
    private static int templateSave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       BattleArea area = data.effectiveArea();
       if (!area.isSet()) {
@@ -1095,18 +1095,18 @@ public final class BattlefieldCommand {
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildPresetBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                         "preset"
                      )
-                     .requires(s -> s.m_6761_(2)))
-                  .then(Commands.m_82127_("save").then(Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::presetSave))))
-               .then(Commands.m_82127_("load").then(Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::presetLoad))))
-            .then(Commands.m_82127_("list").executes(BattlefieldCommand::presetList)))
-         .then(Commands.m_82127_("delete").then(Commands.m_82129_("name", StringArgumentType.string()).executes(BattlefieldCommand::presetDelete)));
+                     .requires(s -> s.hasPermission(2)))
+                  .then(Commands.literal("save").then(Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::presetSave))))
+               .then(Commands.literal("load").then(Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::presetLoad))))
+            .then(Commands.literal("list").executes(BattlefieldCommand::presetList)))
+         .then(Commands.literal("delete").then(Commands.argument("name", StringArgumentType.string()).executes(BattlefieldCommand::presetDelete)));
    }
 
    private static int presetSave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       String name = StringArgumentType.getString(c, "name");
       if (name.isBlank()) {
@@ -1120,7 +1120,7 @@ public final class BattlefieldCommand {
    }
 
    private static int presetLoad(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       String name = StringArgumentType.getString(c, "name");
       CompoundTag tag = data.loadPreset(name);
@@ -1130,24 +1130,24 @@ public final class BattlefieldCommand {
       }
 
       data.clearAll();
-      ListTag pointsList = tag.m_128437_("points", 10);
+      ListTag pointsList = tag.getList("points", 10);
 
       for (int i = 0; i < pointsList.size(); i++) {
-         data.importPoint(ControlPointDef.load(pointsList.m_128728_(i)));
+         data.importPoint(ControlPointDef.load(pointsList.getCompound(i)));
       }
 
-      if (tag.m_128441_("alphaBase")) {
-         data.setBase(Faction.ALPHA, BattlefieldData.BaseSpawn.load(tag.m_128469_("alphaBase")));
+      if (tag.contains("alphaBase")) {
+         data.setBase(Faction.ALPHA, BattlefieldData.BaseSpawn.load(tag.getCompound("alphaBase")));
       }
 
-      if (tag.m_128441_("bravoBase")) {
-         data.setBase(Faction.BRAVO, BattlefieldData.BaseSpawn.load(tag.m_128469_("bravoBase")));
+      if (tag.contains("bravoBase")) {
+         data.setBase(Faction.BRAVO, BattlefieldData.BaseSpawn.load(tag.getCompound("bravoBase")));
       }
 
-      if (tag.m_128441_("area")) {
-         CompoundTag a = tag.m_128469_("area");
+      if (tag.contains("area")) {
+         CompoundTag a = tag.getCompound("area");
          data.setArea(
-            new BattleArea(a.m_128459_("minX"), a.m_128459_("minY"), a.m_128459_("minZ"), a.m_128459_("maxX"), a.m_128459_("maxY"), a.m_128459_("maxZ"))
+            new BattleArea(a.getDouble("minX"), a.getDouble("minY"), a.getDouble("minZ"), a.getDouble("maxX"), a.getDouble("maxY"), a.getDouble("maxZ"))
          );
       }
 
@@ -1156,7 +1156,7 @@ public final class BattlefieldCommand {
    }
 
    private static int presetList(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       List<String> names = BattlefieldData.get(level).listPresets();
       if (names.isEmpty()) {
          feedback(c, "§7没有已保存的预设。");
@@ -1173,7 +1173,7 @@ public final class BattlefieldCommand {
    }
 
    private static int presetDelete(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       String name = StringArgumentType.getString(c, "name");
       if (!data.listPresets().contains(name)) {
@@ -1194,27 +1194,27 @@ public final class BattlefieldCommand {
          pointsList.add(def.save());
       }
 
-      tag.m_128365_("points", pointsList);
+      tag.put("points", pointsList);
       BattlefieldData.BaseSpawn alpha = data.base(Faction.ALPHA);
       if (alpha != null) {
-         tag.m_128365_("alphaBase", alpha.save());
+         tag.put("alphaBase", alpha.save());
       }
 
       BattlefieldData.BaseSpawn bravo = data.base(Faction.BRAVO);
       if (bravo != null) {
-         tag.m_128365_("bravoBase", bravo.save());
+         tag.put("bravoBase", bravo.save());
       }
 
       BattleArea area = data.areaOverride();
       if (area.isSet()) {
          CompoundTag a = new CompoundTag();
-         a.m_128347_("minX", area.minX());
-         a.m_128347_("minY", area.minY());
-         a.m_128347_("minZ", area.minZ());
-         a.m_128347_("maxX", area.maxX());
-         a.m_128347_("maxY", area.maxY());
-         a.m_128347_("maxZ", area.maxZ());
-         tag.m_128365_("area", a);
+         a.putDouble("minX", area.minX());
+         a.putDouble("minY", area.minY());
+         a.putDouble("minZ", area.minZ());
+         a.putDouble("maxX", area.maxX());
+         a.putDouble("maxY", area.maxY());
+         a.putDouble("maxZ", area.maxZ());
+         tag.put("area", a);
       }
 
       return tag;
@@ -1228,7 +1228,7 @@ public final class BattlefieldCommand {
       ConquestManager mgr = Act0Battlefield.manager();
 
       try {
-         if (mgr.activeFor(((CommandSourceStack)c.getSource()).m_81375_().m_284548_()) != null) {
+         if (mgr.activeFor(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()) != null) {
             feedback(c, "§a当前世界大战场进行中。");
          } else {
             feedback(c, "§7当前世界空闲中。候选名单：" + mgr.lobby().size() + " 人。 ");
@@ -1246,51 +1246,51 @@ public final class BattlefieldCommand {
 
    static void feedback(CommandContext<CommandSourceStack> c, String msg) {
       CommandSourceStack source = (CommandSourceStack)c.getSource();
-      source.m_288197_(() -> Component.m_237113_(msg), false);
-      if (!source.m_81377_().m_129900_().m_46207_(GameRules.f_46144_) && source.m_81373_() instanceof ServerPlayer player) {
-         player.m_213846_(Component.m_237113_(msg));
+      source.sendSuccess(() -> Component.literal(msg), false);
+      if (!source.getServer().getGameRules().getBoolean(GameRules.RULE_SENDCOMMANDFEEDBACK) && source.getEntity() instanceof ServerPlayer player) {
+         player.sendSystemMessage(Component.literal(msg));
       }
    }
 
    private static int kick(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer target = EntityArgument.m_91474_(c, "target");
-      ConquestMatch match = Act0Battlefield.manager().activeContaining(target.m_20148_());
+      ServerPlayer target = EntityArgument.getPlayer(c, "target");
+      ConquestMatch match = Act0Battlefield.manager().activeContaining(target.getUUID());
       if (match == null) {
          feedback(c, "§c该玩家不在任何进行中的对局中。");
          return 0;
       } else {
          match.quitPlayer(target);
-         feedback(c, "§a已将 " + target.m_36316_().getName() + " 移出对局。");
+         feedback(c, "§a已将 " + target.getGameProfile().getName() + " 移出对局。");
          return 1;
       }
    }
 
    private static int force(CommandContext<CommandSourceStack> c, Faction faction) throws CommandSyntaxException {
-      ServerPlayer target = EntityArgument.m_91474_(c, "target");
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerPlayer target = EntityArgument.getPlayer(c, "target");
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       ConquestMatch match = Act0Battlefield.manager().activeFor(level);
       if (match == null) {
          feedback(c, "§c当前世界没有进行中的对局。");
          return 0;
       }
 
-      if (match.contains(target.m_20148_())) {
+      if (match.contains(target.getUUID())) {
          match.quitPlayer(target);
       } else {
          Act0Battlefield.manager().leaveMatch(target);
       }
 
       if (!match.addLatecomer(target, faction)) {
-         feedback(c, "§c无法将 " + target.m_36316_().getName() + " 分配到 " + namesOf(match.level()).colored(faction) + "。");
+         feedback(c, "§c无法将 " + target.getGameProfile().getName() + " 分配到 " + namesOf(match.level()).colored(faction) + "。");
          return 0;
       } else {
-         feedback(c, "§a已将 " + target.m_36316_().getName() + " 强制分配至 " + namesOf(match.level()).colored(faction) + "。");
+         feedback(c, "§a已将 " + target.getGameProfile().getName() + " 强制分配至 " + namesOf(match.level()).colored(faction) + "。");
          return 1;
       }
    }
 
    private static int pauseCmd(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ConquestMatch match = Act0Battlefield.manager().activeFor(((CommandSourceStack)c.getSource()).m_81375_().m_284548_());
+      ConquestMatch match = Act0Battlefield.manager().activeFor(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel());
       if (match == null) {
          feedback(c, "§c当前世界没有进行中的对局。");
          return 0;
@@ -1305,7 +1305,7 @@ public final class BattlefieldCommand {
    }
 
    private static int resumeCmd(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ConquestMatch match = Act0Battlefield.manager().activeFor(((CommandSourceStack)c.getSource()).m_81375_().m_284548_());
+      ConquestMatch match = Act0Battlefield.manager().activeFor(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel());
       if (match == null) {
          feedback(c, "§c当前世界没有进行中的对局。");
          return 0;
@@ -1320,7 +1320,7 @@ public final class BattlefieldCommand {
    }
 
    private static int ticketsOp(CommandContext<CommandSourceStack> c, String op, Faction faction) throws CommandSyntaxException {
-      ConquestMatch match = Act0Battlefield.manager().activeFor(((CommandSourceStack)c.getSource()).m_81375_().m_284548_());
+      ConquestMatch match = Act0Battlefield.manager().activeFor(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel());
       if (match == null) {
          feedback(c, "§c当前世界没有进行中的对局。");
          return 0;
@@ -1343,47 +1343,47 @@ public final class BattlefieldCommand {
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildBotBranch() {
-      LiteralArgumentBuilder<CommandSourceStack> difficulty = Commands.m_82127_("difficulty");
+      LiteralArgumentBuilder<CommandSourceStack> difficulty = Commands.literal("difficulty");
 
       for (AimModel.Difficulty tier : AimModel.Difficulty.values()) {
          String key = tier.name().toLowerCase(Locale.ROOT);
          difficulty.then(
-            ((LiteralArgumentBuilder)Commands.m_82127_(key).executes(c -> botDifficultyAll(c, tier)))
-               .then(Commands.m_82129_("name", StringArgumentType.word()).executes(c -> botDifficultyOne(c, tier)))
+            ((LiteralArgumentBuilder)Commands.literal(key).executes(c -> botDifficultyAll(c, tier)))
+               .then(Commands.argument("name", StringArgumentType.word()).executes(c -> botDifficultyOne(c, tier)))
          );
       }
 
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                               "bot"
                            )
-                           .requires(s -> s.m_6761_(2)))
+                           .requires(s -> s.hasPermission(2)))
                         .then(
-                           ((LiteralArgumentBuilder)Commands.m_82127_("add").executes(c -> botAdd(c, 1, null)))
+                           ((LiteralArgumentBuilder)Commands.literal("add").executes(c -> botAdd(c, 1, null)))
                               .then(
-                                 ((RequiredArgumentBuilder)((RequiredArgumentBuilder)Commands.m_82129_("count", IntegerArgumentType.integer(1, 32))
+                                 ((RequiredArgumentBuilder)((RequiredArgumentBuilder)Commands.argument("count", IntegerArgumentType.integer(1, 32))
                                           .executes(c -> botAdd(c, IntegerArgumentType.getInteger(c, "count"), null)))
-                                       .then(Commands.m_82127_("alpha").executes(c -> botAdd(c, IntegerArgumentType.getInteger(c, "count"), Faction.ALPHA))))
-                                    .then(Commands.m_82127_("bravo").executes(c -> botAdd(c, IntegerArgumentType.getInteger(c, "count"), Faction.BRAVO)))
+                                       .then(Commands.literal("alpha").executes(c -> botAdd(c, IntegerArgumentType.getInteger(c, "count"), Faction.ALPHA))))
+                                    .then(Commands.literal("bravo").executes(c -> botAdd(c, IntegerArgumentType.getInteger(c, "count"), Faction.BRAVO)))
                               )
                         ))
                      .then(
-                        ((LiteralArgumentBuilder)Commands.m_82127_("spawn").executes(c -> botSpawnBare(c, 1)))
+                        ((LiteralArgumentBuilder)Commands.literal("spawn").executes(c -> botSpawnBare(c, 1)))
                            .then(
-                              Commands.m_82129_("count", IntegerArgumentType.integer(1, 32))
+                              Commands.argument("count", IntegerArgumentType.integer(1, 32))
                                  .executes(c -> botSpawnBare(c, IntegerArgumentType.getInteger(c, "count")))
                            )
                      ))
-                  .then(Commands.m_82127_("remove").then(Commands.m_82129_("name", StringArgumentType.word()).executes(BattlefieldCommand::botRemove))))
-               .then(Commands.m_82127_("clear").executes(BattlefieldCommand::botClear)))
-            .then(Commands.m_82127_("list").executes(BattlefieldCommand::botList)))
+                  .then(Commands.literal("remove").then(Commands.argument("name", StringArgumentType.word()).executes(BattlefieldCommand::botRemove))))
+               .then(Commands.literal("clear").executes(BattlefieldCommand::botClear)))
+            .then(Commands.literal("list").executes(BattlefieldCommand::botList)))
          .then(difficulty);
    }
 
    @Nullable
    private static ConquestMatch resolveMatch(CommandContext<CommandSourceStack> ctx) {
-      ServerPlayer player = ((CommandSourceStack)ctx.getSource()).m_230896_();
+      ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayer();
       if (player != null) {
-         ConquestMatch mine = Act0Battlefield.manager().activeContaining(player.m_20148_());
+         ConquestMatch mine = Act0Battlefield.manager().activeContaining(player.getUUID());
          if (mine != null) {
             return mine;
          }
@@ -1395,18 +1395,18 @@ public final class BattlefieldCommand {
    private static int botAdd(CommandContext<CommandSourceStack> ctx, int count, @Nullable Faction faction) {
       ConquestMatch match = resolveMatch(ctx);
       if (match == null) {
-         ((CommandSourceStack)ctx.getSource()).m_81352_(Component.m_237113_("§c当前没有进行中的对局。"));
+         ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("§c当前没有进行中的对局。"));
          return 0;
       } else {
          Faction target = faction != null ? faction : (match.memberCount(Faction.ALPHA) <= match.memberCount(Faction.BRAVO) ? Faction.ALPHA : Faction.BRAVO);
-         List<String> added = BotManager.INSTANCE.addToMatch(((CommandSourceStack)ctx.getSource()).m_81377_(), match, target, count);
+         List<String> added = BotManager.INSTANCE.addToMatch(((CommandSourceStack)ctx.getSource()).getServer(), match, target, count);
          if (added.isEmpty()) {
-            ((CommandSourceStack)ctx.getSource()).m_81352_(Component.m_237113_("§c未能加入任何 AI 士兵（该方基地未设置、名字用尽或对局已满）。"));
+            ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("§c未能加入任何 AI 士兵（该方基地未设置、名字用尽或对局已满）。"));
             return 0;
          } else {
             ((CommandSourceStack)ctx.getSource())
-               .m_288197_(
-                  () -> Component.m_237113_(
+               .sendSuccess(
+                  () -> Component.literal(
                      "§a已向 " + namesOf(match.level()).colored(target) + " §a补入 §e" + added.size() + " §a名 AI 士兵：§7" + String.join(", ", added)
                   ),
                   true
@@ -1418,58 +1418,58 @@ public final class BattlefieldCommand {
 
    private static int botSpawnBare(CommandContext<CommandSourceStack> ctx, int count) {
       CommandSourceStack src = (CommandSourceStack)ctx.getSource();
-      Vec3 pos = src.m_81371_();
-      List<String> added = BotManager.INSTANCE.spawnBare(src.m_81377_(), src.m_81372_(), pos.f_82479_, pos.f_82480_, pos.f_82481_, count);
+      Vec3 pos = src.getPosition();
+      List<String> added = BotManager.INSTANCE.spawnBare(src.getServer(), src.getLevel(), pos.x, pos.y, pos.z, count);
       if (added.isEmpty()) {
-         src.m_81352_(Component.m_237113_("§c未能生成任何 AI 士兵。"));
+         src.sendFailure(Component.literal("§c未能生成任何 AI 士兵。"));
          return 0;
       } else {
-         src.m_288197_(() -> Component.m_237113_("§a已生成 §e" + added.size() + " §a名 AI 士兵：§7" + String.join(", ", added)), true);
+         src.sendSuccess(() -> Component.literal("§a已生成 §e" + added.size() + " §a名 AI 士兵：§7" + String.join(", ", added)), true);
          return added.size();
       }
    }
 
    private static int botRemove(CommandContext<CommandSourceStack> ctx) {
       String name = StringArgumentType.getString(ctx, "name");
-      if (!BotManager.INSTANCE.despawn(((CommandSourceStack)ctx.getSource()).m_81377_(), name)) {
-         ((CommandSourceStack)ctx.getSource()).m_81352_(Component.m_237113_("§c没有名为 " + name + " 的 AI 士兵。"));
+      if (!BotManager.INSTANCE.despawn(((CommandSourceStack)ctx.getSource()).getServer(), name)) {
+         ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("§c没有名为 " + name + " 的 AI 士兵。"));
          return 0;
       } else {
-         ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_("§a已撤走 AI 士兵 §e" + name), true);
+         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("§a已撤走 AI 士兵 §e" + name), true);
          return 1;
       }
    }
 
    private static int botClear(CommandContext<CommandSourceStack> ctx) {
-      int removed = BotManager.INSTANCE.despawnAll(((CommandSourceStack)ctx.getSource()).m_81377_());
-      ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_("§a已撤走 §e" + removed + " §a名 AI 士兵。"), true);
+      int removed = BotManager.INSTANCE.despawnAll(((CommandSourceStack)ctx.getSource()).getServer());
+      ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("§a已撤走 §e" + removed + " §a名 AI 士兵。"), true);
       return removed;
    }
 
    private static int botList(CommandContext<CommandSourceStack> ctx) {
       List<String> names = BotManager.INSTANCE.activeNames();
       if (names.isEmpty()) {
-         ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_("§7当前没有 AI 士兵。"), false);
+         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("§7当前没有 AI 士兵。"), false);
          return 0;
       } else {
-         ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_("§eAI 士兵（" + names.size() + "）：§f" + String.join(", ", names)), false);
+         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("§eAI 士兵（" + names.size() + "）：§f" + String.join(", ", names)), false);
          return names.size();
       }
    }
 
    private static int botDifficultyAll(CommandContext<CommandSourceStack> ctx, AimModel.Difficulty tier) {
       int n = BotManager.INSTANCE.setDifficultyForAll(tier);
-      ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_("§a已将 §e" + n + " §a名 AI 士兵的难度设为 §e" + tier.displayName()), true);
+      ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("§a已将 §e" + n + " §a名 AI 士兵的难度设为 §e" + tier.displayName()), true);
       return n;
    }
 
    private static int botDifficultyOne(CommandContext<CommandSourceStack> ctx, AimModel.Difficulty tier) {
       String name = StringArgumentType.getString(ctx, "name");
       if (!BotManager.INSTANCE.setDifficulty(name, tier)) {
-         ((CommandSourceStack)ctx.getSource()).m_81352_(Component.m_237113_("§c没有名为 " + name + " 的 AI 士兵。"));
+         ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("§c没有名为 " + name + " 的 AI 士兵。"));
          return 0;
       } else {
-         ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_("§a" + name + " §a难度 → §e" + tier.displayName()), true);
+         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("§a" + name + " §a难度 → §e" + tier.displayName()), true);
          return 1;
       }
    }

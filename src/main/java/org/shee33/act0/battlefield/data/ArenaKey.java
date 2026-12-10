@@ -12,13 +12,13 @@ public final class ArenaKey {
 
    public static String of(ServerLevel level) {
       String name = BattlefieldData.get(level).mapName().trim();
-      return name.isEmpty() ? level.m_46472_().m_135782_().toString() : name;
+      return name.isEmpty() ? level.dimension().location().toString() : name;
    }
 
    public static List<String> knownNames(MinecraftServer server) {
       List<String> out = new ArrayList<>();
 
-      for (ServerLevel level : server.m_129785_()) {
+      for (ServerLevel level : server.getAllLevels()) {
          out.add(of(level));
       }
 
@@ -28,7 +28,7 @@ public final class ArenaKey {
    @Nullable
    public static ServerLevel levelFor(MinecraftServer server, @Nullable String arenaKey) {
       if (arenaKey != null && !arenaKey.isBlank()) {
-         for (ServerLevel level : server.m_129785_()) {
+         for (ServerLevel level : server.getAllLevels()) {
             if (of(level).equals(arenaKey)) {
                return level;
             }

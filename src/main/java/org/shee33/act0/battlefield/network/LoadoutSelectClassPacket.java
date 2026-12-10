@@ -22,13 +22,13 @@ public final class LoadoutSelectClassPacket {
    }
 
    public static void encode(LoadoutSelectClassPacket msg, FriendlyByteBuf buf) {
-      buf.m_130070_(msg.mapName);
-      buf.m_130070_(msg.classId);
+      buf.writeUtf(msg.mapName);
+      buf.writeUtf(msg.classId);
       buf.writeBoolean(msg.fromDeployScreen);
    }
 
    public static LoadoutSelectClassPacket decode(FriendlyByteBuf buf) {
-      return new LoadoutSelectClassPacket(buf.m_130277_(), buf.m_130277_(), buf.readBoolean());
+      return new LoadoutSelectClassPacket(buf.readUtf(), buf.readUtf(), buf.readBoolean());
    }
 
    public static void handle(LoadoutSelectClassPacket msg, Supplier<Context> ctx) {
@@ -44,7 +44,7 @@ public final class LoadoutSelectClassPacket {
                   LoadoutConfigService.selectClass(player, msg.mapName, msg.classId);
                }
             } catch (Throwable t) {
-               LOGGER.warn("LoadoutSelectClassPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("LoadoutSelectClassPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

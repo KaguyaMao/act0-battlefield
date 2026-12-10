@@ -21,9 +21,9 @@ public final class RequestBattlefieldRoomListPacket {
       context.enqueueWork(() -> {
          ServerPlayer player = context.getSender();
          if (player != null) {
-            MinecraftServer server = player.m_20194_();
+            MinecraftServer server = player.getServer();
             if (server != null) {
-               List<BattlefieldRoomDto> rows = Act0Battlefield.snapshotAllRooms(server, player.m_20148_());
+               List<BattlefieldRoomDto> rows = Act0Battlefield.snapshotAllRooms(server, player.getUUID());
                BattlefieldNetwork.sendRoomList(player, rows);
             }
          }

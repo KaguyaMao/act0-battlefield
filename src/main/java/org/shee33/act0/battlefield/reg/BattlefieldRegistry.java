@@ -22,39 +22,39 @@ import org.shee33.act0.battlefield.item.MedicSyringeItem;
 public final class BattlefieldRegistry {
    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, "act0_battlefield");
    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "act0_battlefield");
-   public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.f_279569_, "act0_battlefield");
+   public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "act0_battlefield");
    public static final RegistryObject<Block> CONTROL_POINT = BLOCKS.register(
       "control_point",
-      () -> new ControlPointBlock(Properties.m_284310_().m_284180_(MapColor.f_283906_).m_60913_(-1.0F, 3600000.0F).m_60953_(s -> 7).m_222994_())
+      () -> new ControlPointBlock(Properties.of().mapColor(MapColor.METAL).strength(-1.0F, 3600000.0F).lightLevel(s -> 7).noLootTable())
    );
    public static final RegistryObject<Item> CONTROL_POINT_ITEM = ITEMS.register(
       "control_point", () -> new BlockItem((Block)CONTROL_POINT.get(), new net.minecraft.world.item.Item.Properties())
    );
    public static final RegistryObject<Item> BATTLEFIELD_TERMINAL = ITEMS.register(
-      "battlefield_terminal", () -> new BattlefieldTerminalItem(new net.minecraft.world.item.Item.Properties().m_41487_(1))
+      "battlefield_terminal", () -> new BattlefieldTerminalItem(new net.minecraft.world.item.Item.Properties().stacksTo(1))
    );
    public static final RegistryObject<Item> AMMO_BOX = ITEMS.register(
-      "ammo_box", () -> new AmmoBoxItem(new net.minecraft.world.item.Item.Properties().m_41487_(1))
+      "ammo_box", () -> new AmmoBoxItem(new net.minecraft.world.item.Item.Properties().stacksTo(1))
    );
    public static final RegistryObject<Item> MEDIC_BOX = ITEMS.register(
-      "medic_box", () -> new MedicBoxItem(new net.minecraft.world.item.Item.Properties().m_41487_(1))
+      "medic_box", () -> new MedicBoxItem(new net.minecraft.world.item.Item.Properties().stacksTo(1))
    );
    public static final RegistryObject<Item> MEDIC_SYRINGE = ITEMS.register(
-      "medic_syringe", () -> new MedicSyringeItem(new net.minecraft.world.item.Item.Properties().m_41487_(1))
+      "medic_syringe", () -> new MedicSyringeItem(new net.minecraft.world.item.Item.Properties().stacksTo(1))
    );
    public static final RegistryObject<CreativeModeTab> TAB = TABS.register(
       "main",
       () -> CreativeModeTab.builder()
-         .m_257941_(Component.m_237113_("ACT0 大战场"))
-         .m_257737_(() -> ((Item)CONTROL_POINT_ITEM.get()).m_7968_())
-         .m_257501_((params, output) -> {
-            output.m_246326_((ItemLike)BATTLEFIELD_TERMINAL.get());
-            output.m_246326_((ItemLike)CONTROL_POINT_ITEM.get());
-            output.m_246326_((ItemLike)AMMO_BOX.get());
-            output.m_246326_((ItemLike)MEDIC_BOX.get());
-            output.m_246326_((ItemLike)MEDIC_SYRINGE.get());
+         .title(Component.literal("ACT0 大战场"))
+         .icon(() -> ((Item)CONTROL_POINT_ITEM.get()).getDefaultInstance())
+         .displayItems((params, output) -> {
+            output.accept((ItemLike)BATTLEFIELD_TERMINAL.get());
+            output.accept((ItemLike)CONTROL_POINT_ITEM.get());
+            output.accept((ItemLike)AMMO_BOX.get());
+            output.accept((ItemLike)MEDIC_BOX.get());
+            output.accept((ItemLike)MEDIC_SYRINGE.get());
          })
-         .m_257652_()
+         .build()
    );
 
    private BattlefieldRegistry() {

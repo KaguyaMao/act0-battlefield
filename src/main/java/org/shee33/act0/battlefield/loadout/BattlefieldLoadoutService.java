@@ -52,7 +52,7 @@ public final class BattlefieldLoadoutService {
             return null;
          }
 
-         String selected = PlayerLoadoutStore.get(player.f_8924_).selectedPresetId(player.m_20148_(), arenaKey, faction, soldierClass);
+         String selected = PlayerLoadoutStore.get(player.server).selectedPresetId(player.getUUID(), arenaKey, faction, soldierClass);
          if (selected != null) {
             for (LoadoutPresetDef p : presets) {
                if (p.id().equals(selected)) {
@@ -98,7 +98,7 @@ public final class BattlefieldLoadoutService {
             return false;
          }
 
-         PlayerLoadoutStore.get(player.f_8924_).setPresetSelection(player.m_20148_(), arenaKey, faction, soldierClass, presetId);
+         PlayerLoadoutStore.get(player.server).setPresetSelection(player.getUUID(), arenaKey, faction, soldierClass, presetId);
          return true;
       } else {
          return false;
@@ -108,7 +108,7 @@ public final class BattlefieldLoadoutService {
    public static boolean setSelectedClass(ServerPlayer player, @Nullable String arenaKey, @Nullable String classId) {
       SoldierClass soldierClass = SoldierClass.byId(classId);
       if (player != null && arenaKey != null && soldierClass != null) {
-         PlayerLoadoutStore.get(player.f_8924_).setSelectedClass(player.m_20148_(), arenaKey, soldierClass);
+         PlayerLoadoutStore.get(player.server).setSelectedClass(player.getUUID(), arenaKey, soldierClass);
          return true;
       } else {
          return false;
@@ -119,7 +119,7 @@ public final class BattlefieldLoadoutService {
       if (player == null) {
          return SoldierClass.DEFAULT;
       } else {
-         return BotSpawner.isBot(player) ? botClass(player.m_20148_()) : PlayerLoadoutStore.get(player.f_8924_).selectedClass(player.m_20148_(), arenaKey);
+         return BotSpawner.isBot(player) ? botClass(player.getUUID()) : PlayerLoadoutStore.get(player.server).selectedClass(player.getUUID(), arenaKey);
       }
    }
 
@@ -132,8 +132,8 @@ public final class BattlefieldLoadoutService {
       if (player != null) {
          SoldierClass soldierClass = classOf(player, arenaKey);
          LoadoutPresetDef preset = effectivePreset(player, arenaKey, faction, soldierClass);
-         player.m_150109_().m_6211_();
-         player.m_150109_().f_35975_.clear();
+         player.getInventory().clearContent();
+         player.getInventory().armor.clear();
          if (preset == null) {
             reportNoPreset(player, arenaKey, faction, soldierClass);
          } else {
@@ -141,8 +141,8 @@ public final class BattlefieldLoadoutService {
                String itemId = preset.slot(slot);
                if (itemId != null && !itemId.isBlank()) {
                   ItemStack stack = stackFor(slot, itemId, preset.ammoOf(slot), preset.gunNbtOf(slot));
-                  if (!stack.m_41619_()) {
-                     player.m_150109_().m_6836_(slot.hotbarIndex(), stack);
+                  if (!stack.isEmpty()) {
+                     player.getInventory().setItem(slot.hotbarIndex(), stack);
                   }
                }
             }
@@ -150,7 +150,7 @@ public final class BattlefieldLoadoutService {
             applyArmor(player, preset.armor());
          }
 
-         player.m_150109_().m_6596_();
+         player.getInventory().setChanged();
       }
    }
 
@@ -163,12 +163,12 @@ public final class BattlefieldLoadoutService {
 
    private static void setArmor(ServerPlayer player, EquipmentSlot eq, @Nullable String itemId) {
       if (itemId != null) {
-         ResourceLocation id = ResourceLocation.m_135820_(itemId);
+         ResourceLocation id = ResourceLocation.tryParse(itemId);
          Item item = id == null ? null : (Item)ForgeRegistries.ITEMS.getValue(id);
          if (item == null) {
             reportBadEntry(itemId, "物品注册表里没有这个 ID");
          } else {
-            player.m_150109_().f_35975_.set(eq.m_20749_(), new ItemStack(item));
+            player.getInventory().armor.set(eq.getIndex(), new ItemStack(item));
          }
       }
    }
@@ -176,9 +176,9 @@ public final class BattlefieldLoadoutService {
    private static ItemStack stackFor(LoadoutSlot slot, String itemId, int ammo, @Nullable String gunNbt) {
       if (LoadoutPresetDef.isWeaponSlot(slot)) {
          ItemStack gun = TaczGunBridge.createGun(itemId);
-         if (gun.m_41619_()) {
+         if (gun.isEmpty()) {
             reportBadEntry(itemId, TaczGunBridge.isAvailable() ? "TaCZ 里没有这把枪，可能是资源包变更后配装未更新" : "服务器未安装 TaCZ，无法发放枪械");
-            return ItemStack.f_41583_;
+            return ItemStack.EMPTY;
          }
 
          TaczGunBridge.applyGunSnapshot(gun, gunNbt);
@@ -189,14 +189,14 @@ public final class BattlefieldLoadoutService {
          return gun;
       } else {
          ItemStack fromSnapshot = restoreFromSnapshot(gunNbt);
-         if (!fromSnapshot.m_41619_()) {
+         if (!fromSnapshot.isEmpty()) {
             return fromSnapshot;
          } else {
-            ResourceLocation id = ResourceLocation.m_135820_(itemId);
+            ResourceLocation id = ResourceLocation.tryParse(itemId);
             Item item = id == null ? null : (Item)ForgeRegistries.ITEMS.getValue(id);
             if (item == null) {
                reportBadEntry(itemId, "物品注册表里没有这个 ID");
-               return ItemStack.f_41583_;
+               return ItemStack.EMPTY;
             } else {
                return new ItemStack(item);
             }
@@ -207,13 +207,13 @@ public final class BattlefieldLoadoutService {
    private static ItemStack restoreFromSnapshot(@Nullable String snbt) {
       if (snbt != null && !snbt.isBlank()) {
          try {
-            CompoundTag tag = TagParser.m_129359_(snbt);
-            return ItemStack.m_41712_(tag);
+            CompoundTag tag = TagParser.parseTag(snbt);
+            return ItemStack.of(tag);
          } catch (Throwable e) {
-            return ItemStack.f_41583_;
+            return ItemStack.EMPTY;
          }
       } else {
-         return ItemStack.f_41583_;
+         return ItemStack.EMPTY;
       }
    }
 
@@ -224,7 +224,7 @@ public final class BattlefieldLoadoutService {
       }
 
       if (!BotSpawner.isBot(player)) {
-         player.m_213846_(Component.m_237113_("§c本图当前阵营的 §f" + soldierClass.displayName() + "§c 尚未配置配装，未发放装备。请管理员用 §f/aew1 loadout §c配置。"));
+         player.sendSystemMessage(Component.literal("§c本图当前阵营的 §f" + soldierClass.displayName() + "§c 尚未配置配装，未发放装备。请管理员用 §f/aew1 loadout §c配置。"));
       }
    }
 
@@ -235,9 +235,9 @@ public final class BattlefieldLoadoutService {
    }
 
    private static BattlefieldData presetData(ServerPlayer player, @Nullable String arenaKey) {
-      ServerLevel level = ArenaKey.levelFor(player.f_8924_, arenaKey);
+      ServerLevel level = ArenaKey.levelFor(player.server, arenaKey);
       if (level == null) {
-         level = player.m_284548_();
+         level = player.serverLevel();
       }
 
       return BattlefieldData.get(level);
@@ -247,7 +247,7 @@ public final class BattlefieldLoadoutService {
    public static LoadoutPresetDef botPreset(ServerPlayer bot, @Nullable String arenaKey, Faction faction) {
       if (bot != null && faction != null) {
          List<LoadoutPresetDef> presets = presetData(bot, arenaKey).presetsFor(faction, classOf(bot, arenaKey));
-         return presets.isEmpty() ? null : presets.get(new Random(bot.m_20148_().hashCode()).nextInt(presets.size()));
+         return presets.isEmpty() ? null : presets.get(new Random(bot.getUUID().hashCode()).nextInt(presets.size()));
       } else {
          return null;
       }

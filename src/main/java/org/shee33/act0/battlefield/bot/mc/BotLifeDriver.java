@@ -23,11 +23,11 @@ final class BotLifeDriver {
    }
 
    boolean downed(BotMatchContext context) {
-      return context.match().isDowned(this.bot.m_20148_());
+      return context.match().isDowned(this.bot.getUUID());
    }
 
    void tickDowned(BotMatchContext context) {
-      int secondsLeft = context.match().downedSeconds(this.bot.m_20148_());
+      int secondsLeft = context.match().downedSeconds(this.bot.getUUID());
       double rescuerSecondsAway = this.fastestRescuerSeconds(context);
       if (RedeployPolicy.shouldGiveUp(secondsLeft, rescuerSecondsAway)) {
          context.match().handleDownedAction(this.bot, DownedActionPacket.Action.GIVE_UP);
@@ -38,10 +38,10 @@ final class BotLifeDriver {
       double best = Double.MAX_VALUE;
 
       for (UUID mate : context.match().membersOf(context.faction())) {
-         if (!mate.equals(this.bot.m_20148_()) && !context.match().isDowned(mate)) {
+         if (!mate.equals(this.bot.getUUID()) && !context.match().isDowned(mate)) {
             ServerPlayer p = this.player(mate);
-            if (p != null && p.m_6084_() && !p.m_5833_()) {
-               double dist = Math.sqrt(p.m_20280_(this.bot));
+            if (p != null && p.isAlive() && !p.isSpectator()) {
+               double dist = Math.sqrt(p.distanceToSqr(this.bot));
                double travel = Math.max(0.0, dist - 4.0) / 4.3;
                best = Math.min(best, travel + 3.0);
             }
@@ -56,10 +56,10 @@ final class BotLifeDriver {
       List<RevivePolicy.Candidate> candidates = new ArrayList<>();
 
       for (UUID mate : context.match().membersOf(context.faction())) {
-         if (!mate.equals(this.bot.m_20148_()) && context.match().isDowned(mate)) {
+         if (!mate.equals(this.bot.getUUID()) && context.match().isDowned(mate)) {
             ServerPlayer downedMate = this.player(mate);
             if (downedMate != null) {
-               double dist = Math.sqrt(downedMate.m_20280_(this.bot));
+               double dist = Math.sqrt(downedMate.distanceToSqr(this.bot));
                candidates.add(
                   new RevivePolicy.Candidate(
                      mate,
@@ -80,9 +80,9 @@ final class BotLifeDriver {
 
    private boolean someoneCloser(BotMatchContext context, ServerPlayer downedMate, double myDist) {
       for (UUID other : context.match().membersOf(context.faction())) {
-         if (!other.equals(this.bot.m_20148_()) && !context.match().isDowned(other)) {
+         if (!other.equals(this.bot.getUUID()) && !context.match().isDowned(other)) {
             ServerPlayer p = this.player(other);
-            if (p != null && p.m_6084_() && !p.m_5833_() && Math.sqrt(p.m_20280_(downedMate)) < myDist - 1.0) {
+            if (p != null && p.isAlive() && !p.isSpectator() && Math.sqrt(p.distanceToSqr(downedMate)) < myDist - 1.0) {
                return true;
             }
          }
@@ -99,13 +99,13 @@ final class BotLifeDriver {
 
       ServerPlayer target = this.player(targetId);
       if (target != null && context.match().isDowned(targetId)) {
-         double dist = Math.sqrt(target.m_20280_(this.bot));
+         double dist = Math.sqrt(target.distanceToSqr(this.bot));
          if (!RevivePolicy.inRange(dist)) {
             this.releaseRevive(context);
             return false;
          } else {
             this.faceTowards(target);
-            context.match().handleReviveHeartbeat(this.bot, target.m_19879_(), true);
+            context.match().handleReviveHeartbeat(this.bot, target.getId(), true);
             this.reviving = targetId;
             return true;
          }
@@ -119,7 +119,7 @@ final class BotLifeDriver {
       if (this.reviving != null) {
          ServerPlayer target = this.player(this.reviving);
          if (target != null) {
-            context.match().handleReviveHeartbeat(this.bot, target.m_19879_(), false);
+            context.match().handleReviveHeartbeat(this.bot, target.getId(), false);
          }
 
          this.reviving = null;
@@ -127,13 +127,13 @@ final class BotLifeDriver {
    }
 
    private void faceTowards(ServerPlayer target) {
-      double dx = target.m_20185_() - this.bot.m_20185_();
-      double dy = target.m_20188_() - this.bot.m_20188_();
-      double dz = target.m_20189_() - this.bot.m_20189_();
+      double dx = target.getX() - this.bot.getX();
+      double dy = target.getEyeY() - this.bot.getEyeY();
+      double dz = target.getZ() - this.bot.getZ();
       float yaw = Steering.yawToward(dx, dz);
-      this.bot.m_146922_(yaw);
-      this.bot.m_5616_(yaw);
-      this.bot.m_146926_(Steering.pitchToward(dy, Math.sqrt(dx * dx + dz * dz)));
+      this.bot.setYRot(yaw);
+      this.bot.setYHeadRot(yaw);
+      this.bot.setXRot(Steering.pitchToward(dy, Math.sqrt(dx * dx + dz * dz)));
    }
 
    void tickRedeploy(BotMatchContext context) {
@@ -153,8 +153,8 @@ final class BotLifeDriver {
 
       for (UUID mate : context.squadMates()) {
          ServerPlayer p = this.player(mate);
-         if (p != null && p.m_6084_() && !p.m_5833_() && !context.match().isDowned(mate)) {
-            this.addOption(options, context, RedeployPolicy.Kind.SQUADMATE, mate.toString(), distance(goal, p.m_20182_()));
+         if (p != null && p.isAlive() && !p.isSpectator() && !context.match().isDowned(mate)) {
+            this.addOption(options, context, RedeployPolicy.Kind.SQUADMATE, mate.toString(), distance(goal, p.position()));
          }
       }
 
@@ -179,7 +179,7 @@ final class BotLifeDriver {
    }
 
    private Vec3 objectiveCenter(BotMatchContext context) {
-      return context.objective().map(o -> context.pointCenter(o.pointId())).orElse(this.bot.m_20182_());
+      return context.objective().map(o -> context.pointCenter(o.pointId())).orElse(this.bot.position());
    }
 
    private static double distance(Vec3 a, @Nullable Vec3 b) {
@@ -187,13 +187,13 @@ final class BotLifeDriver {
          return Double.MAX_VALUE;
       }
 
-      double dx = a.f_82479_ - b.f_82479_;
-      double dz = a.f_82481_ - b.f_82481_;
+      double dx = a.x - b.x;
+      double dz = a.z - b.z;
       return Math.sqrt(dx * dx + dz * dz);
    }
 
    @Nullable
    private ServerPlayer player(UUID id) {
-      return this.bot.m_284548_().m_7654_().m_6846_().m_11259_(id);
+      return this.bot.serverLevel().getServer().getPlayerList().getPlayer(id);
    }
 }

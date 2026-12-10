@@ -24,8 +24,8 @@ public final class MatchChatHandler {
    @SubscribeEvent
    public void onServerChat(ServerChatEvent event) {
       ServerPlayer sender = event.getPlayer();
-      UUID senderId = sender.m_20148_();
-      String messageText = messageText(event, sender.m_36316_().getName());
+      UUID senderId = sender.getUUID();
+      String messageText = messageText(event, sender.getGameProfile().getName());
       ConquestMatch conquest = this.conquestManager.activeContaining(senderId);
       if (conquest != null) {
          event.setCanceled(true);
@@ -46,17 +46,17 @@ public final class MatchChatHandler {
    private void broadcast(
       ServerPlayer sender, String messageText, Predicate<UUID> isParticipant, Function<UUID, Faction> factionOf, BiPredicate<UUID, UUID> isSameSquad
    ) {
-      MinecraftServer server = sender.m_20194_();
+      MinecraftServer server = sender.getServer();
       if (server != null) {
-         UUID senderId = sender.m_20148_();
+         UUID senderId = sender.getUUID();
          Faction senderFaction = factionOf.apply(senderId);
-         String senderName = sender.m_36316_().getName();
+         String senderName = sender.getGameProfile().getName();
 
-         for (ServerPlayer viewer : server.m_6846_().m_11314_()) {
-            UUID viewerId = viewer.m_20148_();
+         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+            UUID viewerId = viewer.getUUID();
             if (isParticipant.test(viewerId)) {
                String color = relationColor(senderFaction, factionOf.apply(viewerId), senderId, viewerId, isSameSquad);
-               viewer.m_213846_(Component.m_237113_(color + senderName + "§f: " + messageText));
+               viewer.sendSystemMessage(Component.literal(color + senderName + "§f: " + messageText));
             }
          }
       }

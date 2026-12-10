@@ -99,7 +99,7 @@ public final class DeployMapPanel {
       lastMapW = mapW;
       lastMapH = mapH;
       lastTargets.clear();
-      gg.m_280509_(mapX, mapY, mapX + mapW, mapY + mapH, 1711671048);
+      gg.fill(mapX, mapY, mapX + mapW, mapY + mapH, 1711671048);
       if (st != null && st.hasArea()) {
          float[] rect = DeployMapMath.fittedRect(st.areaMinX(), st.areaMinZ(), st.areaMaxX(), st.areaMaxZ(), mapX, mapY, mapW, mapH);
          float rx = rect[0];
@@ -126,13 +126,13 @@ public final class DeployMapPanel {
          renderAreaFrame(gg, rx, ry, rw, rh);
          renderNorth(gg, font, rx, ry, rw);
          renderCrosshair(gg, now, rx, ry, rw, rh);
-         gg.m_280588_(mapX, mapY, mapX + mapW, mapY + mapH);
+         gg.enableScissor(mapX, mapY, mapX + mapW, mapY + mapH);
          renderViewpoint(gg, st, rx, ry, rw, rh);
          renderAllies(gg, st, now, rx, ry, rw, rh);
          renderSquadMates(gg, font, st, now, rx, ry, rw, rh, mouseX, mouseY);
          renderPoints(gg, font, st, now, rx, ry, rw, rh, mouseX, mouseY);
          renderBase(gg, font, st, now, rx, ry, rw, rh, mouseX, mouseY);
-         gg.m_280618_();
+         gg.disableScissor();
       }
    }
 
@@ -145,13 +145,13 @@ public final class DeployMapPanel {
          if (!(opacity <= 0.01F)) {
             int x = cardX + Math.round(translateX);
             int titleH = 14;
-            gg.m_280509_(x, cardY, x + cardW, cardY + titleH, withAlpha(cardColor, opacity));
-            gg.m_280056_(font, cardTitle, x + 6, cardY + 4, withAlpha(-15789546, opacity), false);
+            gg.fill(x, cardY, x + cardW, cardY + titleH, withAlpha(cardColor, opacity));
+            gg.drawString(font, cardTitle, x + 6, cardY + 4, withAlpha(-15789546, opacity), false);
             int bodyY = cardY + titleH;
             int bodyH = 40;
-            gg.m_280509_(x, bodyY, x + cardW, bodyY + bodyH, withAlpha(-435153896, opacity));
-            gg.m_280056_(font, cardDesc1, x + 6, bodyY + 8, withAlpha(-3551532, opacity), false);
-            gg.m_280056_(font, cardDesc2, x + 6, bodyY + 20, withAlpha(-3551532, opacity), false);
+            gg.fill(x, bodyY, x + cardW, bodyY + bodyH, withAlpha(-435153896, opacity));
+            gg.drawString(font, cardDesc1, x + 6, bodyY + 8, withAlpha(-3551532, opacity), false);
+            gg.drawString(font, cardDesc2, x + 6, bodyY + 20, withAlpha(-3551532, opacity), false);
          }
       }
    }
@@ -184,7 +184,7 @@ public final class DeployMapPanel {
             float cx = p[0];
             float cy = p[1];
             float r = 2.2F * pop;
-            gg.m_280509_((int)(cx - r), (int)(cy - r), (int)(cx + r), (int)(cy + r), withAlpha(-11556609, 0.85F));
+            gg.fill((int)(cx - r), (int)(cy - r), (int)(cx + r), (int)(cy + r), withAlpha(-11556609, 0.85F));
          }
       }
    }
@@ -207,9 +207,9 @@ public final class DeployMapPanel {
             int color = m.deployable() ? -9510274 : -38306;
             float alphaMul = m.deployable() ? 1.0F : 0.5F;
             float r = 3.2F * scale;
-            gg.m_280509_((int)(cx - r), (int)(cy - r), (int)(cx + r), (int)(cy + r), withAlpha(color, alphaMul));
+            gg.fill((int)(cx - r), (int)(cy - r), (int)(cx + r), (int)(cy + r), withAlpha(color, alphaMul));
             float ir = 1.1F * scale;
-            gg.m_280509_((int)(cx - ir), (int)(cy - ir), (int)(cx + ir), (int)(cy + ir), withAlpha(-15789546, alphaMul));
+            gg.fill((int)(cx - ir), (int)(cy - ir), (int)(cx + ir), (int)(cy + ir), withAlpha(-15789546, alphaMul));
             if (selected) {
                renderPulseRing(gg, now, cx, cy, color);
             } else if (hoverV > 0.02F) {
@@ -251,7 +251,7 @@ public final class DeployMapPanel {
 
             HudShapes.strokeHex(gg, cx, cy, r, 1.5F, color, alphaMul);
             if (!interactive) {
-               gg.m_280509_((int)(cx - r * 0.55F), (int)(cy - 0.5F), (int)(cx + r * 0.55F), (int)(cy + 0.5F), withAlpha(color, 0.55F));
+               gg.fill((int)(cx - r * 0.55F), (int)(cy - 0.5F), (int)(cx + r * 0.55F), (int)(cy + 0.5F), withAlpha(color, 0.55F));
             }
 
             drawCenteredSmall(gg, font, shortLetter(pt.name()), cx, cy, selected ? -15789546 : color);
@@ -286,18 +286,18 @@ public final class DeployMapPanel {
             float scale = pop * (1.0F + 0.2F * hoverV);
             float r = 7.5F * scale;
             int color = -11556609;
-            PoseStack pose = gg.m_280168_();
-            pose.m_85836_();
-            pose.m_252880_(cx, cy, 0.0F);
-            pose.m_252781_(Axis.f_252403_.m_252977_(45.0F));
+            PoseStack pose = gg.pose();
+            pose.pushPose();
+            pose.translate(cx, cy, 0.0F);
+            pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
             int fill = selected ? withAlpha(color, 1.0F) : withAlpha(-16118254, 0.85F);
-            gg.m_280509_((int)(-r), (int)(-r), (int)r, (int)r, fill);
+            gg.fill((int)(-r), (int)(-r), (int)r, (int)r, fill);
             int border = withAlpha(color, 1.0F);
-            gg.m_280509_((int)(-r), (int)(-r), (int)r, (int)(-r) + 1, border);
-            gg.m_280509_((int)(-r), (int)r - 1, (int)r, (int)r, border);
-            gg.m_280509_((int)(-r), (int)(-r), (int)(-r) + 1, (int)r, border);
-            gg.m_280509_((int)r - 1, (int)(-r), (int)r, (int)r, border);
-            pose.m_85849_();
+            gg.fill((int)(-r), (int)(-r), (int)r, (int)(-r) + 1, border);
+            gg.fill((int)(-r), (int)r - 1, (int)r, (int)r, border);
+            gg.fill((int)(-r), (int)(-r), (int)(-r) + 1, (int)r, border);
+            gg.fill((int)r - 1, (int)(-r), (int)r, (int)r, border);
+            pose.popPose();
             drawCenteredSmall(gg, font, "HQ", cx, cy, selected ? -15789546 : color);
             if (selected) {
                renderPulseRing(gg, now, cx, cy, color);
@@ -317,24 +317,24 @@ public final class DeployMapPanel {
    }
 
    private static void renderViewpoint(GuiGraphics gg, DeployStatusDto st, float rx, float ry, float rw, float rh) {
-      Camera camera = Minecraft.m_91087_().f_91063_.m_109153_();
-      if (camera.m_90593_()) {
-         Vec3 eye = camera.m_90583_();
-         float[] p = DeployMapMath.project(eye.f_82479_, eye.f_82481_, st.areaMinX(), st.areaMinZ(), st.areaMaxX(), st.areaMaxZ(), rx, ry, rw, rh);
+      Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+      if (camera.isInitialized()) {
+         Vec3 eye = camera.getPosition();
+         float[] p = DeployMapMath.project(eye.x, eye.z, st.areaMinX(), st.areaMinZ(), st.areaMaxX(), st.areaMaxZ(), rx, ry, rw, rh);
          if (DeployMapMath.insideRect(p[0], p[1], rx, ry, rw, rh)) {
-            PoseStack pose = gg.m_280168_();
-            pose.m_85836_();
-            pose.m_252880_(p[0], p[1], 0.0F);
-            pose.m_252781_(Axis.f_252403_.m_252977_(DeployMapMath.facingScreenDegrees(camera.m_90590_())));
+            PoseStack pose = gg.pose();
+            pose.pushPose();
+            pose.translate(p[0], p[1], 0.0F);
+            pose.mulPose(Axis.ZP.rotationDegrees(DeployMapMath.facingScreenDegrees(camera.getYRot())));
             int body = -1511950;
 
             for (int i = 0; i < 8; i++) {
                int halfW = Math.round(i * 3.0F / 7.0F);
-               gg.m_280509_(-halfW, -4 + i, halfW + 1, -3 + i, body);
+               gg.fill(-halfW, -4 + i, halfW + 1, -3 + i, body);
             }
 
-            gg.m_280509_(0, -9, 1, -5, withAlpha(body, 0.55F));
-            pose.m_85849_();
+            gg.fill(0, -9, 1, -5, withAlpha(body, 0.55F));
+            pose.popPose();
          }
       }
    }
@@ -343,7 +343,7 @@ public final class DeployMapPanel {
       int cx = Math.round(rx + rw / 2.0F);
       int top = Math.round(ry);
       int color = withAlpha(-3551532, 0.55F);
-      gg.m_280509_(cx, top + 2, cx + 1, top + 8, color);
+      gg.fill(cx, top + 2, cx + 1, top + 8, color);
       drawCenteredSmall(gg, font, "北", cx + 0.5F, top + 13.0F, color);
    }
 
@@ -379,10 +379,10 @@ public final class DeployMapPanel {
       int x2 = (int)(cx + r);
       int y1 = (int)(cy - r);
       int y2 = (int)(cy + r);
-      gg.m_280509_(x1, y1, x2, y1 + 1, c);
-      gg.m_280509_(x1, y2 - 1, x2, y2, c);
-      gg.m_280509_(x1, y1, x1 + 1, y2, c);
-      gg.m_280509_(x2 - 1, y1, x2, y2, c);
+      gg.fill(x1, y1, x2, y1 + 1, c);
+      gg.fill(x1, y2 - 1, x2, y2, c);
+      gg.fill(x1, y1, x1 + 1, y2, c);
+      gg.fill(x2 - 1, y1, x2, y2, c);
    }
 
    private static void renderPulseRing(GuiGraphics gg, long now, float cx, float cy, int color) {
@@ -394,25 +394,25 @@ public final class DeployMapPanel {
       int x2 = (int)(cx + r);
       int y1 = (int)(cy - r);
       int y2 = (int)(cy + r);
-      gg.m_280509_(x1, y1, x2, y1 + 1, c);
-      gg.m_280509_(x1, y2 - 1, x2, y2, c);
-      gg.m_280509_(x1, y1, x1 + 1, y2, c);
-      gg.m_280509_(x2 - 1, y1, x2, y2, c);
+      gg.fill(x1, y1, x2, y1 + 1, c);
+      gg.fill(x1, y2 - 1, x2, y2, c);
+      gg.fill(x1, y1, x1 + 1, y2, c);
+      gg.fill(x2 - 1, y1, x2, y2, c);
    }
 
    private static void drawLabelAbove(GuiGraphics gg, Font font, float cx, float bottomY, String text, float alpha) {
       if (!(alpha <= 0.02F)) {
-         int w = font.m_92895_(text);
+         int w = font.width(text);
          int x = (int)(cx - w / 2.0F);
          int y = (int)bottomY - 9;
-         gg.m_280509_(x - 2, y - 1, x + w + 2, y + 9, withAlpha(-1442840576, alpha));
-         gg.m_280056_(font, text, x, y, withAlpha(-1, alpha), false);
+         gg.fill(x - 2, y - 1, x + w + 2, y + 9, withAlpha(-1442840576, alpha));
+         gg.drawString(font, text, x, y, withAlpha(-1, alpha), false);
       }
    }
 
    private static void drawCenteredSmall(GuiGraphics gg, Font font, String text, float cx, float cy, int color) {
-      int w = font.m_92895_(text);
-      gg.m_280056_(font, text, (int)(cx - w / 2.0F), (int)(cy - 9.0F / 2.0F), color, false);
+      int w = font.width(text);
+      gg.drawString(font, text, (int)(cx - w / 2.0F), (int)(cy - 9.0F / 2.0F), color, false);
    }
 
    private static String shortLetter(String name) {
@@ -429,7 +429,7 @@ public final class DeployMapPanel {
 
    private static int withAlpha(int argb, float alphaMul) {
       int baseA = argb >>> 24 & 0xFF;
-      int a = Math.round(baseA * Mth.m_14036_(alphaMul, 0.0F, 1.0F));
+      int a = Math.round(baseA * Mth.clamp(alphaMul, 0.0F, 1.0F));
       return argb & 16777215 | a << 24;
    }
 
@@ -503,8 +503,8 @@ public final class DeployMapPanel {
          xhY = xhToY;
       } else {
          float t = XH_SLIDE.easedT(now);
-         xhX = Mth.m_14179_(t, xhFromX, xhToX);
-         xhY = Mth.m_14179_(t, xhFromY, xhToY);
+         xhX = Mth.lerp(t, xhFromX, xhToX);
+         xhY = Mth.lerp(t, xhFromY, xhToY);
       }
    }
 
@@ -514,17 +514,17 @@ public final class DeployMapPanel {
       int x1 = Math.round(rx + rw);
       int y1 = Math.round(ry + rh);
       int frame = 1496989768;
-      gg.m_280509_(x0, y0, x1, y0 + 1, frame);
-      gg.m_280509_(x0, y1 - 1, x1, y1, frame);
-      gg.m_280509_(x0, y0, x0 + 1, y1, frame);
-      gg.m_280509_(x1 - 1, y0, x1, y1, frame);
+      gg.fill(x0, y0, x1, y0 + 1, frame);
+      gg.fill(x0, y1 - 1, x1, y1, frame);
+      gg.fill(x0, y0, x0 + 1, y1, frame);
+      gg.fill(x1 - 1, y0, x1, y1, frame);
       int grid = 641351752;
 
       for (int i = 1; i < 4; i++) {
          int gx = Math.round(rx + rw * i / 4.0F);
          int gy = Math.round(ry + rh * i / 4.0F);
-         gg.m_280509_(gx, y0 + 1, gx + 1, y1 - 1, grid);
-         gg.m_280509_(x0 + 1, gy, x1 - 1, gy + 1, grid);
+         gg.fill(gx, y0 + 1, gx + 1, y1 - 1, grid);
+         gg.fill(x0 + 1, gy, x1 - 1, gy + 1, grid);
       }
    }
 
@@ -555,9 +555,9 @@ public final class DeployMapPanel {
                float mid = (t0 + t1) * 0.5F;
                float a = DeployMapMath.edgeFadeAlpha(mid) * overall;
                if (a > 0.003F) {
-                  float sx0 = Mth.m_14179_(t0, x1, x2);
-                  float sx1 = Mth.m_14179_(t1, x1, x2);
-                  gg.m_280509_((int)sx0, (int)xhY, (int)Math.ceil(sx1), (int)xhY + 1, withAlpha(xhColor, a));
+                  float sx0 = Mth.lerp(t0, x1, x2);
+                  float sx1 = Mth.lerp(t1, x1, x2);
+                  gg.fill((int)sx0, (int)xhY, (int)Math.ceil(sx1), (int)xhY + 1, withAlpha(xhColor, a));
                }
             }
 
@@ -567,9 +567,9 @@ public final class DeployMapPanel {
                float mid = (t0 + t1) * 0.5F;
                float a = DeployMapMath.edgeFadeAlpha(mid) * overall;
                if (a > 0.003F) {
-                  float sy0 = Mth.m_14179_(t0, y1, y2);
-                  float sy1 = Mth.m_14179_(t1, y1, y2);
-                  gg.m_280509_((int)xhX, (int)sy0, (int)xhX + 1, (int)Math.ceil(sy1), withAlpha(xhColor, a));
+                  float sy0 = Mth.lerp(t0, y1, y2);
+                  float sy1 = Mth.lerp(t1, y1, y2);
+                  gg.fill((int)xhX, (int)sy0, (int)xhX + 1, (int)Math.ceil(sy1), withAlpha(xhColor, a));
                }
             }
          }

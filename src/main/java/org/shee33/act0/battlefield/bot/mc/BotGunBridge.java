@@ -36,7 +36,7 @@ public final class BotGunBridge {
       if (operator != null && isGunInMainHand(bot)) {
          try {
             initialData.invoke(operator);
-            Supplier<ItemStack> mainHand = bot::m_21205_;
+            Supplier<ItemStack> mainHand = bot::getMainHandItem;
             draw.invoke(operator, mainHand);
             return true;
          } catch (Throwable e) {
@@ -49,8 +49,8 @@ public final class BotGunBridge {
 
    public static boolean isGunInMainHand(ServerPlayer bot) {
       if (AVAILABLE && bot != null) {
-         ItemStack stack = bot.m_21205_();
-         return !stack.m_41619_() && gunItemInterface.isInstance(stack.m_41720_());
+         ItemStack stack = bot.getMainHandItem();
+         return !stack.isEmpty() && gunItemInterface.isInstance(stack.getItem());
       } else {
          return false;
       }

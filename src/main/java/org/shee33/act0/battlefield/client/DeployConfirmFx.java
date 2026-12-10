@@ -60,12 +60,12 @@ public final class DeployConfirmFx {
          long sinceLanded = effectiveSinceLandedMs(now);
          float flash = flashAlpha(sinceTrigger, sinceLanded);
          if (flash > 0.003F) {
-            gg.m_280509_(0, 0, gg.m_280182_(), gg.m_280206_(), withAlpha(-1510657, flash));
+            gg.fill(0, 0, gg.guiWidth(), gg.guiHeight(), withAlpha(-1510657, flash));
          }
 
          float text = textAlpha(sinceTrigger, sinceLanded);
          if (text > 0.01F) {
-            drawSpacedCentered(gg, font, "正在部署", gg.m_280182_() / 2, gg.m_280206_() / 2 - 4, withAlpha(-15460323, text), 1.6F, 6);
+            drawSpacedCentered(gg, font, "正在部署", gg.guiWidth() / 2, gg.guiHeight() / 2 - 4, withAlpha(-15460323, text), 1.6F, 6);
          }
       }
    }
@@ -123,29 +123,29 @@ public final class DeployConfirmFx {
       float totalW = 0.0F;
 
       for (int i = 0; i < text.length(); i++) {
-         totalW += font.m_92895_(String.valueOf(text.charAt(i))) * scale;
+         totalW += font.width(String.valueOf(text.charAt(i))) * scale;
          if (i < text.length() - 1) {
             totalW += spacingPx * scale;
          }
       }
 
-      gg.m_280168_().m_85836_();
-      gg.m_280168_().m_252880_(centerX - totalW / 2.0F, y, 0.0F);
-      gg.m_280168_().m_85841_(scale, scale, 1.0F);
+      gg.pose().pushPose();
+      gg.pose().translate(centerX - totalW / 2.0F, y, 0.0F);
+      gg.pose().scale(scale, scale, 1.0F);
       float cx = 0.0F;
 
       for (int i = 0; i < text.length(); i++) {
          String s = String.valueOf(text.charAt(i));
-         gg.m_280056_(font, s, Math.round(cx), 0, color, false);
-         cx += font.m_92895_(s) + spacingPx;
+         gg.drawString(font, s, Math.round(cx), 0, color, false);
+         cx += font.width(s) + spacingPx;
       }
 
-      gg.m_280168_().m_85849_();
+      gg.pose().popPose();
    }
 
    private static int withAlpha(int argb, float alphaMul) {
       int baseA = argb >>> 24 & 0xFF;
-      int a = Math.round(baseA * Mth.m_14036_(alphaMul, 0.0F, 1.0F));
+      int a = Math.round(baseA * Mth.clamp(alphaMul, 0.0F, 1.0F));
       return argb & 16777215 | a << 24;
    }
 }

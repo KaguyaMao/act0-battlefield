@@ -29,8 +29,8 @@ import org.shee33.act0.battlefield.data.BattlefieldData;
 import org.shee33.act0.battlefield.integration.TaczGunBridge;
 
 public final class LoadoutCommand {
-   private static final SuggestionProvider<CommandSourceStack> FACTIONS = (c, b) -> SharedSuggestionProvider.m_82967_(new String[]{"ALPHA", "BRAVO"}, b);
-   private static final SuggestionProvider<CommandSourceStack> CLASSES = (c, b) -> SharedSuggestionProvider.m_82970_(
+   private static final SuggestionProvider<CommandSourceStack> FACTIONS = (c, b) -> SharedSuggestionProvider.suggest(new String[]{"ALPHA", "BRAVO"}, b);
+   private static final SuggestionProvider<CommandSourceStack> CLASSES = (c, b) -> SharedSuggestionProvider.suggest(
       Arrays.stream(SoldierClass.values()).map(SoldierClass::id).toList(), b
    );
 
@@ -38,35 +38,35 @@ public final class LoadoutCommand {
    }
 
    public static LiteralArgumentBuilder<CommandSourceStack> tree() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                            "loadout"
                         )
                         .then(
-                           ((LiteralArgumentBuilder)Commands.m_82127_("create").requires(s -> s.m_6761_(2)))
+                           ((LiteralArgumentBuilder)Commands.literal("create").requires(s -> s.hasPermission(2)))
                               .then(
-                                 Commands.m_82129_("faction", StringArgumentType.word())
+                                 Commands.argument("faction", StringArgumentType.word())
                                     .suggests(FACTIONS)
                                     .then(
-                                       Commands.m_82129_("class", StringArgumentType.word())
+                                       Commands.argument("class", StringArgumentType.word())
                                           .suggests(CLASSES)
-                                          .then(Commands.m_82129_("name", StringArgumentType.greedyString()).executes(LoadoutCommand::create))
+                                          .then(Commands.argument("name", StringArgumentType.greedyString()).executes(LoadoutCommand::create))
                                     )
                               )
                         ))
                      .then(
-                        ((LiteralArgumentBuilder)Commands.m_82127_("slot").requires(s -> s.m_6761_(2)))
+                        ((LiteralArgumentBuilder)Commands.literal("slot").requires(s -> s.hasPermission(2)))
                            .then(
-                              Commands.m_82129_("faction", StringArgumentType.word())
+                              Commands.argument("faction", StringArgumentType.word())
                                  .suggests(FACTIONS)
                                  .then(
-                                    Commands.m_82129_("class", StringArgumentType.word())
+                                    Commands.argument("class", StringArgumentType.word())
                                        .suggests(CLASSES)
                                        .then(
-                                          Commands.m_82129_("preset", StringArgumentType.word())
+                                          Commands.argument("preset", StringArgumentType.word())
                                              .then(
-                                                ((RequiredArgumentBuilder)Commands.m_82129_("slot", StringArgumentType.word()).executes(c -> slot(c, 0)))
+                                                ((RequiredArgumentBuilder)Commands.argument("slot", StringArgumentType.word()).executes(c -> slot(c, 0)))
                                                    .then(
-                                                      Commands.m_82129_("ammo", IntegerArgumentType.integer(0, 999))
+                                                      Commands.argument("ammo", IntegerArgumentType.integer(0, 999))
                                                          .executes(c -> slot(c, IntegerArgumentType.getInteger(c, "ammo")))
                                                    )
                                              )
@@ -75,49 +75,49 @@ public final class LoadoutCommand {
                            )
                      ))
                   .then(
-                     ((LiteralArgumentBuilder)Commands.m_82127_("armor").requires(s -> s.m_6761_(2)))
+                     ((LiteralArgumentBuilder)Commands.literal("armor").requires(s -> s.hasPermission(2)))
                         .then(
-                           Commands.m_82129_("faction", StringArgumentType.word())
+                           Commands.argument("faction", StringArgumentType.word())
                               .suggests(FACTIONS)
                               .then(
-                                 Commands.m_82129_("class", StringArgumentType.word())
+                                 Commands.argument("class", StringArgumentType.word())
                                     .suggests(CLASSES)
-                                    .then(Commands.m_82129_("preset", StringArgumentType.word()).executes(LoadoutCommand::armor))
+                                    .then(Commands.argument("preset", StringArgumentType.word()).executes(LoadoutCommand::armor))
                               )
                         )
                   ))
                .then(
-                  ((LiteralArgumentBuilder)Commands.m_82127_("rename").requires(s -> s.m_6761_(2)))
+                  ((LiteralArgumentBuilder)Commands.literal("rename").requires(s -> s.hasPermission(2)))
                      .then(
-                        Commands.m_82129_("faction", StringArgumentType.word())
+                        Commands.argument("faction", StringArgumentType.word())
                            .suggests(FACTIONS)
                            .then(
-                              Commands.m_82129_("class", StringArgumentType.word())
+                              Commands.argument("class", StringArgumentType.word())
                                  .suggests(CLASSES)
                                  .then(
-                                    Commands.m_82129_("preset", StringArgumentType.word())
-                                       .then(Commands.m_82129_("name", StringArgumentType.greedyString()).executes(LoadoutCommand::rename))
+                                    Commands.argument("preset", StringArgumentType.word())
+                                       .then(Commands.argument("name", StringArgumentType.greedyString()).executes(LoadoutCommand::rename))
                                  )
                            )
                      )
                ))
             .then(
-               ((LiteralArgumentBuilder)Commands.m_82127_("delete").requires(s -> s.m_6761_(2)))
+               ((LiteralArgumentBuilder)Commands.literal("delete").requires(s -> s.hasPermission(2)))
                   .then(
-                     Commands.m_82129_("faction", StringArgumentType.word())
+                     Commands.argument("faction", StringArgumentType.word())
                         .suggests(FACTIONS)
                         .then(
-                           Commands.m_82129_("class", StringArgumentType.word())
+                           Commands.argument("class", StringArgumentType.word())
                               .suggests(CLASSES)
-                              .then(Commands.m_82129_("preset", StringArgumentType.word()).executes(LoadoutCommand::delete))
+                              .then(Commands.argument("preset", StringArgumentType.word()).executes(LoadoutCommand::delete))
                         )
                   )
             ))
-         .then(Commands.m_82127_("list").executes(LoadoutCommand::listAll));
+         .then(Commands.literal("list").executes(LoadoutCommand::listAll));
    }
 
    private static int create(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       Faction faction = parseFaction(c, "faction");
       SoldierClass soldierClass = SoldierClass.byId(StringArgumentType.getString(c, "class"));
       if (faction != null && soldierClass != null) {
@@ -137,8 +137,8 @@ public final class LoadoutCommand {
    }
 
    private static int slot(CommandContext<CommandSourceStack> c, int ammo) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ServerLevel level = player.m_284548_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ServerLevel level = player.serverLevel();
       Faction faction = parseFaction(c, "faction");
       SoldierClass soldierClass = SoldierClass.byId(StringArgumentType.getString(c, "class"));
       String presetId = StringArgumentType.getString(c, "preset");
@@ -151,8 +151,8 @@ public final class LoadoutCommand {
             return 0;
          }
 
-         ItemStack held = player.m_21205_();
-         if (held.m_41619_()) {
+         ItemStack held = player.getMainHandItem();
+         if (held.isEmpty()) {
             BattlefieldCommand.feedback(c, "§c请手持要上架的物品。");
             return 0;
          }
@@ -170,7 +170,7 @@ public final class LoadoutCommand {
                return 0;
             }
          } else {
-            ResourceLocation key = ForgeRegistries.ITEMS.getKey(held.m_41720_());
+            ResourceLocation key = ForgeRegistries.ITEMS.getKey(held.getItem());
             itemId = key == null ? null : key.toString();
             if (itemId == null) {
                BattlefieldCommand.feedback(c, "§c手持物品无注册 ID，无法上架。");
@@ -187,7 +187,7 @@ public final class LoadoutCommand {
          }
 
          next = next.withGunNbt(slot, snapshot);
-         next = next.withSlotName(slot, held.m_41720_().m_5671_(held));
+         next = next.withSlotName(slot, held.getItem().getDescriptionId(held));
          if (LoadoutPresetDef.isWeaponSlot(slot) && ammo > 0) {
             next = next.withAmmo(slot, ammo);
          }
@@ -203,10 +203,10 @@ public final class LoadoutCommand {
 
    @Nullable
    private static String snapshotItemNbt(ItemStack stack) {
-      if (stack != null && !stack.m_41619_()) {
+      if (stack != null && !stack.isEmpty()) {
          try {
             CompoundTag tag = new CompoundTag();
-            stack.m_41739_(tag);
+            stack.save(tag);
             return tag.toString();
          } catch (Throwable e) {
             return null;
@@ -217,8 +217,8 @@ public final class LoadoutCommand {
    }
 
    private static int armor(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ServerLevel level = player.m_284548_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ServerLevel level = player.serverLevel();
       Faction faction = parseFaction(c, "faction");
       SoldierClass soldierClass = SoldierClass.byId(StringArgumentType.getString(c, "class"));
       String presetId = StringArgumentType.getString(c, "preset");
@@ -247,13 +247,13 @@ public final class LoadoutCommand {
 
    @Nullable
    private static String armorId(ServerPlayer player, EquipmentSlot slot) {
-      ItemStack stack = player.m_6844_(slot);
-      ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.m_41720_());
-      return !stack.m_41619_() && key != null ? key.toString() : null;
+      ItemStack stack = player.getItemBySlot(slot);
+      ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+      return !stack.isEmpty() && key != null ? key.toString() : null;
    }
 
    private static int rename(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       Faction faction = parseFaction(c, "faction");
       SoldierClass soldierClass = SoldierClass.byId(StringArgumentType.getString(c, "class"));
       String presetId = StringArgumentType.getString(c, "preset");
@@ -276,7 +276,7 @@ public final class LoadoutCommand {
    }
 
    private static int delete(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       Faction faction = parseFaction(c, "faction");
       SoldierClass soldierClass = SoldierClass.byId(StringArgumentType.getString(c, "class"));
       String presetId = StringArgumentType.getString(c, "preset");
@@ -291,7 +291,7 @@ public final class LoadoutCommand {
    }
 
    private static int listAll(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData data = BattlefieldData.get(level);
       boolean any = false;
 

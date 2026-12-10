@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 
 public final class MatchDimensionHelper {
-   public static final ResourceKey<Level> MATCH_DIMENSION = ResourceKey.m_135785_(Registries.f_256858_, new ResourceLocation("act0_battlefield:battlefield"));
+   public static final ResourceKey<Level> MATCH_DIMENSION = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("act0_battlefield:battlefield"));
 
    public static void prepareMatchDimension(MinecraftServer server, Path templateRegionDir) throws IOException {
       Path matchRegion = resolveRegionPath(server);
@@ -33,11 +33,11 @@ public final class MatchDimensionHelper {
 
    @Nullable
    public static ServerLevel getMatchLevel(MinecraftServer server) {
-      return server.m_129880_(MATCH_DIMENSION);
+      return server.getLevel(MATCH_DIMENSION);
    }
 
    public static void configureMatchLevel(ServerLevel level) {
-      level.m_7654_().m_129827_(Difficulty.PEACEFUL, true);
+      level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
    }
 
    public static void cleanupMatchDimension(MinecraftServer server) throws IOException {
@@ -48,7 +48,7 @@ public final class MatchDimensionHelper {
    }
 
    private static Path resolveRegionPath(MinecraftServer server) {
-      return server.m_129843_(new LevelResource("dimensions/act0_battlefield/battlefield/region"));
+      return server.getWorldPath(new LevelResource("dimensions/act0_battlefield/battlefield/region"));
    }
 
    private static void deleteRegionFiles(Path regionDir) throws IOException {

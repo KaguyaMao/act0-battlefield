@@ -46,7 +46,7 @@ public final class BotManager {
       }
 
       Set<String> taken = new LinkedHashSet<>(this.activeNames());
-      List<String> names = BotNames.pick(count, taken, server.m_129921_());
+      List<String> names = BotNames.pick(count, taken, server.getTickCount());
       List<String> added = new ArrayList<>();
       ServerLevel level = match.level();
 
@@ -56,7 +56,7 @@ public final class BotManager {
             if (!match.addLatecomer(bot, faction)) {
                BotSpawner.despawn(server, bot);
             } else {
-               this.tasks.put(bot.m_20148_(), new BotTask(bot));
+               this.tasks.put(bot.getUUID(), new BotTask(bot));
                added.add(name);
             }
          }
@@ -69,10 +69,10 @@ public final class BotManager {
       Set<String> taken = new LinkedHashSet<>(this.activeNames());
       List<String> added = new ArrayList<>();
 
-      for (String name : BotNames.pick(count, taken, server.m_129921_())) {
+      for (String name : BotNames.pick(count, taken, server.getTickCount())) {
          BotPlayer bot = BotSpawner.spawn(server, level, name, x, y, z, 0.0F, 0.0F);
          if (bot != null) {
-            this.tasks.put(bot.m_20148_(), new BotTask(bot));
+            this.tasks.put(bot.getUUID(), new BotTask(bot));
             added.add(name);
          }
       }
@@ -104,7 +104,7 @@ public final class BotManager {
    }
 
    private void detach(MinecraftServer server, BotTask task) {
-      ConquestMatch match = Act0Battlefield.manager().activeContaining(task.bot.m_20148_());
+      ConquestMatch match = Act0Battlefield.manager().activeContaining(task.bot.getUUID());
       if (match != null) {
          match.quitPlayer(task.bot);
       }
@@ -117,7 +117,7 @@ public final class BotManager {
       List<String> names = new ArrayList<>(this.tasks.size());
 
       for (BotTask task : this.tasks.values()) {
-         names.add(task.bot.m_36316_().getName());
+         names.add(task.bot.getGameProfile().getName());
       }
 
       return names;
@@ -185,6 +185,6 @@ public final class BotManager {
    }
 
    private static boolean isStale(MinecraftServer server, BotTask task) {
-      return task.bot.m_213877_() || server.m_6846_().m_11259_(task.bot.m_20148_()) != task.bot;
+      return task.bot.isRemoved() || server.getPlayerList().getPlayer(task.bot.getUUID()) != task.bot;
    }
 }

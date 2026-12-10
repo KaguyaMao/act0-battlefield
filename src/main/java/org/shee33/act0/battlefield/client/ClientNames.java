@@ -13,7 +13,7 @@ public final class ClientNames {
    }
 
    public static String resolve(String name) {
-      return name != null && !name.isEmpty() ? Component.m_237115_(name).getString() : name;
+      return name != null && !name.isEmpty() ? Component.translatable(name).getString() : name;
    }
 
    public static String itemName(@Nullable String itemId) {
@@ -28,12 +28,12 @@ public final class ClientNames {
          }
 
          if (displayKey != null && !displayKey.isBlank()) {
-            return Component.m_237115_(displayKey).getString();
+            return Component.translatable(displayKey).getString();
          }
 
-         ResourceLocation id = ResourceLocation.m_135820_(itemId);
+         ResourceLocation id = ResourceLocation.tryParse(itemId);
          Item item = id == null ? null : (Item)ForgeRegistries.ITEMS.getValue(id);
-         return item == null ? itemId : new ItemStack(item).m_41786_().getString();
+         return item == null ? itemId : new ItemStack(item).getHoverName().getString();
       } else {
          return "空槽位";
       }

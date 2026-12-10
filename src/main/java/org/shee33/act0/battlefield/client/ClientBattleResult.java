@@ -9,6 +9,6 @@ public final class ClientBattleResult {
    }
 
    public static void open(BattleResultDto result) {
-      Minecraft.m_91087_().m_91152_(new BattleResultScreen(result));
+      Minecraft.getInstance().setScreen(new BattleResultScreen(result));
    }
 }

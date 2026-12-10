@@ -11,10 +11,10 @@ public final class BotHostility {
    }
 
    public static boolean isEnemy(ServerPlayer asker, ServerPlayer candidate) {
-      ConquestMatch match = Act0Battlefield.manager().activeContaining(asker.m_20148_());
+      ConquestMatch match = Act0Battlefield.manager().activeContaining(asker.getUUID());
       return match == null
          ? decide(false, -1, -1)
-         : decide(true, sideIndex(match.factionOf(asker.m_20148_())), sideIndex(match.factionOf(candidate.m_20148_())));
+         : decide(true, sideIndex(match.factionOf(asker.getUUID())), sideIndex(match.factionOf(candidate.getUUID())));
    }
 
    private static int sideIndex(@Nullable Faction faction) {

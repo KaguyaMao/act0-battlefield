@@ -93,7 +93,7 @@ final class CaptureFocusAnimator {
             accountBouncePointId = -1;
             return 1.0F;
          } else {
-            float t = Mth.m_14036_((float)age / 380.0F, 0.0F, 1.0F);
+            float t = Mth.clamp((float)age / 380.0F, 0.0F, 1.0F);
             return 0.7F + 0.3F * Tween.Ease.OUT_BACK.apply(t);
          }
       } else {
@@ -159,7 +159,7 @@ final class CaptureFocusAnimator {
             }
             break;
          case ROUND_REWIND:
-            float t = Mth.m_14036_((float)(now - phaseStartMs) / 400.0F, 0.0F, 1.0F);
+            float t = Mth.clamp((float)(now - phaseStartMs) / 400.0F, 0.0F, 1.0F);
             shownProgress = 100.0F * (1.0F - Tween.Ease.OUT_CUBIC.apply(t));
             if (t >= 1.0F) {
                secondRound = true;
@@ -254,12 +254,12 @@ final class CaptureFocusAnimator {
 
       return switch (phase) {
          case DROP_IN -> {
-            float t = Tween.Ease.OUT_EXPO.apply(Mth.m_14036_((float)(now - phaseStartMs) / 500.0F, 0.0F, 1.0F));
-            yield new float[]{Mth.m_14179_(t, x0, targetX), Mth.m_14179_(t, y0, targetY), Mth.m_14179_(t, s0, 1.0F)};
+            float t = Tween.Ease.OUT_EXPO.apply(Mth.clamp((float)(now - phaseStartMs) / 500.0F, 0.0F, 1.0F));
+            yield new float[]{Mth.lerp(t, x0, targetX), Mth.lerp(t, y0, targetY), Mth.lerp(t, s0, 1.0F)};
          }
          case RETREAT -> {
-            float t = Tween.Ease.IN_OUT_CUBIC.apply(Mth.m_14036_((float)(now - phaseStartMs - 120L) / 450.0F, 0.0F, 1.0F));
-            yield new float[]{Mth.m_14179_(t, retreatFromX, x0), Mth.m_14179_(t, retreatFromY, y0), Mth.m_14179_(t, retreatFromScale, s0)};
+            float t = Tween.Ease.IN_OUT_CUBIC.apply(Mth.clamp((float)(now - phaseStartMs - 120L) / 450.0F, 0.0F, 1.0F));
+            yield new float[]{Mth.lerp(t, retreatFromX, x0), Mth.lerp(t, retreatFromY, y0), Mth.lerp(t, retreatFromScale, s0)};
          }
          default -> new float[]{targetX, targetY, 1.0F};
       };
@@ -313,7 +313,7 @@ final class CaptureFocusAnimator {
    }
 
    private static float roundPulseScale(long now) {
-      float t = Mth.m_14036_((float)(now - phaseStartMs) / 180.0F, 0.0F, 1.0F);
+      float t = Mth.clamp((float)(now - phaseStartMs) / 180.0F, 0.0F, 1.0F);
       return 1.0F + 0.25F * (float)Math.sin(t * Math.PI);
    }
 
@@ -337,7 +337,7 @@ final class CaptureFocusAnimator {
             roundText = lastRoundText;
             percent = Math.round(shownProgress);
             long age = now - phaseStartMs;
-            subordinateAlpha = Tween.Ease.OUT_CUBIC.apply(Mth.m_14036_((float)(age - 300L) / 250.0F, 0.0F, 1.0F));
+            subordinateAlpha = Tween.Ease.OUT_CUBIC.apply(Mth.clamp((float)(age - 300L) / 250.0F, 0.0F, 1.0F));
             break;
          }
          case ACTIVE:
@@ -405,7 +405,7 @@ final class CaptureFocusAnimator {
             roundText = frozenRoundText;
             percent = frozenPercent;
             long age = now - phaseStartMs;
-            subordinateAlpha = 1.0F - Tween.Ease.IN_CUBIC.apply(Mth.m_14036_((float)age / 200.0F, 0.0F, 1.0F));
+            subordinateAlpha = 1.0F - Tween.Ease.IN_CUBIC.apply(Mth.clamp((float)age / 200.0F, 0.0F, 1.0F));
             break;
          }
          default:
@@ -432,7 +432,7 @@ final class CaptureFocusAnimator {
          statusText,
          roundText,
          percent,
-         Mth.m_14036_(subordinateAlpha, 0.0F, 1.0F),
+         Mth.clamp(subordinateAlpha, 0.0F, 1.0F),
          roundPulse
       );
    }

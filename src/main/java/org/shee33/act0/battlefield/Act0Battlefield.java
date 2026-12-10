@@ -55,8 +55,8 @@ public final class Act0Battlefield {
 
    public static void broadcastRoomList(MinecraftServer server) {
       if (server != null) {
-         for (ServerPlayer player : server.m_6846_().m_11314_()) {
-            BattlefieldNetwork.sendRoomList(player, snapshotAllRooms(server, player.m_20148_()));
+         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            BattlefieldNetwork.sendRoomList(player, snapshotAllRooms(server, player.getUUID()));
          }
       }
    }

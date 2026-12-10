@@ -23,25 +23,25 @@ public final class BattlefieldItemTooltips {
       String id = identify(event.getItemStack());
       if (id != null) {
          List<Component> lines = event.getToolTip();
-         lines.add(Component.m_237119_());
-         lines.add(Component.m_237115_("tooltip.act0_battlefield." + id + ".desc"));
-         lines.add(Component.m_237115_("tooltip.act0_battlefield." + id + ".use"));
+         lines.add(Component.empty());
+         lines.add(Component.translatable("tooltip.act0_battlefield." + id + ".desc"));
+         lines.add(Component.translatable("tooltip.act0_battlefield." + id + ".use"));
       }
    }
 
    private static String identify(ItemStack stack) {
-      if (stack.m_41619_()) {
+      if (stack.isEmpty()) {
          return null;
-      } else if (stack.m_150930_((Item)BattlefieldRegistry.BATTLEFIELD_TERMINAL.get())) {
+      } else if (stack.is((Item)BattlefieldRegistry.BATTLEFIELD_TERMINAL.get())) {
          return "battlefield_terminal";
-      } else if (stack.m_150930_((Item)BattlefieldRegistry.CONTROL_POINT_ITEM.get())) {
+      } else if (stack.is((Item)BattlefieldRegistry.CONTROL_POINT_ITEM.get())) {
          return "control_point";
-      } else if (stack.m_150930_((Item)BattlefieldRegistry.AMMO_BOX.get())) {
+      } else if (stack.is((Item)BattlefieldRegistry.AMMO_BOX.get())) {
          return "ammo_box";
-      } else if (stack.m_150930_((Item)BattlefieldRegistry.MEDIC_BOX.get())) {
+      } else if (stack.is((Item)BattlefieldRegistry.MEDIC_BOX.get())) {
          return "medic_box";
       } else {
-         return stack.m_150930_((Item)BattlefieldRegistry.MEDIC_SYRINGE.get()) ? "medic_syringe" : null;
+         return stack.is((Item)BattlefieldRegistry.MEDIC_SYRINGE.get()) ? "medic_syringe" : null;
       }
    }
 }

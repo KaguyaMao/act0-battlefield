@@ -17,11 +17,11 @@ public final class DeploySpawnFxPacket {
    }
 
    public static void encode(DeploySpawnFxPacket msg, FriendlyByteBuf buf) {
-      buf.m_130070_(msg.pointLabel);
+      buf.writeUtf(msg.pointLabel);
    }
 
    public static DeploySpawnFxPacket decode(FriendlyByteBuf buf) {
-      return new DeploySpawnFxPacket(buf.m_130277_());
+      return new DeploySpawnFxPacket(buf.readUtf());
    }
 
    public static void handle(DeploySpawnFxPacket msg, Supplier<Context> ctx) {

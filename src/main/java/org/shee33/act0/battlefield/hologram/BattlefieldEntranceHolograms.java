@@ -27,84 +27,84 @@ public final class BattlefieldEntranceHolograms {
    }
 
    public static int create(ServerPlayer player, BattlefieldEntranceHolograms.EntryType type) {
-      ServerLevel level = player.m_284548_();
-      ArmorStand stand = new ArmorStand(level, player.m_20185_(), player.m_20186_(), player.m_20189_());
-      stand.m_146922_(player.m_146908_());
-      stand.m_6593_(Component.m_237113_(type.title()));
-      stand.m_20340_(true);
-      stand.m_6842_(true);
-      stand.m_20331_(true);
-      stand.m_20242_(true);
-      stand.m_20225_(true);
-      stand.m_31678_(true);
-      stand.m_20049_("Act0BattlefieldHologramEntry");
-      stand.m_20049_("Act0BattlefieldHologramEntry:" + type.id());
-      level.m_7967_(stand);
-      spawnHitbox(level, player.m_20185_(), player.m_20186_(), player.m_20189_(), type);
-      player.m_213846_(Component.m_237113_("§a已创建悬空字入口：§f" + type.plainTitle() + " §7→ §e/" + type.command()));
+      ServerLevel level = player.serverLevel();
+      ArmorStand stand = new ArmorStand(level, player.getX(), player.getY(), player.getZ());
+      stand.setYRot(player.getYRot());
+      stand.setCustomName(Component.literal(type.title()));
+      stand.setCustomNameVisible(true);
+      stand.setInvisible(true);
+      stand.setInvulnerable(true);
+      stand.setNoGravity(true);
+      stand.setSilent(true);
+      stand.setNoBasePlate(true);
+      stand.addTag("Act0BattlefieldHologramEntry");
+      stand.addTag("Act0BattlefieldHologramEntry:" + type.id());
+      level.addFreshEntity(stand);
+      spawnHitbox(level, player.getX(), player.getY(), player.getZ(), type);
+      player.sendSystemMessage(Component.literal("§a已创建悬空字入口：§f" + type.plainTitle() + " §7→ §e/" + type.command()));
       return 1;
    }
 
    public static int createAll(ServerPlayer player) {
-      ServerLevel level = player.m_284548_();
-      double baseX = player.m_20185_();
-      double baseY = player.m_20186_();
-      double baseZ = player.m_20189_();
-      float yaw = player.m_146908_();
+      ServerLevel level = player.serverLevel();
+      double baseX = player.getX();
+      double baseY = player.getY();
+      double baseZ = player.getZ();
+      float yaw = player.getYRot();
       int created = 0;
 
       for (BattlefieldEntranceHolograms.EntryType type : BattlefieldEntranceHolograms.EntryType.values()) {
          double offset = created * 0.55;
          ArmorStand stand = new ArmorStand(level, baseX, baseY + offset, baseZ);
-         stand.m_146922_(yaw);
-         stand.m_6593_(Component.m_237113_(type.title()));
-         stand.m_20340_(true);
-         stand.m_6842_(true);
-         stand.m_20331_(true);
-         stand.m_20242_(true);
-         stand.m_20225_(true);
-         stand.m_31678_(true);
-         stand.m_20049_("Act0BattlefieldHologramEntry");
-         stand.m_20049_("Act0BattlefieldHologramEntry:" + type.id());
-         level.m_7967_(stand);
+         stand.setYRot(yaw);
+         stand.setCustomName(Component.literal(type.title()));
+         stand.setCustomNameVisible(true);
+         stand.setInvisible(true);
+         stand.setInvulnerable(true);
+         stand.setNoGravity(true);
+         stand.setSilent(true);
+         stand.setNoBasePlate(true);
+         stand.addTag("Act0BattlefieldHologramEntry");
+         stand.addTag("Act0BattlefieldHologramEntry:" + type.id());
+         level.addFreshEntity(stand);
          spawnHitbox(level, baseX, baseY + offset, baseZ, type);
          created++;
       }
 
-      player.m_213846_(Component.m_237113_("§a已创建 §e" + created + " §a个 ACT0 悬空字入口。"));
+      player.sendSystemMessage(Component.literal("§a已创建 §e" + created + " §a个 ACT0 悬空字入口。"));
       return created;
    }
 
    private static void spawnHitbox(ServerLevel level, double x, double y, double z, BattlefieldEntranceHolograms.EntryType type) {
-      Interaction hitbox = new Interaction(EntityType.f_271243_, level);
-      hitbox.m_6034_(x, y + 1.05, z);
+      Interaction hitbox = new Interaction(EntityType.INTERACTION, level);
+      hitbox.setPos(x, y + 1.05, z);
       CompoundTag tag = new CompoundTag();
-      hitbox.m_20240_(tag);
-      tag.m_128350_("width", 3.8F);
-      tag.m_128350_("height", 1.15F);
-      tag.m_128379_("response", true);
-      hitbox.m_20258_(tag);
-      hitbox.m_20049_("Act0BattlefieldHologramEntry");
-      hitbox.m_20049_("Act0BattlefieldHologramEntry:" + type.id());
-      level.m_7967_(hitbox);
+      hitbox.saveWithoutId(tag);
+      tag.putFloat("width", 3.8F);
+      tag.putFloat("height", 1.15F);
+      tag.putBoolean("response", true);
+      hitbox.load(tag);
+      hitbox.addTag("Act0BattlefieldHologramEntry");
+      hitbox.addTag("Act0BattlefieldHologramEntry:" + type.id());
+      level.addFreshEntity(hitbox);
    }
 
    public static int clear(ServerPlayer player, double radius) {
-      ServerLevel level = player.m_284548_();
-      AABB box = player.m_20191_().m_82400_(radius);
+      ServerLevel level = player.serverLevel();
+      AABB box = player.getBoundingBox().inflate(radius);
       int[] removed = new int[]{0};
 
-      for (ArmorStand stand : level.m_6443_(ArmorStand.class, box, entity -> entity.m_19880_().contains("Act0BattlefieldHologramEntry"))) {
-         stand.m_146870_();
+      for (ArmorStand stand : level.getEntitiesOfClass(ArmorStand.class, box, entity -> entity.getTags().contains("Act0BattlefieldHologramEntry"))) {
+         stand.discard();
          removed[0]++;
       }
 
-      for (Interaction hitbox : level.m_6443_(Interaction.class, box, entity -> entity.m_19880_().contains("Act0BattlefieldHologramEntry"))) {
-         hitbox.m_146870_();
+      for (Interaction hitbox : level.getEntitiesOfClass(Interaction.class, box, entity -> entity.getTags().contains("Act0BattlefieldHologramEntry"))) {
+         hitbox.discard();
          removed[0]++;
       }
 
-      player.m_213846_(Component.m_237113_("§a已清理附近 ACT0 悬空字入口 §e" + removed[0] + " §a个。"));
+      player.sendSystemMessage(Component.literal("§a已清理附近 ACT0 悬空字入口 §e" + removed[0] + " §a个。"));
       return removed[0];
    }
 
@@ -115,7 +115,7 @@ public final class BattlefieldEntranceHolograms {
          if (type != null) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
-            player.f_8924_.m_129892_().m_230957_(player.m_20203_(), "/" + type.command());
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "/" + type.command());
          }
       }
    }
@@ -127,7 +127,7 @@ public final class BattlefieldEntranceHolograms {
          if (type != null) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
-            player.f_8924_.m_129892_().m_230957_(player.m_20203_(), "/" + type.command());
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "/" + type.command());
          }
       }
    }
@@ -137,11 +137,11 @@ public final class BattlefieldEntranceHolograms {
          return null;
       }
 
-      if (!entity.m_19880_().contains("Act0BattlefieldHologramEntry")) {
+      if (!entity.getTags().contains("Act0BattlefieldHologramEntry")) {
          return null;
       }
 
-      for (String tag : entity.m_19880_()) {
+      for (String tag : entity.getTags()) {
          if (tag.startsWith("Act0BattlefieldHologramEntry:")) {
             return BattlefieldEntranceHolograms.EntryType.byId(tag.substring("Act0BattlefieldHologramEntry:".length()));
          }

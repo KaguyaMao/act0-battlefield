@@ -41,11 +41,11 @@ public final class BattlefieldMinimapOverlay {
 
    @SubscribeEvent
    public static void onRenderGui(Post event) {
-      Minecraft mc = Minecraft.m_91087_();
-      Player player = mc.f_91074_;
+      Minecraft mc = Minecraft.getInstance();
+      Player player = mc.player;
       boolean chatWasRaised = chatRaised;
       chatRaised = false;
-      if (player != null && !mc.f_91066_.f_92062_) {
+      if (player != null && !mc.options.hideGui) {
          BattleHudDto conquest = ClientBattleHud.hud();
          BreakthroughHudDto breakthrough = ClientBreakthroughHud.hud();
          List<BattlefieldMinimapOverlay.Marker> markers;
@@ -68,8 +68,8 @@ public final class BattlefieldMinimapOverlay {
          long now = Tween.now();
          GuiGraphics gg = event.getGuiGraphics();
          int mapX = MARGIN;
-         int mapY = gg.m_280206_() - SIZE - MARGIN;
-         renderMinimap(gg, mc.f_91062_, mapX, mapY, player, markers, squad, downed, now);
+         int mapY = gg.guiHeight() - SIZE - MARGIN;
+         renderMinimap(gg, mc.font, mapX, mapY, player, markers, squad, downed, now);
          if (chatWasRaised) {
             renderRaisedChat(gg, mc);
          }
@@ -85,19 +85,19 @@ public final class BattlefieldMinimapOverlay {
    }
 
    private static boolean shouldRaiseChat() {
-      Minecraft mc = Minecraft.m_91087_();
-      return mc.f_91074_ != null && !mc.f_91066_.f_92062_ && (ClientBattleHud.isShown() || ClientBreakthroughHud.isShown());
+      Minecraft mc = Minecraft.getInstance();
+      return mc.player != null && !mc.options.hideGui && (ClientBattleHud.isShown() || ClientBreakthroughHud.isShown());
    }
 
    private static void renderRaisedChat(GuiGraphics gg, Minecraft mc) {
       int offset = SIZE + MARGIN;
-      gg.m_280168_().m_85836_();
-      gg.m_280168_().m_252880_(0.0F, -offset, 0.0F);
-      double scale = (double)mc.m_91268_().m_85445_() / mc.m_91268_().m_85443_();
-      int mouseX = (int)(mc.f_91067_.m_91589_() * scale);
-      int mouseY = (int)(mc.f_91067_.m_91594_() * scale);
-      mc.f_91065_.m_93076_().m_280165_(gg, Mth.m_14143_(mc.m_91296_()), mouseX, mouseY);
-      gg.m_280168_().m_85849_();
+      gg.pose().pushPose();
+      gg.pose().translate(0.0F, -offset, 0.0F);
+      double scale = (double)mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
+      int mouseX = (int)(mc.mouseHandler.xpos() * scale);
+      int mouseY = (int)(mc.mouseHandler.ypos() * scale);
+      mc.gui.getChat().render(gg, Mth.floor(mc.getFrameTime()), mouseX, mouseY);
+      gg.pose().popPose();
    }
 
    private static List<BattlefieldMinimapOverlay.Marker> conquestMarkers(BattleHudDto hud) {
@@ -146,43 +146,43 @@ public final class BattlefieldMinimapOverlay {
          float cx = mapX + SIZE / 2.0F;
          float cy = mapY + SIZE / 2.0F;
          boolean northUp = (Boolean)BattlefieldConfig.MINIMAP_NORTH_UP.get();
-         float mapRotDeg = MinimapMath.mapRotationFor(MinimapAnimator.smoothYaw(player.m_146908_(), now), northUp);
+         float mapRotDeg = MinimapMath.mapRotationFor(MinimapAnimator.smoothYaw(player.getYRot(), now), northUp);
          double mapRotRad = Math.toRadians(mapRotDeg);
          double s = MinimapMath.pixelsPerBlock(SIZE);
-         double px = player.m_20185_();
-         double pz = player.m_20189_();
-         gg.m_280168_().m_85836_();
+         double px = player.getX();
+         double pz = player.getZ();
+         gg.pose().pushPose();
          if (intro < 1.0F) {
             float scale = 0.9F + 0.1F * intro;
-            gg.m_280168_().m_252880_(mapX, mapY + SIZE, 0.0F);
-            gg.m_280168_().m_85841_(scale, scale, 1.0F);
-            gg.m_280168_().m_252880_(-mapX, -(mapY + SIZE), 0.0F);
+            gg.pose().translate(mapX, mapY + SIZE, 0.0F);
+            gg.pose().scale(scale, scale, 1.0F);
+            gg.pose().translate(-mapX, -(mapY + SIZE), 0.0F);
          }
 
-         gg.m_280509_(mapX, mapY, mapX + SIZE, mapY + SIZE, withAlpha(-1726999528, intro));
-         gg.m_280588_(mapX, mapY, mapX + SIZE, mapY + SIZE);
+         gg.fill(mapX, mapY, mapX + SIZE, mapY + SIZE, withAlpha(-1726999528, intro));
+         gg.enableScissor(mapX, mapY, mapX + SIZE, mapY + SIZE);
          renderWorldGrid(gg, cx, cy, px, pz, mapRotDeg, s, intro);
          renderPoints(gg, font, markers, cx, cy, px, pz, mapRotRad, s, mapX, mapY, intro, now);
          renderMates(gg, squad, downed, cx, cy, px, pz, mapRotRad, s, intro, now);
          renderPings(gg, cx, cy, px, pz, mapRotRad, s, intro, now);
          renderDamageArcs(gg, cx, cy, mapRotRad, intro, now);
          renderEdgeIndicators(gg, font, markers, squad, downed, cx, cy, px, pz, mapRotRad, intro, now);
-         renderViewCone(gg, cx, cy, mapRotDeg, player.m_146908_(), northUp, intro);
+         renderViewCone(gg, cx, cy, mapRotDeg, player.getYRot(), northUp, intro);
          renderIntroSweep(gg, cx, cy, intro, now);
-         gg.m_280618_();
+         gg.disableScissor();
          renderBorder(gg, mapX, mapY, intro);
          renderCompass(gg, font, cx, cy, mapRotDeg, intro);
-         gg.m_280168_().m_85849_();
+         gg.pose().popPose();
       }
    }
 
    private static void renderWorldGrid(GuiGraphics gg, float cx, float cy, double px, double pz, float mapRotDeg, double s, float intro) {
       int color = withAlpha(-1, 0.06F * intro);
       double reach = 75.0;
-      gg.m_280168_().m_85836_();
-      gg.m_280168_().m_252880_(cx, cy, 0.0F);
-      gg.m_280168_().m_252781_(Axis.f_252403_.m_252977_(mapRotDeg));
-      gg.m_280168_().m_85837_(-px * s, -pz * s, 0.0);
+      gg.pose().pushPose();
+      gg.pose().translate(cx, cy, 0.0F);
+      gg.pose().mulPose(Axis.ZP.rotationDegrees(mapRotDeg));
+      gg.pose().translate(-px * s, -pz * s, 0.0);
       int kMinX = (int)Math.floor((px - reach) / 12.0);
       int kMaxX = (int)Math.ceil((px + reach) / 12.0);
       int kMinZ = (int)Math.floor((pz - reach) / 12.0);
@@ -194,15 +194,15 @@ public final class BattlefieldMinimapOverlay {
 
       for (int k = kMinX; k <= kMaxX; k++) {
          float gx = (float)(k * 12 * s);
-         gg.m_280509_(Math.round(gx), Math.round(z0), Math.round(gx) + 1, Math.round(z1), color);
+         gg.fill(Math.round(gx), Math.round(z0), Math.round(gx) + 1, Math.round(z1), color);
       }
 
       for (int k = kMinZ; k <= kMaxZ; k++) {
          float gz = (float)(k * 12 * s);
-         gg.m_280509_(Math.round(x0), Math.round(gz), Math.round(x1), Math.round(gz) + 1, color);
+         gg.fill(Math.round(x0), Math.round(gz), Math.round(x1), Math.round(gz) + 1, color);
       }
 
-      gg.m_280168_().m_85849_();
+      gg.pose().popPose();
    }
 
    private static void renderPoints(
@@ -236,11 +236,11 @@ public final class BattlefieldMinimapOverlay {
             }
 
             String label = marker.name().length() > 1 ? marker.name().substring(0, 1) : marker.name();
-            int labelW = font.m_92895_(label);
+            int labelW = font.width(label);
             int labelX = sx + 4;
             int labelY = sy - 9 / 2;
-            gg.m_280509_(labelX - 1, labelY - 1, labelX + labelW + 1, labelY + 9 + 1, withAlpha(-1442840576, fade));
-            gg.m_280056_(font, label, labelX, labelY, withAlpha(-1, fade), false);
+            gg.fill(labelX - 1, labelY - 1, labelX + labelW + 1, labelY + 9 + 1, withAlpha(-1442840576, fade));
+            gg.drawString(font, label, labelX, labelY, withAlpha(-1, fade), false);
          }
       }
    }
@@ -362,8 +362,8 @@ public final class BattlefieldMinimapOverlay {
             float deg = (float)Math.toDegrees(bearing);
             HudShapes.triangle(gg, (float)at[0], (float)at[1], 5.0F, deg, marker.color(), 0.75F * intro);
             String label = marker.name().isEmpty() ? "?" : marker.name().substring(0, 1);
-            gg.m_280056_(
-               font, label, (int)Math.round(at[0] - font.m_92895_(label) / 2.0F), (int)Math.round(at[1] + 6.0), withAlpha(marker.color(), 0.75F * intro), false
+            gg.drawString(
+               font, label, (int)Math.round(at[0] - font.width(label) / 2.0F), (int)Math.round(at[1] + 6.0), withAlpha(marker.color(), 0.75F * intro), false
             );
          }
       }
@@ -393,14 +393,14 @@ public final class BattlefieldMinimapOverlay {
    private static void renderViewCone(GuiGraphics gg, float cx, float cy, float mapRotDeg, float rawYaw, boolean northUp, float intro) {
       float facing = northUp ? MinimapMath.screenAngleFor(rawYaw) : 0.0F;
       HudShapes.sector(gg, cx, cy, SIZE / 3.0F, facing, 60.0F, -1, 0.1F * intro);
-      gg.m_280168_().m_85836_();
-      gg.m_280168_().m_252880_(cx, cy, 0.0F);
-      gg.m_280168_().m_252781_(Axis.f_252403_.m_252977_(facing));
+      gg.pose().pushPose();
+      gg.pose().translate(cx, cy, 0.0F);
+      gg.pose().mulPose(Axis.ZP.rotationDegrees(facing));
       int white = withAlpha(-1, intro);
-      gg.m_280509_(-1, -3, 2, 3, white);
-      gg.m_280509_(-2, -5, 3, -3, white);
-      gg.m_280509_(-1, -4, 2, -3, white);
-      gg.m_280168_().m_85849_();
+      gg.fill(-1, -3, 2, 3, white);
+      gg.fill(-2, -5, 3, -3, white);
+      gg.fill(-1, -4, 2, -3, white);
+      gg.pose().popPose();
    }
 
    private static void renderIntroSweep(GuiGraphics gg, float cx, float cy, float intro, long now) {
@@ -412,10 +412,10 @@ public final class BattlefieldMinimapOverlay {
 
    private static void renderBorder(GuiGraphics gg, int mapX, int mapY, float intro) {
       int border = withAlpha(-12961222, intro);
-      gg.m_280509_(mapX, mapY, mapX + SIZE, mapY + 1, border);
-      gg.m_280509_(mapX, mapY + SIZE - 1, mapX + SIZE, mapY + SIZE, border);
-      gg.m_280509_(mapX, mapY, mapX + 1, mapY + SIZE, border);
-      gg.m_280509_(mapX + SIZE - 1, mapY, mapX + SIZE, mapY + SIZE, border);
+      gg.fill(mapX, mapY, mapX + SIZE, mapY + 1, border);
+      gg.fill(mapX, mapY + SIZE - 1, mapX + SIZE, mapY + SIZE, border);
+      gg.fill(mapX, mapY, mapX + 1, mapY + SIZE, border);
+      gg.fill(mapX + SIZE - 1, mapY, mapX + SIZE, mapY + SIZE, border);
    }
 
    private static void renderCompass(GuiGraphics gg, Font font, float cx, float cy, float mapRotDeg, float intro) {
@@ -427,26 +427,26 @@ public final class BattlefieldMinimapOverlay {
          double[] at = MinimapMath.polar(bearing, rr, cx, cy);
          int color = i == 0 ? -10390 : -1511950;
          float alpha = (i == 0 ? 1.0F : 0.45F) * intro;
-         gg.m_280056_(
-            font, letters[i], (int)Math.round(at[0] - font.m_92895_(letters[i]) / 2.0F), (int)Math.round(at[1] - 9.0F / 2.0F), withAlpha(color, alpha), false
+         gg.drawString(
+            font, letters[i], (int)Math.round(at[0] - font.width(letters[i]) / 2.0F), (int)Math.round(at[1] - 9.0F / 2.0F), withAlpha(color, alpha), false
          );
       }
    }
 
    private static void drawDiamond(GuiGraphics gg, int cx, int cy, int color) {
-      gg.m_280509_(cx - 2, cy, cx + 3, cy + 1, color);
-      gg.m_280509_(cx - 1, cy - 1, cx + 2, cy + 2, color);
-      gg.m_280509_(cx, cy - 2, cx + 1, cy + 3, color);
+      gg.fill(cx - 2, cy, cx + 3, cy + 1, color);
+      gg.fill(cx - 1, cy - 1, cx + 2, cy + 2, color);
+      gg.fill(cx, cy - 2, cx + 1, cy + 3, color);
    }
 
    private static void drawDiamondSmall(GuiGraphics gg, int cx, int cy, int color) {
-      gg.m_280509_(cx - 1, cy, cx + 2, cy + 1, color);
-      gg.m_280509_(cx, cy - 1, cx + 1, cy + 2, color);
+      gg.fill(cx - 1, cy, cx + 2, cy + 1, color);
+      gg.fill(cx, cy - 1, cx + 1, cy + 2, color);
    }
 
    private static void drawSquadPip(GuiGraphics gg, int cx, int cy, int color) {
-      gg.m_280509_(cx - 1, cy, cx + 2, cy + 1, color);
-      gg.m_280509_(cx, cy - 1, cx + 1, cy + 2, color);
+      gg.fill(cx - 1, cy, cx + 2, cy + 1, color);
+      gg.fill(cx, cy - 1, cx + 1, cy + 2, color);
    }
 
    private static int withAlpha(int color, float alpha) {

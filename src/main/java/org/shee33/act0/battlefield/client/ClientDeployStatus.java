@@ -14,17 +14,17 @@ public final class ClientDeployStatus {
 
    public static void accept(boolean open, DeployStatusDto dto) {
       status = dto;
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       if (!dto.active()) {
          ClientSquadSpectate.clear();
-         if (mc.f_91080_ instanceof BattlefieldDeployScreen) {
-            mc.m_91152_(null);
+         if (mc.screen instanceof BattlefieldDeployScreen) {
+            mc.setScreen(null);
          }
       } else {
-         if (mc.f_91080_ instanceof BattlefieldDeployScreen screen) {
+         if (mc.screen instanceof BattlefieldDeployScreen screen) {
             screen.onDeployUpdated();
          } else if (open) {
-            mc.m_91152_(new BattlefieldDeployScreen());
+            mc.setScreen(new BattlefieldDeployScreen());
          }
       }
    }

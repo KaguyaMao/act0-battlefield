@@ -45,24 +45,24 @@ public final class BattlefieldLoadoutScreen extends Screen {
    private String factionTab = "ALPHA";
 
    public BattlefieldLoadoutScreen() {
-      super(Component.m_237113_("配装"));
+      super(Component.literal("配装"));
    }
 
-   protected void m_7856_() {
+   protected void init() {
       BattlefieldNetwork.CHANNEL.sendToServer(new RequestLoadoutConfigPacket(""));
    }
 
-   public void m_88315_(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-      this.m_280273_(gg);
+   public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+      this.renderBackground(gg);
       this.hits.clear();
       long elapsed = System.currentTimeMillis() - this.openedAtMs;
       float chromeA = BattlefieldLoadoutLayout.fadeIn(elapsed, 220L);
       int contentX = 16;
-      int contentW = Math.max(88, this.f_96543_ - 32);
-      PixelTheme.panel(gg, contentX - 8, 4, contentW + 16, this.f_96544_ - 12);
-      gg.m_280056_(this.f_96547_, "配 装", contentX, 12, BattlefieldLoadoutLayout.withAlpha(-1644832, chromeA), false);
+      int contentW = Math.max(88, this.width - 32);
+      PixelTheme.panel(gg, contentX - 8, 4, contentW + 16, this.height - 12);
+      gg.drawString(this.font, "配 装", contentX, 12, BattlefieldLoadoutLayout.withAlpha(-1644832, chromeA), false);
       String hint = "选择配装 · 内容由管理员预设";
-      gg.m_280056_(this.f_96547_, hint, contentX + contentW - this.f_96547_.m_92895_(hint), 12, BattlefieldLoadoutLayout.withAlpha(-7696504, chromeA), false);
+      gg.drawString(this.font, hint, contentX + contentW - this.font.width(hint), 12, BattlefieldLoadoutLayout.withAlpha(-7696504, chromeA), false);
       LoadoutConfigDto dto = ClientLoadoutConfig.get();
       if (dto == null) {
          this.drawNotice(gg, contentX, contentW, "正在读取配装数据…", "");
@@ -83,11 +83,11 @@ public final class BattlefieldLoadoutScreen extends Screen {
    private void drawNotice(GuiGraphics gg, int contentX, int contentW, String title, String detail) {
       int y = 56;
       int h = detail.isEmpty() ? 28 : 40;
-      gg.m_280509_(contentX, y, contentX + contentW, y + h, BattlefieldLoadoutLayout.withAlpha(-14144462, 0.6F));
-      gg.m_280509_(contentX, y, contentX + 2, y + h, BattlefieldLoadoutLayout.withAlpha(-11890471, 1.0F));
-      gg.m_280056_(this.f_96547_, title, contentX + 2 + 6, y + 8, -1644832, false);
+      gg.fill(contentX, y, contentX + contentW, y + h, BattlefieldLoadoutLayout.withAlpha(-14144462, 0.6F));
+      gg.fill(contentX, y, contentX + 2, y + h, BattlefieldLoadoutLayout.withAlpha(-11890471, 1.0F));
+      gg.drawString(this.font, title, contentX + 2 + 6, y + 8, -1644832, false);
       if (!detail.isEmpty()) {
-         gg.m_280056_(this.f_96547_, detail, contentX + 2 + 6, y + 22, BattlefieldLoadoutLayout.withAlpha(-7696504, 1.0F), false);
+         gg.drawString(this.font, detail, contentX + 2 + 6, y + 22, BattlefieldLoadoutLayout.withAlpha(-7696504, 1.0F), false);
       }
    }
 
@@ -101,7 +101,7 @@ public final class BattlefieldLoadoutScreen extends Screen {
       int selected = BattlefieldLoadoutLayout.indexOfOrFirst(maps, dto.mapName());
       this.mapTabFirst = BattlefieldLoadoutLayout.ensureTabVisible(this.mapTabFirst, selected, widths, 4, stripW);
       int count = BattlefieldLoadoutLayout.visibleTabCount(widths, 4, stripW, this.mapTabFirst);
-      gg.m_280509_(contentX, 44, contentX + contentW, 45, BattlefieldLoadoutLayout.withAlpha(1715092026, alpha));
+      gg.fill(contentX, 44, contentX + contentW, 45, BattlefieldLoadoutLayout.withAlpha(1715092026, alpha));
 
       for (int i = this.mapTabFirst; i < Math.min(maps.size(), this.mapTabFirst + count); i++) {
          int x = BattlefieldLoadoutLayout.tabX(widths, 4, stripX, this.mapTabFirst, i);
@@ -122,12 +122,12 @@ public final class BattlefieldLoadoutScreen extends Screen {
    private void drawFactionTabs(GuiGraphics gg, LoadoutConfigDto dto, FactionPresetsDto current, int contentX, int mouseX, int mouseY, float alpha) {
       int y = 50;
       int x = contentX;
-      gg.m_280056_(this.f_96547_, "阵营", x, y, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha), false);
-      x += this.f_96547_.m_92895_("阵营") + 10;
+      gg.drawString(this.font, "阵营", x, y, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha), false);
+      x += this.font.width("阵营") + 10;
 
       for (FactionPresetsDto f : dto.factions()) {
          String label = f.factionId().equals("ALPHA") ? "阵营 1" : "阵营 2";
-         int w = Math.min(64, this.f_96547_.m_92895_(label)) + 12;
+         int w = Math.min(64, this.font.width(label)) + 12;
          this.drawTab(gg, label, x, y, w, f == current, mouseX, mouseY, alpha);
          this.hits.add(new BattlefieldLoadoutScreen.Hit(x, y - 2, w, 14, BattlefieldLoadoutScreen.Kind.FACTION, 0, f.factionId()));
          x += w + 4;
@@ -138,11 +138,11 @@ public final class BattlefieldLoadoutScreen extends Screen {
       GuiGraphics gg, LoadoutConfigDto dto, FactionPresetsDto faction, SoldierClass selected, int contentX, int contentW, int mouseX, int mouseY, float alpha
    ) {
       int y = 68;
-      gg.m_280509_(contentX, y + 12, contentX + contentW, y + 12 + 1, BattlefieldLoadoutLayout.withAlpha(1715092026, alpha));
+      gg.fill(contentX, y + 12, contentX + contentW, y + 12 + 1, BattlefieldLoadoutLayout.withAlpha(1715092026, alpha));
       int x = contentX;
 
       for (SoldierClass c : SoldierClass.values()) {
-         int w = Math.min(64, this.f_96547_.m_92895_(c.displayName())) + 12;
+         int w = Math.min(64, this.font.width(c.displayName())) + 12;
          this.drawTab(gg, c.displayName(), x, y, w, c == selected, mouseX, mouseY, alpha);
          this.hits.add(new BattlefieldLoadoutScreen.Hit(x, y - 2, w, 14, BattlefieldLoadoutScreen.Kind.CLASS, c.ordinal(), c.id()));
          x += w + 4;
@@ -159,15 +159,15 @@ public final class BattlefieldLoadoutScreen extends Screen {
             boolean selected = preset.id().equals(cls.selectedPresetId());
             boolean hovered = !selected && BattlefieldLoadoutLayout.inRect(mouseX, mouseY, contentX, y, contentW, 18);
             if (selected) {
-               gg.m_280509_(contentX, y, contentX + contentW, y + 18, BattlefieldLoadoutLayout.withAlpha(PixelTheme.blend(-267645422, -11890471, 0.24F), alpha));
-               gg.m_280509_(contentX, y, contentX + 2, y + 18, BattlefieldLoadoutLayout.withAlpha(-11890471, alpha));
+               gg.fill(contentX, y, contentX + contentW, y + 18, BattlefieldLoadoutLayout.withAlpha(PixelTheme.blend(-267645422, -11890471, 0.24F), alpha));
+               gg.fill(contentX, y, contentX + 2, y + 18, BattlefieldLoadoutLayout.withAlpha(-11890471, alpha));
             } else if (hovered) {
-               gg.m_280509_(contentX, y, contentX + contentW, y + 18, BattlefieldLoadoutLayout.withAlpha(419430399, alpha));
+               gg.fill(contentX, y, contentX + contentW, y + 18, BattlefieldLoadoutLayout.withAlpha(419430399, alpha));
             }
 
             int tx = contentX + 2 + 6;
-            gg.m_280056_(
-               this.f_96547_,
+            gg.drawString(
+               this.font,
                (selected ? "▶ " : "  ") + presetName(preset),
                tx,
                y + 4,
@@ -181,8 +181,8 @@ public final class BattlefieldLoadoutScreen extends Screen {
 
             for (LoadoutSlot slot : LoadoutPresetDef.PRESET_SLOTS) {
                String itemName = presetItemName(preset, slot);
-               gg.m_280056_(
-                  this.f_96547_, PixelTheme.fit(this.f_96547_, itemName, stride - 8), slotX, y + 4, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha), false
+               gg.drawString(
+                  this.font, PixelTheme.fit(this.font, itemName, stride - 8), slotX, y + 4, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha), false
                );
                slotX += stride;
             }
@@ -192,9 +192,9 @@ public final class BattlefieldLoadoutScreen extends Screen {
          }
 
          y += 6;
-         gg.m_280056_(this.f_96547_, "点击某行即选用该配装（内容由管理员预设）", contentX, y, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha * 0.8F), false);
+         gg.drawString(this.font, "点击某行即选用该配装（内容由管理员预设）", contentX, y, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha * 0.8F), false);
       } else {
-         gg.m_280056_(this.f_96547_, "该阵营该兵种还没有配装预设（管理员用 /aew1 loadout 配置）", contentX, y + 4, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha), false);
+         gg.drawString(this.font, "该阵营该兵种还没有配装预设（管理员用 /aew1 loadout 配置）", contentX, y + 4, BattlefieldLoadoutLayout.withAlpha(-7696504, alpha), false);
       }
    }
 
@@ -215,15 +215,15 @@ public final class BattlefieldLoadoutScreen extends Screen {
    private void drawTab(GuiGraphics gg, String label, int x, int y, int w, boolean selected, int mouseX, int mouseY, float alpha) {
       boolean hovered = BattlefieldLoadoutLayout.inRect(mouseX, mouseY, x, y - 2, w, 14);
       if (selected) {
-         gg.m_280509_(x, y - 2, x + w, y + 12, BattlefieldLoadoutLayout.withAlpha(PixelTheme.blend(-267645422, -11890471, 0.22F), alpha));
-         gg.m_280509_(x, y + 12, x + w, y + 12 + 2, BattlefieldLoadoutLayout.withAlpha(-11890471, alpha));
+         gg.fill(x, y - 2, x + w, y + 12, BattlefieldLoadoutLayout.withAlpha(PixelTheme.blend(-267645422, -11890471, 0.22F), alpha));
+         gg.fill(x, y + 12, x + w, y + 12 + 2, BattlefieldLoadoutLayout.withAlpha(-11890471, alpha));
       } else if (hovered) {
-         gg.m_280509_(x, y - 2, x + w, y + 12, BattlefieldLoadoutLayout.withAlpha(419430399, alpha));
+         gg.fill(x, y - 2, x + w, y + 12, BattlefieldLoadoutLayout.withAlpha(419430399, alpha));
       }
 
-      gg.m_280056_(
-         this.f_96547_,
-         PixelTheme.fit(this.f_96547_, label, w - 12),
+      gg.drawString(
+         this.font,
+         PixelTheme.fit(this.font, label, w - 12),
          x + 6,
          y + 2,
          BattlefieldLoadoutLayout.withAlpha(selected ? -1644832 : -7696504, alpha),
@@ -237,11 +237,11 @@ public final class BattlefieldLoadoutScreen extends Screen {
 
       for (int i = 0; i < 4; i++) {
          int col = right ? base + i : base + 3 - i;
-         gg.m_280509_(col, y + 2 + i, col + 1, y + 9 - i, color);
+         gg.fill(col, y + 2 + i, col + 1, y + 9 - i, color);
       }
    }
 
-   public boolean m_6375_(double mouseX, double mouseY, int button) {
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
       LoadoutConfigDto dto = ClientLoadoutConfig.get();
       if (button == 0 && dto != null) {
          for (BattlefieldLoadoutScreen.Hit hit : this.hits) {
@@ -251,9 +251,9 @@ public final class BattlefieldLoadoutScreen extends Screen {
             }
          }
 
-         return super.m_6375_(mouseX, mouseY, button);
+         return super.mouseClicked(mouseX, mouseY, button);
       } else {
-         return super.m_6375_(mouseX, mouseY, button);
+         return super.mouseClicked(mouseX, mouseY, button);
       }
    }
 
@@ -278,7 +278,7 @@ public final class BattlefieldLoadoutScreen extends Screen {
       }
    }
 
-   public boolean m_7933_(int keyCode, int scanCode, int modifiers) {
+   public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       LoadoutConfigDto dto = ClientLoadoutConfig.get();
       if (dto != null && !dto.isEmpty() && (keyCode == 263 || keyCode == 262)) {
          SoldierClass[] all = SoldierClass.values();
@@ -287,15 +287,15 @@ public final class BattlefieldLoadoutScreen extends Screen {
          BattlefieldNetwork.CHANNEL.sendToServer(new LoadoutSelectClassPacket(dto.mapName(), all[next].id(), false));
          return true;
       } else {
-         return super.m_7933_(keyCode, scanCode, modifiers);
+         return super.keyPressed(keyCode, scanCode, modifiers);
       }
    }
 
-   public void m_7379_() {
-      Minecraft.m_91087_().m_91152_(null);
+   public void onClose() {
+      Minecraft.getInstance().setScreen(null);
    }
 
-   public boolean m_7043_() {
+   public boolean isPauseScreen() {
       return false;
    }
 
@@ -325,7 +325,7 @@ public final class BattlefieldLoadoutScreen extends Screen {
       int[] out = new int[labels.size()];
 
       for (int i = 0; i < out.length; i++) {
-         out[i] = Math.min(64, this.f_96547_.m_92895_(labels.get(i))) + 12;
+         out[i] = Math.min(64, this.font.width(labels.get(i))) + 12;
       }
 
       return out;

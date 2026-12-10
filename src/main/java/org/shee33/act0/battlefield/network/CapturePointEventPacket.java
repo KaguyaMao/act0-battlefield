@@ -19,17 +19,17 @@ public final class CapturePointEventPacket {
    }
 
    public static void encode(CapturePointEventPacket msg, FriendlyByteBuf buf) {
-      buf.m_130130_(msg.pointId);
+      buf.writeVarInt(msg.pointId);
       buf.writeByte(msg.kind.ordinal());
-      buf.m_130130_(msg.factionCode);
+      buf.writeVarInt(msg.factionCode);
    }
 
    public static CapturePointEventPacket decode(FriendlyByteBuf buf) {
-      int pointId = buf.m_130242_();
+      int pointId = buf.readVarInt();
       int kindOrdinal = buf.readByte();
       CapturePointEventPacket.Kind[] kinds = CapturePointEventPacket.Kind.values();
       CapturePointEventPacket.Kind kind = kindOrdinal >= 0 && kindOrdinal < kinds.length ? kinds[kindOrdinal] : CapturePointEventPacket.Kind.STARTED;
-      int factionCode = buf.m_130242_();
+      int factionCode = buf.readVarInt();
       return new CapturePointEventPacket(pointId, kind, factionCode);
    }
 

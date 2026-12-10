@@ -23,12 +23,12 @@ public final class HudBlurEffect {
 
    @SubscribeEvent
    public static void onRenderGuiPre(Pre event) {
-      Minecraft mc = Minecraft.m_91087_();
-      boolean held = mc.f_91074_ != null
-         && !mc.f_91066_.f_92062_
+      Minecraft mc = Minecraft.getInstance();
+      boolean held = mc.player != null
+         && !mc.options.hideGui
          && ClientBattleTab.isShown()
          && ClientBattleTab.tab() != null
-         && mc.f_91066_.f_92099_.m_90857_();
+         && mc.options.keyPlayerList.isDown();
       ClientTabFocus.update(held);
       if (ClientTabFocus.dim() > 0.02F) {
          apply(mc, event.getPartialTick());
@@ -38,8 +38,8 @@ public final class HudBlurEffect {
    private static void apply(Minecraft mc, float partialTick) {
       if (!unavailable) {
          try {
-            RenderTarget target = mc.m_91385_();
-            if (chain == null || target.f_83915_ != lastWidth || target.f_83916_ != lastHeight) {
+            RenderTarget target = mc.getMainRenderTarget();
+            if (chain == null || target.width != lastWidth || target.height != lastHeight) {
                rebuild(mc, target);
             }
 
@@ -50,14 +50,14 @@ public final class HudBlurEffect {
             RenderSystem.disableBlend();
             RenderSystem.disableDepthTest();
             RenderSystem.resetTextureMatrix();
-            chain.m_110023_(partialTick);
-            mc.m_91385_().m_83947_(true);
+            chain.process(partialTick);
+            mc.getMainRenderTarget().bindWrite(true);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
          } catch (Throwable t) {
             unavailable = true;
             dispose();
-            mc.m_91385_().m_83947_(true);
+            mc.getMainRenderTarget().bindWrite(true);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
          }
@@ -66,10 +66,10 @@ public final class HudBlurEffect {
 
    private static void rebuild(Minecraft mc, RenderTarget target) throws Exception {
       dispose();
-      chain = new PostChain(mc.m_91097_(), mc.m_91098_(), target, new ResourceLocation("minecraft", "shaders/post/blur.json"));
-      chain.m_110025_(target.f_83915_, target.f_83916_);
-      lastWidth = target.f_83915_;
-      lastHeight = target.f_83916_;
+      chain = new PostChain(mc.getTextureManager(), mc.getResourceManager(), target, new ResourceLocation("minecraft", "shaders/post/blur.json"));
+      chain.resize(target.width, target.height);
+      lastWidth = target.width;
+      lastHeight = target.height;
    }
 
    private static void dispose() {

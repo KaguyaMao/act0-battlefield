@@ -34,9 +34,9 @@ final class BotMatchContext {
 
    @Nullable
    static BotMatchContext of(BotPlayer bot, long tick) {
-      ConquestMatch match = Act0Battlefield.manager().activeContaining(bot.m_20148_());
+      ConquestMatch match = Act0Battlefield.manager().activeContaining(bot.getUUID());
       if (match != null && !match.isEnded()) {
-         Faction faction = match.factionOf(bot.m_20148_());
+         Faction faction = match.factionOf(bot.getUUID());
          return faction == null ? null : new BotMatchContext(match, bot, faction, pointsOf(match, tick));
       } else {
          return null;
@@ -44,7 +44,7 @@ final class BotMatchContext {
    }
 
    private static List<BotMatchContext.PointState> pointsOf(ConquestMatch match, long tick) {
-      ResourceKey<Level> key = match.level().m_46472_();
+      ResourceKey<Level> key = match.level().dimension();
       BotMatchContext.CachedPoints cached = POINT_CACHE.get(key);
       if (cached != null && cached.tick() == tick) {
          return cached.points();
@@ -90,12 +90,12 @@ final class BotMatchContext {
    }
 
    float healthFraction() {
-      float max = Math.max(1.0F, this.bot.m_21233_());
-      return this.bot.m_21223_() / max;
+      float max = Math.max(1.0F, this.bot.getMaxHealth());
+      return this.bot.getHealth() / max;
    }
 
    int squadId() {
-      return this.match.squadIdOf(this.bot.m_20148_());
+      return this.match.squadIdOf(this.bot.getUUID());
    }
 
    @Nullable
@@ -108,7 +108,7 @@ final class BotMatchContext {
       LinkedHashSet<UUID> members = this.match.squads().getSquads().get(this.squadId());
       if (members != null) {
          for (UUID id : members) {
-            if (!id.equals(this.bot.m_20148_())) {
+            if (!id.equals(this.bot.getUUID())) {
                mates.add(id);
             }
          }
@@ -122,7 +122,7 @@ final class BotMatchContext {
       int rank = 0;
 
       for (UUID mate : this.squadMates()) {
-         if (mate.compareTo(this.bot.m_20148_()) < 0) {
+         if (mate.compareTo(this.bot.getUUID()) < 0) {
             rank++;
          }
       }
@@ -142,8 +142,8 @@ final class BotMatchContext {
             : (owner == this.faction ? ConquestTactics.PointStance.MINE : ConquestTactics.PointStance.ENEMY);
          double levelForMe = this.faction == Faction.ALPHA ? view.level() : -view.level();
          Vec3 center = view.center();
-         double dx = center.f_82479_ - this.bot.m_20185_();
-         double dz = center.f_82481_ - this.bot.m_20189_();
+         double dx = center.x - this.bot.getX();
+         double dz = center.z - this.bot.getZ();
          out.add(
             new ConquestTactics.PointAssessment(
                view.pointId(),

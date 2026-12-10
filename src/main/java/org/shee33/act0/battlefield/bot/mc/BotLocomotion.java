@@ -51,9 +51,9 @@ final class BotLocomotion {
       if (destination == null) {
          BotMovementDriver.halt(this.bot);
       } else {
-         Vec3 adjusted = destination.m_82549_(tactics.separation(context));
-         double dx = adjusted.f_82479_ - this.bot.m_20185_();
-         double dz = adjusted.f_82481_ - this.bot.m_20189_();
+         Vec3 adjusted = destination.add(tactics.separation(context));
+         double dx = adjusted.x - this.bot.getX();
+         double dz = adjusted.z - this.bot.getZ();
          boolean sprint = MarchTactics.shouldSprint(false, Math.sqrt(dx * dx + dz * dz));
          if (this.path.follow(server, adjusted, false, sprint) != BotPathFollower.Outcome.MOVING) {
             BotMovementDriver.halt(this.bot);
@@ -62,12 +62,12 @@ final class BotLocomotion {
    }
 
    private void applyScan(MinecraftServer server) {
-      this.bot.setHeadYawOffset(MarchTactics.scanOffsetDegrees(server.m_129921_(), this.bot.m_19879_()));
+      this.bot.setHeadYawOffset(MarchTactics.scanOffsetDegrees(server.getTickCount(), this.bot.getId()));
    }
 
    private void manoeuvre(MinecraftServer server, Entity target, BotMatchContext context, BotTactics tactics) {
-      double dx = target.m_20185_() - this.bot.m_20185_();
-      double dz = target.m_20189_() - this.bot.m_20189_();
+      double dx = target.getX() - this.bot.getX();
+      double dz = target.getZ() - this.bot.getZ();
       switch (tactics.stance().modeFor(Math.sqrt(dx * dx + dz * dz))) {
          case ADVANCE:
             this.advance(server, target, context, tactics, dx, dz);
@@ -82,29 +82,29 @@ final class BotLocomotion {
 
    private void advance(MinecraftServer server, Entity target, BotMatchContext context, BotTactics tactics, double dx, double dz) {
       double[] dir = tactics.approachDirection(context, dx, dz);
-      Vec3 destination = target.m_20182_();
+      Vec3 destination = target.position();
       if (dir[0] != dx || dir[1] != dz) {
          double len = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
          if (len > 1.0E-4) {
             double back = Math.min(len, 8.0);
-            destination = destination.m_82492_(dir[0] / len * back, 0.0, dir[1] / len * back);
+            destination = destination.subtract(dir[0] / len * back, 0.0, dir[1] / len * back);
          }
       }
 
-      Vec3 adjusted = destination.m_82549_(tactics.separation(context));
+      Vec3 adjusted = destination.add(tactics.separation(context));
       if (this.path.follow(server, adjusted, true, false) != BotPathFollower.Outcome.MOVING) {
          BotMovementDriver.halt(this.bot);
       }
    }
 
    private void disengage(Entity target, Vec3 separation) {
-      double dx = this.bot.m_20185_() - target.m_20185_() + separation.f_82479_;
-      double dz = this.bot.m_20189_() - target.m_20189_() + separation.f_82481_;
+      double dx = this.bot.getX() - target.getX() + separation.x;
+      double dz = this.bot.getZ() - target.getZ() + separation.z;
       BotMovementDriver.driveRelative(this.bot, dx, dz, false);
    }
 
    private void retreat(double dx, double dz, BotTactics tactics) {
-      if (this.bot.f_19862_) {
+      if (this.bot.horizontalCollision) {
          this.strafe(dx, dz, tactics);
       } else {
          BotMovementDriver.driveRelative(this.bot, -dx, -dz, false);
@@ -112,13 +112,13 @@ final class BotLocomotion {
    }
 
    private void strafe(double dx, double dz, BotTactics tactics) {
-      tactics.stance().tick(this.bot.f_19862_);
+      tactics.stance().tick(this.bot.horizontalCollision);
       int sign = tactics.stance().strafeSign();
       BotMovementDriver.driveRelative(this.bot, -dz * sign, dx * sign, false);
    }
 
    @Nullable
    private static Entity alive(@Nullable Entity entity) {
-      return entity != null && entity.m_6084_() ? entity : null;
+      return entity != null && entity.isAlive() ? entity : null;
    }
 }

@@ -32,12 +32,12 @@ public final class BreakthroughHudOverlay {
 
    @SubscribeEvent
    public static void onRenderGui(Post event) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91074_ != null && !mc.f_91066_.f_92062_) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null && !mc.options.hideGui) {
          BreakthroughHudDto hud = BreakthroughSectorAnimator.effectiveHud(ClientBreakthroughHud.hud());
          if (hud != null) {
             GuiGraphics gg = event.getGuiGraphics();
-            Font font = mc.f_91062_;
+            Font font = mc.font;
             long now = Tween.now();
             renderTopBar(gg, font, hud);
             renderSectorLabelAndPips(gg, font, hud, now);
@@ -58,17 +58,17 @@ public final class BreakthroughHudOverlay {
    }
 
    private static void renderTopBar(GuiGraphics gg, Font font, BreakthroughHudDto hud) {
-      int screenW = gg.m_280182_();
+      int screenW = gg.guiWidth();
       int leftX = 8;
       String label = "进攻方";
-      int labelW = font.m_92895_(label);
-      gg.m_280056_(font, label, leftX, 11, -11040825, false);
+      int labelW = font.width(label);
+      gg.drawString(font, label, leftX, 11, -11040825, false);
       int barX = leftX + labelW + 8;
       int barW = 160;
       int barY = 12;
       String ticketText = hud.attackerTickets() + "/" + hud.maxTickets();
       drawFlatProgressBar(gg, barX, barY, barW, 8, hud.attackerTickets(), hud.maxTickets(), -11040825);
-      gg.m_280056_(font, ticketText, barX + barW + 6, 11, -1118482, false);
+      gg.drawString(font, ticketText, barX + barW + 6, 11, -1118482, false);
       if (hud.phase() == 0) {
          drawTextCentered(gg, font, "准备阶段", screenW / 2, 11, -1118482);
       } else if (hud.phase() == 2) {
@@ -90,14 +90,14 @@ public final class BreakthroughHudOverlay {
    }
 
    private static void renderSectorLabelAndPips(GuiGraphics gg, Font font, BreakthroughHudDto hud, long now) {
-      int centerX = gg.m_280182_() / 2;
+      int centerX = gg.guiWidth() / 2;
       String label = BreakthroughSectorAnimator.labelText(hud, now);
       float offsetFrac = BreakthroughSectorAnimator.labelOffsetFrac(now);
       int labelH = 9;
-      gg.m_280588_(centerX - 90, 33, centerX + 90, 33 + labelH);
+      gg.enableScissor(centerX - 90, 33, centerX + 90, 33 + labelH);
       int ty = 33 + Math.round(offsetFrac * labelH);
-      gg.m_280056_(font, label, centerX - font.m_92895_(label) / 2, ty, -6248272, false);
-      gg.m_280618_();
+      gg.drawString(font, label, centerX - font.width(label) / 2, ty, -6248272, false);
+      gg.disableScissor();
       int totalSectors = hud.totalSectors();
       if (totalSectors > 0) {
          int pipW = 22;
@@ -124,22 +124,22 @@ public final class BreakthroughHudOverlay {
 
             int cx = x + pipW / 2;
             int cy = 43 + pipH / 2;
-            gg.m_280168_().m_85836_();
+            gg.pose().pushPose();
             if (scaleY != 1.0F) {
-               gg.m_280168_().m_252880_(cx, cy, 0.0F);
-               gg.m_280168_().m_85841_(1.0F, scaleY, 1.0F);
-               gg.m_280168_().m_252880_(-cx, -cy, 0.0F);
+               gg.pose().translate(cx, cy, 0.0F);
+               gg.pose().scale(1.0F, scaleY, 1.0F);
+               gg.pose().translate(-cx, -cy, 0.0F);
             }
 
-            gg.m_280509_(x, 43, x + pipW, 43 + pipH, color);
-            gg.m_280168_().m_85849_();
+            gg.fill(x, 43, x + pipW, 43 + pipH, color);
+            gg.pose().popPose();
             x += pipW + gap;
          }
       }
    }
 
    private static void renderPointRow(GuiGraphics gg, Font font, BreakthroughHudDto hud, long now) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       List<BreakthroughSectorAnimator.RowIcon> icons = BreakthroughSectorAnimator.isBreakSequenceActive()
          ? BreakthroughSectorAnimator.exitIcons(now)
          : BreakthroughSectorAnimator.currentRowIcons(hud, now);
@@ -148,7 +148,7 @@ public final class BreakthroughHudOverlay {
          int diameter = Math.round(18.0F);
          int gap = 10;
          int totalW = icons.size() * diameter + (icons.size() - 1) * gap;
-         int centerX = gg.m_280182_() / 2;
+         int centerX = gg.guiWidth() / 2;
          int x = centerX - totalW / 2;
          int y = 59;
          int ghostId = BreakthroughFocusAnimator.ghostPointId();
@@ -161,18 +161,18 @@ public final class BreakthroughHudOverlay {
             float alphaMul = icon.alpha() * (isGhost ? 0.18F : (dimOthers ? 0.45F : 1.0F));
             int ownerColor = icon.owner() == 1 ? -11556609 : -38306;
             float bounce = BreakthroughFocusAnimator.accountBounceScale(icon.pointId(), now);
-            gg.m_280168_().m_85836_();
+            gg.pose().pushPose();
             if (bounce != 1.0F) {
-               gg.m_280168_().m_252880_(cx, cy, 0.0F);
-               gg.m_280168_().m_85841_(bounce, bounce, 1.0F);
-               gg.m_280168_().m_252880_(-cx, -cy, 0.0F);
+               gg.pose().translate(cx, cy, 0.0F);
+               gg.pose().scale(bounce, bounce, 1.0F);
+               gg.pose().translate(-cx, -cy, 0.0F);
             }
 
             HudShapes.fillHex(gg, cx, cy, hexR, -1207300590, alphaMul);
             HudShapes.strokeHex(gg, cx, cy, hexR, 1.5F, ownerColor, alphaMul);
             String label = icon.name().isBlank() ? "?" : icon.name().substring(0, 1);
-            gg.m_280056_(font, label, Math.round(cx - font.m_92895_(label) / 2.0F), Math.round(cy - 4.0F), withAlpha(ownerColor, alphaMul), false);
-            gg.m_280168_().m_85849_();
+            gg.drawString(font, label, Math.round(cx - font.width(label) / 2.0F), Math.round(cy - 4.0F), withAlpha(ownerColor, alphaMul), false);
+            gg.pose().popPose();
             float ringR = hexR + 3.0F;
             int ringColor;
             float frac;
@@ -192,11 +192,11 @@ public final class BreakthroughHudOverlay {
                HudShapes.ringArc(gg, cx, cy, ringR, 1.5F, frac, ringColor, alphaMul);
             }
 
-            if (mc.f_91074_ != null) {
-               double dist = Math.sqrt(mc.f_91074_.m_20275_(icon.x(), icon.y(), icon.z()));
+            if (mc.player != null) {
+               double dist = Math.sqrt(mc.player.distanceToSqr(icon.x(), icon.y(), icon.z()));
                String distText = Math.round(dist) + "m";
-               gg.m_280056_(
-                  font, distText, Math.round(cx - font.m_92895_(distText) / 2.0F), Math.round(y - 9 + icon.offsetY()), withAlpha(-6248272, alphaMul), false
+               gg.drawString(
+                  font, distText, Math.round(cx - font.width(distText) / 2.0F), Math.round(y - 9 + icon.offsetY()), withAlpha(-6248272, alphaMul), false
                );
             }
 
@@ -217,9 +217,9 @@ public final class BreakthroughHudOverlay {
    }
 
    private static void renderCaptureFocus(GuiGraphics gg, Font font, BreakthroughHudDto hud) {
-      float targetX = gg.m_280182_() / 2.0F;
-      float targetY = Math.min(gg.m_280206_() * 0.34F, 140.0F);
-      float focusDiameter = Math.min(30.0F, gg.m_280206_() * 0.23F);
+      float targetX = gg.guiWidth() / 2.0F;
+      float targetY = Math.min(gg.guiHeight() * 0.34F, 140.0F);
+      float focusDiameter = Math.min(30.0F, gg.guiHeight() * 0.23F);
       BreakthroughFocusAnimator.configureGeometry(targetX, targetY, 18.0F, focusDiameter);
       BreakthroughFocusAnimator.Snapshot snap = BreakthroughFocusAnimator.update(hud);
       if (snap != null) {
@@ -234,50 +234,50 @@ public final class BreakthroughHudOverlay {
          HudShapes.ringArc(gg, cx, cy, ringR, ringThickness, snap.percent() / 100.0F, snap.ringColor(), 1.0F);
          String letter = snap.letter();
          float letterScale = Math.max(0.6F, r / 30.0F);
-         gg.m_280168_().m_85836_();
-         gg.m_280168_().m_252880_(cx - font.m_92895_(letter) * letterScale / 2.0F, cy - 4.0F * letterScale, 300.0F);
-         gg.m_280168_().m_85841_(letterScale, letterScale, 1.0F);
-         gg.m_280056_(font, letter, 0, 0, snap.letterColor(), true);
-         gg.m_280168_().m_85849_();
+         gg.pose().pushPose();
+         gg.pose().translate(cx - font.width(letter) * letterScale / 2.0F, cy - 4.0F * letterScale, 300.0F);
+         gg.pose().scale(letterScale, letterScale, 1.0F);
+         gg.drawString(font, letter, 0, 0, snap.letterColor(), true);
+         gg.pose().popPose();
          float subAlpha = snap.subordinateAlpha();
          if (!(subAlpha <= 0.01F)) {
             float textY = cy + r + 4.0F;
             String pctText = snap.percent() + "%";
-            gg.m_280056_(font, pctText, Math.round(cx - font.m_92895_(pctText) / 2.0F), Math.round(textY), withAlpha(-1118482, subAlpha), false);
+            gg.drawString(font, pctText, Math.round(cx - font.width(pctText) / 2.0F), Math.round(textY), withAlpha(-1118482, subAlpha), false);
             textY += 10.0F;
             String statusText = snap.statusText();
-            gg.m_280056_(font, statusText, Math.round(cx - font.m_92895_(statusText) / 2.0F), Math.round(textY), withAlpha(snap.textColor(), subAlpha), false);
+            gg.drawString(font, statusText, Math.round(cx - font.width(statusText) / 2.0F), Math.round(textY), withAlpha(snap.textColor(), subAlpha), false);
          }
       }
    }
 
    private static void renderSectorBreakBanner(GuiGraphics gg, Font font, long now) {
       if (BreakthroughSectorAnimator.bannerVisible(now)) {
-         int centerX = gg.m_280182_() / 2;
-         int barY = Math.round(gg.m_280206_() * 0.4F);
-         int barWpx = Math.min(140, Math.round(gg.m_280182_() * 0.35F));
+         int centerX = gg.guiWidth() / 2;
+         int barY = Math.round(gg.guiHeight() * 0.4F);
+         int barWpx = Math.min(140, Math.round(gg.guiWidth() * 0.35F));
          float barScaleX = BreakthroughSectorAnimator.bannerBarScaleX(now);
          if (barScaleX > 0.001F) {
             int w = Math.max(1, Math.round(barWpx * barScaleX));
-            gg.m_280509_(centerX - w / 2, barY, centerX + w / 2, barY + 2, -1118482);
+            gg.fill(centerX - w / 2, barY, centerX + w / 2, barY + 2, -1118482);
          }
 
          int titleY = barY + 10;
          int titleH = 12;
          String title = BreakthroughSectorAnimator.bannerTitle();
          float titleOffset = BreakthroughSectorAnimator.bannerTitleOffsetFrac(now);
-         gg.m_280588_(centerX - 160, titleY, centerX + 160, titleY + titleH);
+         gg.enableScissor(centerX - 160, titleY, centerX + 160, titleY + titleH);
          int ty = titleY + Math.round(titleOffset * titleH);
          drawScaledCentered(gg, font, title, centerX, ty, -1118482, 1.25F);
-         gg.m_280618_();
+         gg.disableScissor();
          int subY = titleY + titleH + 4;
          int subH = 9;
          String sub = BreakthroughSectorAnimator.bannerSubtitle();
          float subOffset = BreakthroughSectorAnimator.bannerSubtitleOffsetFrac(now);
-         gg.m_280588_(centerX - 160, subY, centerX + 160, subY + subH);
+         gg.enableScissor(centerX - 160, subY, centerX + 160, subY + subH);
          int sy = subY + Math.round(subOffset * subH);
-         gg.m_280056_(font, sub, centerX - font.m_92895_(sub) / 2, sy, -11556609, false);
-         gg.m_280618_();
+         gg.drawString(font, sub, centerX - font.width(sub) / 2, sy, -11556609, false);
+         gg.disableScissor();
       }
    }
 
@@ -285,39 +285,39 @@ public final class BreakthroughHudOverlay {
       float alpha = BreakthroughSectorAnimator.sweepAlpha(now);
       if (!(alpha <= 0.001F)) {
          float frac = BreakthroughSectorAnimator.sweepXFrac(now);
-         int w = gg.m_280182_();
-         int h = gg.m_280206_();
+         int w = gg.guiWidth();
+         int h = gg.guiHeight();
          int lineX = Math.round(w * frac);
-         gg.m_280509_(0, 0, Math.max(0, lineX), h, withAlpha(-11556609, 0.05F * alpha));
-         gg.m_280509_(Math.max(0, lineX - 6), 0, Math.max(0, lineX - 3), h, withAlpha(-11556609, 0.12F * alpha));
-         gg.m_280509_(Math.max(0, lineX - 3), 0, Math.max(0, lineX - 1), h, withAlpha(-11556609, 0.35F * alpha));
-         gg.m_280509_(Math.max(0, lineX - 1), 0, Math.min(w, lineX + 1), h, withAlpha(-11556609, 0.9F * alpha));
-         gg.m_280509_(Math.min(w, lineX + 1), 0, Math.min(w, lineX + 3), h, withAlpha(-11556609, 0.35F * alpha));
-         gg.m_280509_(Math.min(w, lineX + 3), 0, Math.min(w, lineX + 6), h, withAlpha(-11556609, 0.12F * alpha));
+         gg.fill(0, 0, Math.max(0, lineX), h, withAlpha(-11556609, 0.05F * alpha));
+         gg.fill(Math.max(0, lineX - 6), 0, Math.max(0, lineX - 3), h, withAlpha(-11556609, 0.12F * alpha));
+         gg.fill(Math.max(0, lineX - 3), 0, Math.max(0, lineX - 1), h, withAlpha(-11556609, 0.35F * alpha));
+         gg.fill(Math.max(0, lineX - 1), 0, Math.min(w, lineX + 1), h, withAlpha(-11556609, 0.9F * alpha));
+         gg.fill(Math.min(w, lineX + 1), 0, Math.min(w, lineX + 3), h, withAlpha(-11556609, 0.35F * alpha));
+         gg.fill(Math.min(w, lineX + 3), 0, Math.min(w, lineX + 6), h, withAlpha(-11556609, 0.12F * alpha));
       }
    }
 
    private static void renderFinalBanner(GuiGraphics gg, Font font, long now) {
       if (BreakthroughSectorAnimator.isFinalActive()) {
-         int centerX = gg.m_280182_() / 2;
-         int centerY = Math.round(gg.m_280206_() * 0.46F);
+         int centerX = gg.guiWidth() / 2;
+         int centerY = Math.round(gg.guiHeight() * 0.46F);
          float alpha = BreakthroughSectorAnimator.finalBannerAlpha(now);
          float scale = BreakthroughSectorAnimator.finalBannerScale(now);
          if (alpha > 0.001F) {
-            gg.m_280168_().m_85836_();
-            gg.m_280168_().m_252880_(centerX, centerY, 400.0F);
-            gg.m_280168_().m_85841_(scale, scale, 1.0F);
+            gg.pose().pushPose();
+            gg.pose().translate(centerX, centerY, 400.0F);
+            gg.pose().scale(scale, scale, 1.0F);
             String title = "全 线 突 破";
             drawScaledCentered(gg, font, title, 0, -10, withAlpha(-11556609, alpha), 1.4F);
             String sub = "进攻方胜利";
-            gg.m_280056_(font, sub, -font.m_92895_(sub) / 2, 6, withAlpha(-6248272, alpha), false);
-            gg.m_280168_().m_85849_();
+            gg.drawString(font, sub, -font.width(sub) / 2, 6, withAlpha(-6248272, alpha), false);
+            gg.pose().popPose();
          }
 
          for (float[] shard : BreakthroughSectorAnimator.shardOffsets(now)) {
             int sx = Math.round(centerX + shard[0]);
             int sy = Math.round(centerY + shard[1]);
-            gg.m_280509_(sx - 2, sy - 2, sx + 3, sy + 3, withAlpha(-11556609, shard[2]));
+            gg.fill(sx - 2, sy - 2, sx + 3, sy + 3, withAlpha(-11556609, shard[2]));
          }
       }
    }
@@ -350,23 +350,23 @@ public final class BreakthroughHudOverlay {
    }
 
    private static void drawFlatProgressBar(GuiGraphics gg, int x, int y, int w, int h, int value, int max, int color) {
-      gg.m_280509_(x, y, x + w, y + h, -1441786856);
+      gg.fill(x, y, x + w, y + h, -1441786856);
       int fill = Math.max(0, Math.min(w - 2, Math.round((w - 2) * ((float)value / Math.max(1, max)))));
       if (fill > 0) {
-         gg.m_280509_(x + 1, y + 1, x + 1 + fill, y + h - 1, color);
+         gg.fill(x + 1, y + 1, x + 1 + fill, y + h - 1, color);
       }
    }
 
    private static void drawTextCentered(GuiGraphics gg, Font font, String text, int centerX, int y, int color) {
-      gg.m_280056_(font, text, centerX - font.m_92895_(text) / 2, y, color, false);
+      gg.drawString(font, text, centerX - font.width(text) / 2, y, color, false);
    }
 
    private static void drawScaledCentered(GuiGraphics gg, Font font, String text, int centerX, int y, int color, float scale) {
-      gg.m_280168_().m_85836_();
-      gg.m_280168_().m_252880_(centerX, y, 0.0F);
-      gg.m_280168_().m_85841_(scale, scale, 1.0F);
-      gg.m_280056_(font, text, -font.m_92895_(text) / 2, 0, color, false);
-      gg.m_280168_().m_85849_();
+      gg.pose().pushPose();
+      gg.pose().translate(centerX, y, 0.0F);
+      gg.pose().scale(scale, scale, 1.0F);
+      gg.drawString(font, text, -font.width(text) / 2, 0, color, false);
+      gg.pose().popPose();
    }
 
    private static int withAlpha(int color, float alpha) {

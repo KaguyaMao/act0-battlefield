@@ -57,11 +57,11 @@ public final class VanillaHudSuppressor {
          return false;
       }
 
-      if (!"tacz".equals(overlay.id().m_135827_())) {
+      if (!"tacz".equals(overlay.id().getNamespace())) {
          return false;
       }
 
-      String path = overlay.id().m_135815_();
+      String path = overlay.id().getPath();
       return "tac_gun_hud_overlay".equals(path) && ClientVanillaHud.isVanillaHud() ? false : SUPPRESSED_TACZ_OVERLAYS.contains(path);
    }
 

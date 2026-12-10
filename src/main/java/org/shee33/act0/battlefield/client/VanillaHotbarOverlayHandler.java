@@ -20,16 +20,16 @@ public final class VanillaHotbarOverlayHandler {
    @SubscribeEvent
    public static void onOverlayPre(Pre event) {
       if (ClientVanillaHud.isVanillaHud() && inMatch() && isHotbarFamily(event.getOverlay())) {
-         float dx = event.getWindow().m_85445_() / 2.0F - 8.0F - 91.0F;
-         event.getGuiGraphics().m_280168_().m_85836_();
-         event.getGuiGraphics().m_280168_().m_252880_(dx, 0.0F, 0.0F);
+         float dx = event.getWindow().getGuiScaledWidth() / 2.0F - 8.0F - 91.0F;
+         event.getGuiGraphics().pose().pushPose();
+         event.getGuiGraphics().pose().translate(dx, 0.0F, 0.0F);
       }
    }
 
    @SubscribeEvent
    public static void onOverlayPost(Post event) {
       if (ClientVanillaHud.isVanillaHud() && inMatch() && isHotbarFamily(event.getOverlay())) {
-         event.getGuiGraphics().m_280168_().m_85849_();
+         event.getGuiGraphics().pose().popPose();
       }
    }
 

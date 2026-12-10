@@ -17,11 +17,11 @@ public final class RequestLoadoutConfigPacket {
    }
 
    public static void encode(RequestLoadoutConfigPacket msg, FriendlyByteBuf buf) {
-      buf.m_130070_(msg.mapName);
+      buf.writeUtf(msg.mapName);
    }
 
    public static RequestLoadoutConfigPacket decode(FriendlyByteBuf buf) {
-      return new RequestLoadoutConfigPacket(buf.m_130277_());
+      return new RequestLoadoutConfigPacket(buf.readUtf());
    }
 
    public static void handle(RequestLoadoutConfigPacket msg, Supplier<Context> ctx) {
@@ -32,7 +32,7 @@ public final class RequestLoadoutConfigPacket {
             try {
                LoadoutConfigService.sendSnapshot(player, msg.mapName);
             } catch (Throwable t) {
-               LOGGER.warn("RequestLoadoutConfigPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("RequestLoadoutConfigPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

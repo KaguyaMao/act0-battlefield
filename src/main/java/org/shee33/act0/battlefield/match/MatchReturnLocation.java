@@ -24,7 +24,7 @@ final class MatchReturnLocation {
          }
       }
 
-      ServerLevel overworld = player.f_8924_.m_129783_();
+      ServerLevel overworld = player.server.overworld();
       if ((Boolean)BattlefieldConfig.MATCH_RETURN_USE_CUSTOM_COORDS.get()) {
          teleportAndSetRespawn(
             player,
@@ -36,19 +36,19 @@ final class MatchReturnLocation {
             ((Double)BattlefieldConfig.MATCH_RETURN_PITCH.get()).floatValue()
          );
       } else {
-         BlockPos spawn = overworld.m_220360_();
-         teleportAndSetRespawn(player, overworld, spawn.m_123341_() + 0.5, spawn.m_123342_(), spawn.m_123343_() + 0.5, overworld.m_220361_(), 0.0F);
+         BlockPos spawn = overworld.getSharedSpawnPos();
+         teleportAndSetRespawn(player, overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, overworld.getSharedSpawnAngle(), 0.0F);
       }
    }
 
    private static void teleportAndSetRespawn(ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw, float pitch) {
-      player.m_8999_(level, x, y, z, yaw, pitch);
-      player.m_9158_(level.m_46472_(), BlockPos.m_274561_(x, y, z), yaw, true, false);
+      player.teleportTo(level, x, y, z, yaw, pitch);
+      player.setRespawnPosition(level.dimension(), BlockPos.containing(x, y, z), yaw, true, false);
    }
 
    @Nullable
    private static ServerLevel resolveDimension(ServerPlayer player, String location) {
-      ResourceLocation loc = ResourceLocation.m_135820_(location);
-      return loc == null ? null : player.f_8924_.m_129880_(ResourceKey.m_135785_(Registries.f_256858_, loc));
+      ResourceLocation loc = ResourceLocation.tryParse(location);
+      return loc == null ? null : player.server.getLevel(ResourceKey.create(Registries.DIMENSION, loc));
    }
 }

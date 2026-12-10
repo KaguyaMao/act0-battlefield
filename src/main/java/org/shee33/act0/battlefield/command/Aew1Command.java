@@ -17,7 +17,7 @@ public final class Aew1Command {
    }
 
    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-      LiteralArgumentBuilder<CommandSourceStack> root = Commands.m_82127_("aew1");
+      LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("aew1");
       BattlefieldCommand.attachTo(root);
       root.then(BreakthroughCommand.tree());
       LoadoutCommand.attachTo(root);

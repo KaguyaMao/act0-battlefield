@@ -91,7 +91,7 @@ public final class RedeployService {
       String matchModeName,
       String arenaKey
    ) {
-      this.server = level.m_7654_();
+      this.server = level.getServer();
       this.level = level;
       this.data = data;
       this.factionOf = factionOf;
@@ -115,7 +115,7 @@ public final class RedeployService {
    public boolean consumeProtection(UUID id) {
       Long until = this.protectedUntil.get(id);
       if (until != null) {
-         if (this.server.m_129921_() < until) {
+         if (this.server.getTickCount() < until) {
             return true;
          }
 
@@ -134,37 +134,37 @@ public final class RedeployService {
    }
 
    public void beginRedeploy(ServerPlayer player, Faction faction) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       this.spectateTarget.put(id, this.nearestSquadmateEntityId(player, id, faction));
-      long readyTick = this.server.m_129921_() + this.redeployDelayTicks;
+      long readyTick = this.server.getTickCount() + this.redeployDelayTicks;
       this.redeployReadyTick.put(id, readyTick);
       this.deploySelection.put(id, "");
       this.deployTarget.put(id, "");
-      this.redeployOriginalMode.putIfAbsent(id, player.f_8941_.m_9290_());
-      player.m_143403_(GameType.SPECTATOR);
-      player.m_20331_(true);
-      player.m_20334_(0.0, 0.0, 0.0);
+      this.redeployOriginalMode.putIfAbsent(id, player.gameMode.getGameModeForPlayer());
+      player.setGameMode(GameType.SPECTATOR);
+      player.setInvulnerable(true);
+      player.setDeltaMovement(0.0, 0.0, 0.0);
       this.teleportToDeployOverview(player, faction);
-      if (!player.m_5833_()) {
-         player.m_143403_(GameType.SPECTATOR);
+      if (!player.isSpectator()) {
+         player.setGameMode(GameType.SPECTATOR);
       }
 
-      player.m_20331_(true);
-      player.m_20334_(0.0, 0.0, 0.0);
+      player.setInvulnerable(true);
+      player.setDeltaMovement(0.0, 0.0, 0.0);
       BattlefieldNetwork.sendDeploy(player, true, this.deployStatus(player));
       BattlefieldNetwork.sendDeployLoadout(player, this.deployLoadoutFor(player));
       this.pushLoadoutConfig(player);
-      player.m_213846_(Component.m_237113_("§6选择部署点，准备重返战场。"));
+      player.sendSystemMessage(Component.literal("§6选择部署点，准备重返战场。"));
    }
 
    public void tickHungerLock() {
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
-         if (p != null && p.m_9236_() == this.level) {
-            FoodData food = p.m_36324_();
-            food.m_38705_(20);
-            food.m_38717_(0.0F);
-            food.m_150378_(0.0F);
+         if (p != null && p.level() == this.level) {
+            FoodData food = p.getFoodData();
+            food.setFoodLevel(20);
+            food.setSaturation(0.0F);
+            food.setExhaustion(0.0F);
          }
       }
    }
@@ -172,15 +172,15 @@ public final class RedeployService {
    public void processRedeployTick() {
       this.tickDeployPan();
       if (!this.redeployReadyTick.isEmpty()) {
-         if (this.server.m_129921_() % 20L == 0L) {
+         if (this.server.getTickCount() % 20L == 0L) {
             for (UUID id : new ArrayList<>(this.redeployReadyTick.keySet())) {
                ServerPlayer p = this.player(id);
                Faction faction = this.factionOf.get(id);
                if (p != null && faction != null) {
-                  if (!p.m_5833_()) {
-                     p.m_143403_(GameType.SPECTATOR);
-                     p.m_20331_(true);
-                     p.m_20334_(0.0, 0.0, 0.0);
+                  if (!p.isSpectator()) {
+                     p.setGameMode(GameType.SPECTATOR);
+                     p.setInvulnerable(true);
+                     p.setDeltaMovement(0.0, 0.0, 0.0);
                   }
 
                   this.teleportToDeployOverview(p, faction);
@@ -196,13 +196,13 @@ public final class RedeployService {
    }
 
    public void handleDeployAction(ServerPlayer player, String kind) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
       this.handleDeployAction(player, kind, faction != null ? this.bestDeployTarget(id, faction, normalizeDeployKind(kind)) : "");
    }
 
    public void refreshDeployStatus(ServerPlayer player) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
       if (faction != null && this.redeployReadyTick.containsKey(id)) {
          BattlefieldNetwork.sendDeploy(player, true, this.deployStatus(player));
@@ -212,9 +212,9 @@ public final class RedeployService {
    }
 
    public void handleClassChange(ServerPlayer player, String classId) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       if (this.redeployReadyTick.containsKey(id)) {
-         long now = this.server.m_129921_();
+         long now = this.server.getTickCount();
          if (isSlotOverrideThrottled(this.lastSlotOverrideTick.get(id), now)) {
             this.pendingLoadoutResync.add(id);
          } else {
@@ -231,7 +231,7 @@ public final class RedeployService {
    }
 
    private DeployLoadoutDto deployLoadoutFor(ServerPlayer player) {
-      Faction faction = this.factionOf.get(player.m_20148_());
+      Faction faction = this.factionOf.get(player.getUUID());
       return BattlefieldLoadoutService.readDeployLoadout(player, this.arenaKey, faction);
    }
 
@@ -240,7 +240,7 @@ public final class RedeployService {
    }
 
    public void handleDeployAction(ServerPlayer player, String kind, String targetId) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
       if (faction != null && this.redeployReadyTick.containsKey(id)) {
          String normalized = normalizeDeployKind(kind);
@@ -250,7 +250,7 @@ public final class RedeployService {
          } else {
             this.deploySelection.put(id, normalized);
             this.deployTarget.put(id, target);
-            if (this.server.m_129921_() >= this.redeployReadyTick.getOrDefault(id, 0L)) {
+            if (this.server.getTickCount() >= this.redeployReadyTick.getOrDefault(id, 0L)) {
                this.beginDeployPan(player, faction, normalized, target);
             } else {
                BattlefieldNetwork.sendDeploy(player, true, this.deployStatus(player));
@@ -260,19 +260,19 @@ public final class RedeployService {
    }
 
    public void onPlayerLogin(ServerPlayer player, Faction faction) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       if (this.redeployReadyTick.containsKey(id)) {
-         this.redeployOriginalMode.putIfAbsent(id, player.f_8941_.m_9290_());
-         player.m_143403_(GameType.SPECTATOR);
-         player.m_20331_(true);
-         player.m_20334_(0.0, 0.0, 0.0);
+         this.redeployOriginalMode.putIfAbsent(id, player.gameMode.getGameModeForPlayer());
+         player.setGameMode(GameType.SPECTATOR);
+         player.setInvulnerable(true);
+         player.setDeltaMovement(0.0, 0.0, 0.0);
          this.teleportToDeployOverview(player, faction);
          BattlefieldNetwork.sendDeploy(player, true, this.deployStatus(player));
       }
    }
 
    public void clearRedeployState(ServerPlayer player, boolean restoreOriginalMode) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       this.redeployReadyTick.remove(id);
       this.deploySelection.remove(id);
       this.deployTarget.remove(id);
@@ -284,14 +284,14 @@ public final class RedeployService {
          targetMode = GameType.ADVENTURE;
       }
 
-      player.m_143403_(targetMode);
-      player.m_20331_(false);
-      player.m_20334_(0.0, 0.0, 0.0);
+      player.setGameMode(targetMode);
+      player.setInvulnerable(false);
+      player.setDeltaMovement(0.0, 0.0, 0.0);
    }
 
    public void deployDirect(ServerPlayer player, Faction faction) {
-      String kind = this.bestDeployKind(player.m_20148_(), faction);
-      this.beginDeployPan(player, faction, kind, this.bestDeployTarget(player.m_20148_(), faction, kind));
+      String kind = this.bestDeployKind(player.getUUID(), faction);
+      this.beginDeployPan(player, faction, kind, this.bestDeployTarget(player.getUUID(), faction, kind));
    }
 
    public void clearAll() {
@@ -316,9 +316,9 @@ public final class RedeployService {
       double bestDist = Double.MAX_VALUE;
 
       for (DeploySquadMateDto mate : this.squadManager.deploySquadMateDtos(id, faction)) {
-         double dx = mate.x() - player.m_20185_();
-         double dy = mate.y() - player.m_20186_();
-         double dz = mate.z() - player.m_20189_();
+         double dx = mate.x() - player.getX();
+         double dy = mate.y() - player.getY();
+         double dz = mate.z() - player.getZ();
          double dist = dx * dx + dy * dy + dz * dz;
          if (dist < bestDist) {
             bestDist = dist;
@@ -330,7 +330,7 @@ public final class RedeployService {
    }
 
    private DeployStatusDto deployStatus(ServerPlayer player) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
       if (faction != null && this.redeployReadyTick.containsKey(id)) {
          BattlefieldData.BaseSpawn squad = this.squadManager.bestSquadSpawn(id, faction);
@@ -341,8 +341,8 @@ public final class RedeployService {
          boolean canSquad = squadDtos.stream().anyMatch(DeploySquadMateDto::deployable);
          boolean canPoint = pointDtos.stream().anyMatch(DeployPointDto::deployable);
          boolean canBase = base != null;
-         long readyTick = this.redeployReadyTick.getOrDefault(id, (long)this.server.m_129921_());
-         int remain = (int)Math.max(0L, readyTick - this.server.m_129921_());
+         long readyTick = this.redeployReadyTick.getOrDefault(id, (long)this.server.getTickCount());
+         int remain = (int)Math.max(0L, readyTick - this.server.getTickCount());
          String selected = this.deploySelection.getOrDefault(id, "");
          String target = this.deployTarget.getOrDefault(id, "");
          if (!selected.isBlank() && !this.canDeployTo(id, faction, selected, target)) {
@@ -354,7 +354,7 @@ public final class RedeployService {
 
          BattleArea area = this.data.mapViewArea();
          boolean areaExplicit = this.data.areaOverride().isSet();
-         String mapName = this.server.m_129910_().m_5462_();
+         String mapName = this.server.getWorldData().getLevelName();
          return new DeployStatusDto(
             true,
             canSquad,
@@ -394,7 +394,7 @@ public final class RedeployService {
       List<double[]> out = new ArrayList<>();
 
       for (BlockPos p : data.areaBoundary()) {
-         out.add(new double[]{p.m_123341_() + 0.5, p.m_123343_() + 0.5});
+         out.add(new double[]{p.getX() + 0.5, p.getZ() + 0.5});
       }
 
       return out;
@@ -410,7 +410,7 @@ public final class RedeployService {
          List<double[]> boundary = new ArrayList<>(def.boundary().size());
 
          for (BlockPos v : def.boundary()) {
-            boundary.add(new double[]{v.m_123341_() + 0.5, v.m_123343_() + 0.5});
+            boundary.add(new double[]{v.getX() + 0.5, v.getZ() + 0.5});
          }
 
          list.add(
@@ -419,9 +419,9 @@ public final class RedeployService {
                def.name(),
                factionCode(point.owner()),
                deployable,
-               def.pos().m_123341_() + 0.5,
-               def.pos().m_123342_() + 1.5,
-               def.pos().m_123343_() + 0.5,
+               def.pos().getX() + 0.5,
+               def.pos().getY() + 1.5,
+               def.pos().getZ() + 0.5,
                boundary
             )
          );
@@ -435,9 +435,9 @@ public final class RedeployService {
 
       for (UUID otherId : filterAllyCandidateIds(self, faction, this.factionOf, this.squadManager)) {
          ServerPlayer other = this.player(otherId);
-         if (other != null && other.m_9236_() == this.level && other.m_6084_() && !other.m_5833_() && !this.downedUntil.containsKey(otherId)) {
+         if (other != null && other.level() == this.level && other.isAlive() && !other.isSpectator() && !this.downedUntil.containsKey(otherId)) {
             list.add(
-               new DeployAllyDto(otherId.toString(), other.m_36316_().getName(), other.m_19879_(), other.m_20185_(), other.m_20186_() + 1.0, other.m_20189_())
+               new DeployAllyDto(otherId.toString(), other.getGameProfile().getName(), other.getId(), other.getX(), other.getY() + 1.0, other.getZ())
             );
          }
       }
@@ -479,7 +479,7 @@ public final class RedeployService {
    }
 
    public boolean canDeployTo(ServerPlayer player, String kind, String targetId) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
       return faction == null ? false : this.canDeployTo(id, faction, normalizeDeployKind(kind), targetId != null ? targetId : "");
    }
@@ -530,21 +530,21 @@ public final class RedeployService {
    }
 
    private BattlefieldData.BaseSpawn peripheralSpawn(ControlPointDef def, Faction faction) {
-      double centerX = def.pos().m_123341_() + 0.5;
-      double centerZ = def.pos().m_123343_() + 0.5;
+      double centerX = def.pos().getX() + 0.5;
+      double centerZ = def.pos().getZ() + 0.5;
 
       for (PointSpawnRing.Offset offset : PointSpawnRing.rankByEnemyDistance(
          PointSpawnRing.candidates(def.radius()), centerX, centerZ, this.enemyPositions(faction)
       )) {
          double x = centerX + offset.dx();
          double z = centerZ + offset.dz();
-         Integer y = this.standableY(x, z, def.pos().m_123342_());
+         Integer y = this.standableY(x, z, def.pos().getY());
          if (y != null) {
             return new BattlefieldData.BaseSpawn(x, y.intValue(), z, yawTowards(x, z, centerX, centerZ), 0.0F);
          }
       }
 
-      return new BattlefieldData.BaseSpawn(centerX, def.pos().m_123342_() + 1, centerZ, 0.0F, 0.0F);
+      return new BattlefieldData.BaseSpawn(centerX, def.pos().getY() + 1, centerZ, 0.0F, 0.0F);
    }
 
    private List<double[]> enemyPositions(Faction faction) {
@@ -553,8 +553,8 @@ public final class RedeployService {
       for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
          if (e.getValue() != faction && !this.downedUntil.containsKey(e.getKey())) {
             ServerPlayer enemy = this.player(e.getKey());
-            if (enemy != null && enemy.m_9236_() == this.level && enemy.m_6084_() && !enemy.m_5833_()) {
-               out.add(new double[]{enemy.m_20185_(), enemy.m_20189_()});
+            if (enemy != null && enemy.level() == this.level && enemy.isAlive() && !enemy.isSpectator()) {
+               out.add(new double[]{enemy.getX(), enemy.getZ()});
             }
          }
       }
@@ -577,9 +577,9 @@ public final class RedeployService {
    }
 
    private boolean isStandable(double x, int y, double z) {
-      BlockPos feet = BlockPos.m_274561_(x, y, z);
-      return y - 1 >= this.level.m_141937_() && y + 1 < this.level.m_151558_()
-         ? !this.level.m_8055_(feet).m_280555_() && !this.level.m_8055_(feet.m_7494_()).m_280555_() && this.level.m_8055_(feet.m_7495_()).m_280555_()
+      BlockPos feet = BlockPos.containing(x, y, z);
+      return y - 1 >= this.level.getMinBuildHeight() && y + 1 < this.level.getMaxBuildHeight()
+         ? !this.level.getBlockState(feet).blocksMotion() && !this.level.getBlockState(feet.above()).blocksMotion() && this.level.getBlockState(feet.below()).blocksMotion()
          : false;
    }
 
@@ -589,8 +589,8 @@ public final class RedeployService {
 
    private void teleportToDeployOverview(ServerPlayer player, Faction faction) {
       BattlefieldData.BaseSpawn view = this.deployOverviewSpawn(faction);
-      player.m_8999_(this.level, view.x(), view.y(), view.z(), view.yaw(), view.pitch());
-      player.m_20334_(0.0, 0.0, 0.0);
+      player.teleportTo(this.level, view.x(), view.y(), view.z(), view.yaw(), view.pitch());
+      player.setDeltaMovement(0.0, 0.0, 0.0);
    }
 
    private BattlefieldData.BaseSpawn deployOverviewSpawn(Faction faction) {
@@ -598,14 +598,14 @@ public final class RedeployService {
       double maxX = -Double.MAX_VALUE;
       double minZ = Double.MAX_VALUE;
       double maxZ = -Double.MAX_VALUE;
-      double maxY = this.level.m_141937_() + 64;
+      double maxY = this.level.getMinBuildHeight() + 64;
 
       for (ControlPointDef def : this.defs) {
-         minX = Math.min(minX, def.pos().m_123341_());
-         maxX = Math.max(maxX, def.pos().m_123341_());
-         minZ = Math.min(minZ, def.pos().m_123343_());
-         maxZ = Math.max(maxZ, def.pos().m_123343_());
-         maxY = Math.max(maxY, def.pos().m_123342_());
+         minX = Math.min(minX, def.pos().getX());
+         maxX = Math.max(maxX, def.pos().getX());
+         minZ = Math.min(minZ, def.pos().getZ());
+         maxZ = Math.max(maxZ, def.pos().getZ());
+         maxY = Math.max(maxY, def.pos().getY());
       }
 
       BattlefieldData.BaseSpawn a = this.data.base(Faction.ALPHA);
@@ -646,27 +646,27 @@ public final class RedeployService {
    }
 
    private void beginDeployPan(ServerPlayer p, Faction f, String kind, String targetId) {
-      UUID id = p.m_20148_();
+      UUID id = p.getUUID();
       BattlefieldData.BaseSpawn spawn = this.resolveSpawn(id, f, kind, targetId);
       boolean hasSpawn = spawn != null;
-      double endX = hasSpawn ? spawn.x() : p.m_20185_();
-      double endY = hasSpawn ? spawn.y() : p.m_20186_();
-      double endZ = hasSpawn ? spawn.z() : p.m_20189_();
-      float endYaw = hasSpawn ? spawn.yaw() : p.m_146908_();
-      float endPitch = hasSpawn ? spawn.pitch() : p.m_146909_();
+      double endX = hasSpawn ? spawn.x() : p.getX();
+      double endY = hasSpawn ? spawn.y() : p.getY();
+      double endZ = hasSpawn ? spawn.z() : p.getZ();
+      float endYaw = hasSpawn ? spawn.yaw() : p.getYRot();
+      float endPitch = hasSpawn ? spawn.pitch() : p.getXRot();
       this.redeployReadyTick.remove(id);
       this.deploySelection.remove(id);
       this.deployTarget.remove(id);
-      double startX = p.m_20185_();
-      double startY = p.m_20186_();
-      double startZ = p.m_20189_();
-      float startYaw = p.m_146908_();
-      float startPitch = p.m_146909_();
+      double startX = p.getX();
+      double startY = p.getY();
+      double startZ = p.getZ();
+      float startYaw = p.getYRot();
+      float startPitch = p.getXRot();
       this.deployPanState
          .put(
             id,
             new RedeployService.PanState(
-               f, kind, targetId, hasSpawn, startX, startY, startZ, startYaw, startPitch, endX, endY, endZ, endYaw, endPitch, this.server.m_129921_()
+               f, kind, targetId, hasSpawn, startX, startY, startZ, startYaw, startPitch, endX, endY, endZ, endYaw, endPitch, this.server.getTickCount()
             )
          );
       BattlefieldNetwork.sendDeployPan(p, startX, startY, startZ, startYaw, startPitch, endX, endY, endZ, endYaw, endPitch, 18);
@@ -681,19 +681,19 @@ public final class RedeployService {
             if (p == null) {
                this.deployPanState.remove(id);
             } else {
-               long elapsed = this.server.m_129921_() - pan.startTick();
+               long elapsed = this.server.getTickCount() - pan.startTick();
                if (elapsed >= 18L) {
                   this.deployPanState.remove(id);
                   this.finishDeploy(p, pan);
                } else {
-                  float t = easeOutCubic(Mth.m_14036_((float)elapsed / 18.0F, 0.0F, 1.0F));
-                  double x = Mth.m_14139_(t, pan.startX(), pan.endX());
-                  double y = Mth.m_14139_(t, pan.startY(), pan.endY());
-                  double z = Mth.m_14139_(t, pan.startZ(), pan.endZ());
-                  float yaw = pan.startYaw() + Mth.m_14177_(pan.endYaw() - pan.startYaw()) * t;
-                  float pitch = Mth.m_14179_(t, pan.startPitch(), pan.endPitch());
+                  float t = easeOutCubic(Mth.clamp((float)elapsed / 18.0F, 0.0F, 1.0F));
+                  double x = Mth.lerp(t, pan.startX(), pan.endX());
+                  double y = Mth.lerp(t, pan.startY(), pan.endY());
+                  double z = Mth.lerp(t, pan.startZ(), pan.endZ());
+                  float yaw = pan.startYaw() + Mth.wrapDegrees(pan.endYaw() - pan.startYaw()) * t;
+                  float pitch = Mth.lerp(t, pan.startPitch(), pan.endPitch());
                   ConnectionSafeTeleport.teleport(p, x, y, z, yaw, pitch);
-                  p.m_20334_(0.0, 0.0, 0.0);
+                  p.setDeltaMovement(0.0, 0.0, 0.0);
                }
             }
          }
@@ -706,11 +706,11 @@ public final class RedeployService {
    }
 
    private void finishDeploy(ServerPlayer p, RedeployService.PanState pan) {
-      UUID id = p.m_20148_();
+      UUID id = p.getUUID();
       BotManager.INSTANCE.onRespawn(id);
-      p.m_8999_(this.level, pan.endX(), pan.endY(), pan.endZ(), pan.endYaw(), pan.endPitch());
-      p.m_20334_(0.0, 0.0, 0.0);
-      p.m_7292_(new MobEffectInstance(MobEffects.f_19610_, 40, 0, false, false));
+      p.teleportTo(this.level, pan.endX(), pan.endY(), pan.endZ(), pan.endYaw(), pan.endPitch());
+      p.setDeltaMovement(0.0, 0.0, 0.0);
+      p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
       if (pan.hasSpawn()) {
          BattlefieldNetwork.sendDeploySpawnFx(p, this.deployLocationLabel(pan.kind(), pan.targetId(), pan.faction()));
          BattlefieldFx.deployLanding(this.level, pan.endX(), pan.endY(), pan.endZ(), pan.faction());
@@ -720,15 +720,15 @@ public final class RedeployService {
       this.escapeTicks.remove(id);
       this.downedUntil.remove(id);
       this.cancelRevive.accept(id);
-      p.m_20124_(Pose.STANDING);
+      p.setPose(Pose.STANDING);
       BattlefieldLoadoutService.apply(p, this.arenaKey, this.factionOf.get(id));
       this.drawIssuedGunForBot(p);
-      p.m_21153_(p.m_21233_());
-      p.m_36324_().m_38705_(20);
+      p.setHealth(p.getMaxHealth());
+      p.getFoodData().setFoodLevel(20);
       this.lastHurtTick.remove(id);
-      p.m_21195_(MobEffects.f_19605_);
-      this.protectedUntil.put(id, (long)this.server.m_129921_() + this.spawnProtectionTicks);
-      p.m_213846_(Component.m_237113_("§a已部署，短暂无敌保护已启动。"));
+      p.removeEffect(MobEffects.REGENERATION);
+      this.protectedUntil.put(id, (long)this.server.getTickCount() + this.spawnProtectionTicks);
+      p.sendSystemMessage(Component.literal("§a已部署，短暂无敌保护已启动。"));
       BattlefieldNetwork.sendDeploy(p, false, DeployStatusDto.inactive());
       BattlefieldNetwork.sendFireLock(p, this.fireLocked);
    }
@@ -736,7 +736,7 @@ public final class RedeployService {
    private void drawIssuedGunForBot(ServerPlayer p) {
       if (BotSpawner.isBot(p)) {
          if (!BotGunBridge.drawMainHand(p)) {
-            LOGGER.warn("[ACT0] bot {} 部署后主手没有 TaCZ 枪械，本次配装未发到武器，它将无法开火", p.m_36316_().getName());
+            LOGGER.warn("[ACT0] bot {} 部署后主手没有 TaCZ 枪械，本次配装未发到武器，它将无法开火", p.getGameProfile().getName());
          }
       }
    }
@@ -776,8 +776,8 @@ public final class RedeployService {
                break;
             }
 
-            double dx = def.pos().m_123341_() - enemyBase.x();
-            double dz = def.pos().m_123343_() - enemyBase.z();
+            double dx = def.pos().getX() - enemyBase.x();
+            double dz = def.pos().getZ() - enemyBase.z();
             double d = dx * dx + dz * dz;
             if (d < bestDist) {
                bestDist = d;
@@ -788,7 +788,7 @@ public final class RedeployService {
 
       return best == null
          ? null
-         : new BattlefieldData.BaseSpawn(best.pos().m_123341_() + 0.5, best.pos().m_123342_() + 1, best.pos().m_123343_() + 0.5, 0.0F, 0.0F);
+         : new BattlefieldData.BaseSpawn(best.pos().getX() + 0.5, best.pos().getY() + 1, best.pos().getZ() + 0.5, 0.0F, 0.0F);
    }
 
    @Nullable
@@ -798,7 +798,7 @@ public final class RedeployService {
 
    @Nullable
    private ServerPlayer player(UUID id) {
-      return this.server.m_6846_().m_11259_(id);
+      return this.server.getPlayerList().getPlayer(id);
    }
 
    private static int factionCode(@Nullable Faction faction) {

@@ -17,7 +17,7 @@ public final class SyncDeployablesPacket {
    }
 
    public static void encode(SyncDeployablesPacket msg, FriendlyByteBuf buf) {
-      buf.m_130130_(msg.deployables.size());
+      buf.writeVarInt(msg.deployables.size());
 
       for (DeployableDto d : msg.deployables) {
          d.encode(buf);
@@ -25,7 +25,7 @@ public final class SyncDeployablesPacket {
    }
 
    public static SyncDeployablesPacket decode(FriendlyByteBuf buf) {
-      int n = buf.m_130242_();
+      int n = buf.readVarInt();
       List<DeployableDto> list = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {

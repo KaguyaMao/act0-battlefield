@@ -20,11 +20,11 @@ final class HudShapes {
       RenderSystem.enableBlend();
       RenderSystem.defaultBlendFunc();
       RenderSystem.disableCull();
-      RenderSystem.setShader(GameRenderer::m_172811_);
+      RenderSystem.setShader(GameRenderer::getPositionColorShader);
    }
 
    private static void endDraw(BufferBuilder bb) {
-      BufferUploader.m_231202_(bb.m_231175_());
+      BufferUploader.drawWithShader(bb.end());
       RenderSystem.disableBlend();
    }
 
@@ -33,7 +33,7 @@ final class HudShapes {
       float r = (argb >>> 16 & 0xFF) / 255.0F;
       float g = (argb >>> 8 & 0xFF) / 255.0F;
       float b = (argb & 0xFF) / 255.0F;
-      bb.m_252986_(m, x, y, 0.0F).m_85950_(r, g, b, a).m_5752_();
+      bb.vertex(m, x, y, 0.0F).color(r, g, b, a).endVertex();
    }
 
    private static float hexX(float cx, float r, int i) {
@@ -47,9 +47,9 @@ final class HudShapes {
    static void fillHex(GuiGraphics gg, float cx, float cy, float r, int argb, float alphaMul) {
       if (!(alphaMul <= 0.0F) && !(r <= 0.0F)) {
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.TRIANGLE_FAN, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
          vertex(bb, m, cx, cy, argb, alphaMul);
 
          for (int i = 0; i <= 6; i++) {
@@ -64,9 +64,9 @@ final class HudShapes {
    static void strokeHex(GuiGraphics gg, float cx, float cy, float r, float thickness, int argb, float alphaMul) {
       if (!(alphaMul <= 0.0F) && !(r <= 0.0F)) {
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.TRIANGLE_STRIP, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
          float inner = Math.max(0.0F, r - thickness);
 
          for (int i = 0; i <= 6; i++) {
@@ -83,9 +83,9 @@ final class HudShapes {
       float f = Math.max(0.0F, Math.min(1.0F, fraction));
       if (!(f <= 0.0F) && !(alphaMul <= 0.0F) && !(radius <= 0.0F)) {
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.TRIANGLE_STRIP, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
          float sweepDeg = 360.0F * f;
          int segs = Math.max(1, (int)Math.ceil(sweepDeg / 6.0F));
          float inner = Math.max(0.0F, radius - thickness);
@@ -106,9 +106,9 @@ final class HudShapes {
    static void ringSegment(GuiGraphics gg, float cx, float cy, float radius, float thickness, float startDeg, float sweepDeg, int argb, float alphaMul) {
       if (!(alphaMul <= 0.0F) && !(radius <= 0.0F) && sweepDeg != 0.0F) {
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.TRIANGLE_STRIP, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
          int segs = Math.max(1, (int)Math.ceil(Math.abs(sweepDeg) / 6.0F));
          float inner = Math.max(0.0F, radius - thickness);
 
@@ -128,9 +128,9 @@ final class HudShapes {
    static void sector(GuiGraphics gg, float cx, float cy, float radius, float facingDeg, float spreadDeg, int argb, float alphaMul) {
       if (!(alphaMul <= 0.0F) && !(radius <= 0.0F)) {
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.TRIANGLE_FAN, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
          vertex(bb, m, cx, cy, argb, alphaMul);
          int segs = Math.max(2, (int)Math.ceil(spreadDeg / 6.0F));
 
@@ -147,9 +147,9 @@ final class HudShapes {
    static void triangle(GuiGraphics gg, float cx, float cy, float size, float facingDeg, int argb, float alphaMul) {
       if (!(alphaMul <= 0.0F) && !(size <= 0.0F)) {
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.TRIANGLE_STRIP, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
 
          for (float offset : new float[]{0.0F, 130.0F, -130.0F}) {
             float rad = (float)Math.toRadians(-90.0F + facingDeg + offset);
@@ -169,9 +169,9 @@ final class HudShapes {
       if (!(alphaMul <= 0.0F) && !(w <= 0.0F) && !(h <= 0.0F)) {
          float shift = h / 2.0F * (float)Math.tan(Math.toRadians(-skewDeg));
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.QUADS, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
          vertex(bb, m, x + shift, y, argb, alphaMul);
          vertex(bb, m, x - shift, y + h, argb, alphaMul);
          vertex(bb, m, x + w - shift, y + h, argb, alphaMul);
@@ -191,9 +191,9 @@ final class HudShapes {
          float t = cy - iy;
          float b = cy + iy;
          beginDraw();
-         Matrix4f m = gg.m_280168_().m_85850_().m_252922_();
-         BufferBuilder bb = Tesselator.m_85913_().m_85915_();
-         bb.m_166779_(Mode.QUADS, DefaultVertexFormat.f_85815_);
+         Matrix4f m = gg.pose().last().pose();
+         BufferBuilder bb = Tesselator.getInstance().getBuilder();
+         bb.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
          quadFade(bb, m, 0.0F, 0.0F, screenW, 0.0F, r, t, l, t, argb, alphaMul);
          quadFade(bb, m, 0.0F, screenH, screenW, screenH, r, b, l, b, argb, alphaMul);
          quadFade(bb, m, 0.0F, 0.0F, 0.0F, screenH, l, b, l, t, argb, alphaMul);
@@ -212,10 +212,10 @@ final class HudShapes {
    }
 
    static void flatBar(GuiGraphics gg, int x, int y, int w, int h, int fillW, int bgColor, int fillColor, float alphaMul) {
-      gg.m_280509_(x, y, x + w, y + h, withAlpha(bgColor, alphaMul));
+      gg.fill(x, y, x + w, y + h, withAlpha(bgColor, alphaMul));
       int fw = Math.max(0, Math.min(w, fillW));
       if (fw > 0) {
-         gg.m_280509_(x, y, x + fw, y + h, withAlpha(fillColor, alphaMul));
+         gg.fill(x, y, x + fw, y + h, withAlpha(fillColor, alphaMul));
       }
    }
 

@@ -16,15 +16,15 @@ public final class ClientBattlefieldRoomList {
 
    public static void accept(List<BattlefieldRoomDto> newRooms) {
       rooms = newRooms;
-      if (Minecraft.m_91087_().f_91080_ instanceof BattlefieldRoomBrowserScreen screen) {
+      if (Minecraft.getInstance().screen instanceof BattlefieldRoomBrowserScreen screen) {
          screen.onRoomsUpdated();
       }
    }
 
    public static void openBrowser() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (!(mc.f_91080_ instanceof BattlefieldRoomBrowserScreen)) {
-         mc.m_91152_(new BattlefieldRoomBrowserScreen());
+      Minecraft mc = Minecraft.getInstance();
+      if (!(mc.screen instanceof BattlefieldRoomBrowserScreen)) {
+         mc.setScreen(new BattlefieldRoomBrowserScreen());
       }
    }
 

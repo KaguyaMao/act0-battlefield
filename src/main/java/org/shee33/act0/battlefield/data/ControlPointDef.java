@@ -25,7 +25,7 @@ public final class ControlPointDef {
 
    public ControlPointDef(int pointId, BlockPos pos, int radius, int height, String name) {
       this.pointId = pointId;
-      this.pos = pos.m_7949_();
+      this.pos = pos.immutable();
       this.radius = Math.max(1, radius);
       this.height = Math.max(1, height);
       this.name = name != null && !name.isBlank() ? name : pointName(pointId);
@@ -143,7 +143,7 @@ public final class ControlPointDef {
          List<double[]> verts = new ArrayList<>(this.boundary.size());
 
          for (BlockPos p : this.boundary) {
-            verts.add(new double[]{p.m_123341_() + 0.5, p.m_123343_() + 0.5});
+            verts.add(new double[]{p.getX() + 0.5, p.getZ() + 0.5});
          }
 
          this.polygonCache = Polygon2D.of(verts);
@@ -153,14 +153,14 @@ public final class ControlPointDef {
    }
 
    public boolean contains(double x, double y, double z) {
-      if (!(y < this.pos.m_123342_() - this.height) && !(y >= this.pos.m_123342_() + this.height + 1)) {
+      if (!(y < this.pos.getY() - this.height) && !(y >= this.pos.getY() + this.height + 1)) {
          Polygon2D poly = this.polygon();
          return poly != null
             ? poly.contains(x, z)
-            : x >= this.pos.m_123341_() - this.radius
-               && x < this.pos.m_123341_() + this.radius + 1
-               && z >= this.pos.m_123343_() - this.radius
-               && z < this.pos.m_123343_() + this.radius + 1;
+            : x >= this.pos.getX() - this.radius
+               && x < this.pos.getX() + this.radius + 1
+               && z >= this.pos.getZ() - this.radius
+               && z < this.pos.getZ() + this.radius + 1;
       } else {
          return false;
       }
@@ -169,37 +169,37 @@ public final class ControlPointDef {
    public AABB zone() {
       Polygon2D poly = this.polygon();
       return poly != null
-         ? new AABB(poly.minX(), this.pos.m_123342_() - this.height, poly.minZ(), poly.maxX(), this.pos.m_123342_() + this.height + 1, poly.maxZ())
+         ? new AABB(poly.minX(), this.pos.getY() - this.height, poly.minZ(), poly.maxX(), this.pos.getY() + this.height + 1, poly.maxZ())
          : new AABB(
-            this.pos.m_123341_() - this.radius,
-            this.pos.m_123342_() - this.height,
-            this.pos.m_123343_() - this.radius,
-            this.pos.m_123341_() + this.radius + 1,
-            this.pos.m_123342_() + this.height + 1,
-            this.pos.m_123343_() + this.radius + 1
+            this.pos.getX() - this.radius,
+            this.pos.getY() - this.height,
+            this.pos.getZ() - this.radius,
+            this.pos.getX() + this.radius + 1,
+            this.pos.getY() + this.height + 1,
+            this.pos.getZ() + this.radius + 1
          );
    }
 
    public CompoundTag save() {
       CompoundTag t = new CompoundTag();
-      t.m_128405_("id", this.pointId);
-      t.m_128356_("pos", this.pos.m_121878_());
-      t.m_128405_("radius", this.radius);
-      t.m_128405_("height", this.height);
-      t.m_128359_("name", this.name);
-      t.m_128347_("markerOffsetX", this.markerOffsetX);
-      t.m_128347_("markerOffsetY", this.markerOffsetY);
-      t.m_128347_("markerOffsetZ", this.markerOffsetZ);
-      t.m_128347_("markerScale", this.markerScale);
-      t.m_128405_("markerDistance", this.markerDistance);
+      t.putInt("id", this.pointId);
+      t.putLong("pos", this.pos.asLong());
+      t.putInt("radius", this.radius);
+      t.putInt("height", this.height);
+      t.putString("name", this.name);
+      t.putDouble("markerOffsetX", this.markerOffsetX);
+      t.putDouble("markerOffsetY", this.markerOffsetY);
+      t.putDouble("markerOffsetZ", this.markerOffsetZ);
+      t.putDouble("markerScale", this.markerScale);
+      t.putInt("markerDistance", this.markerDistance);
       if (!this.boundary.isEmpty()) {
          long[] arr = new long[this.boundary.size()];
 
          for (int i = 0; i < arr.length; i++) {
-            arr[i] = this.boundary.get(i).m_121878_();
+            arr[i] = this.boundary.get(i).asLong();
          }
 
-         t.m_128388_("boundary", arr);
+         t.putLongArray("boundary", arr);
       }
 
       return t;
@@ -207,26 +207,26 @@ public final class ControlPointDef {
 
    public static ControlPointDef load(CompoundTag t) {
       ControlPointDef def = new ControlPointDef(
-         t.m_128451_("id"), BlockPos.m_122022_(t.m_128454_("pos")), t.m_128451_("radius"), t.m_128451_("height"), t.m_128461_("name")
+         t.getInt("id"), BlockPos.of(t.getLong("pos")), t.getInt("radius"), t.getInt("height"), t.getString("name")
       );
-      if (t.m_128441_("markerOffsetX")) {
-         def.setMarkerOffset(t.m_128459_("markerOffsetX"), t.m_128459_("markerOffsetY"), t.m_128459_("markerOffsetZ"));
+      if (t.contains("markerOffsetX")) {
+         def.setMarkerOffset(t.getDouble("markerOffsetX"), t.getDouble("markerOffsetY"), t.getDouble("markerOffsetZ"));
       }
 
-      if (t.m_128441_("markerScale")) {
-         def.setMarkerScale(t.m_128459_("markerScale"));
+      if (t.contains("markerScale")) {
+         def.setMarkerScale(t.getDouble("markerScale"));
       }
 
-      if (t.m_128441_("markerDistance")) {
-         def.setMarkerDistance(t.m_128451_("markerDistance"));
+      if (t.contains("markerDistance")) {
+         def.setMarkerDistance(t.getInt("markerDistance"));
       }
 
-      if (t.m_128441_("boundary")) {
-         long[] arr = t.m_128467_("boundary");
+      if (t.contains("boundary")) {
+         long[] arr = t.getLongArray("boundary");
          List<BlockPos> list = new ArrayList<>(arr.length);
 
          for (long packed : arr) {
-            list.add(BlockPos.m_122022_(packed));
+            list.add(BlockPos.of(packed));
          }
 
          def.setBoundary(list);

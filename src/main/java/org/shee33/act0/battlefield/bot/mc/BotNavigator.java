@@ -28,23 +28,23 @@ public final class BotNavigator {
       GroundPathNavigation nav = this.navigation();
       ShadowMob mob = this.shadow;
       if (nav != null && mob != null) {
-         mob.m_7678_(this.bot.m_20185_(), this.bot.m_20186_(), this.bot.m_20189_(), this.bot.m_146908_(), this.bot.m_146909_());
-         mob.m_6853_(true);
-         Path path = nav.m_7864_(goal, 1);
-         if (path != null && path.m_77398_() != 0) {
-            int count = path.m_77398_();
+         mob.moveTo(this.bot.getX(), this.bot.getY(), this.bot.getZ(), this.bot.getYRot(), this.bot.getXRot());
+         mob.setOnGround(true);
+         Path path = nav.createPath(goal, 1);
+         if (path != null && path.getNodeCount() != 0) {
+            int count = path.getNodeCount();
             double[] xs = new double[count];
             double[] ys = new double[count];
             double[] zs = new double[count];
 
             for (int i = 0; i < count; i++) {
-               Node node = path.m_77375_(i);
-               xs[i] = node.f_77271_ + 0.5;
-               ys[i] = node.f_77272_;
-               zs[i] = node.f_77273_ + 0.5;
+               Node node = path.getNode(i);
+               xs[i] = node.x + 0.5;
+               ys[i] = node.y;
+               zs[i] = node.z + 0.5;
             }
 
-            return new PathCursor(xs, ys, zs, 0.8, path.m_77403_());
+            return new PathCursor(xs, ys, zs, 0.8, path.canReach());
          } else {
             return null;
          }
@@ -61,15 +61,15 @@ public final class BotNavigator {
 
    @Nullable
    private GroundPathNavigation navigation() {
-      ServerLevel level = this.bot.m_284548_();
+      ServerLevel level = this.bot.serverLevel();
       if (this.navigation != null && this.boundLevel == level) {
          return this.navigation;
       }
 
       this.shadow = new ShadowMob(level);
       this.navigation = new GroundPathNavigation(this.shadow, level);
-      this.navigation.m_26477_(true);
-      this.navigation.m_148214_(true);
+      this.navigation.setCanOpenDoors(true);
+      this.navigation.setCanPassDoors(true);
       this.boundLevel = level;
       return this.navigation;
    }

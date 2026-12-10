@@ -58,11 +58,11 @@ public final class BattlefieldData extends SavedData {
    private static final String KEY_PRESET_ARMOR = "armor";
 
    public static BattlefieldData get(ServerLevel level) {
-      return (BattlefieldData)level.m_8895_().m_164861_(BattlefieldData::load, BattlefieldData::new, "act0_battlefield");
+      return (BattlefieldData)level.getDataStorage().computeIfAbsent(BattlefieldData::load, BattlefieldData::new, "act0_battlefield");
    }
 
    public ControlPointDef addPoint(BlockPos pos) {
-      long key = pos.m_121878_();
+      long key = pos.asLong();
       ControlPointDef existing = this.points.get(key);
       if (existing != null) {
          return existing;
@@ -71,19 +71,19 @@ public final class BattlefieldData extends SavedData {
       int id = this.nextPointId();
       ControlPointDef def = ControlPointDef.placed(id, pos);
       this.points.put(key, def);
-      this.m_77762_();
+      this.setDirty();
       return def;
    }
 
    public void removePoint(BlockPos pos) {
-      if (this.points.remove(pos.m_121878_()) != null) {
-         this.m_77762_();
+      if (this.points.remove(pos.asLong()) != null) {
+         this.setDirty();
       }
    }
 
    @Nullable
    public ControlPointDef pointAt(BlockPos pos) {
-      return this.points.get(pos.m_121878_());
+      return this.points.get(pos.asLong());
    }
 
    @Nullable
@@ -113,12 +113,12 @@ public final class BattlefieldData extends SavedData {
 
    public void addSector(Sector sector) {
       this.sectors.put(sector.id(), sector);
-      this.m_77762_();
+      this.setDirty();
    }
 
    public void removeSector(int id) {
       if (this.sectors.remove(id) != null) {
-         this.m_77762_();
+         this.setDirty();
       }
    }
 
@@ -138,7 +138,7 @@ public final class BattlefieldData extends SavedData {
          this.bravoBase = spawn;
       }
 
-      this.m_77762_();
+      this.setDirty();
    }
 
    @Nullable
@@ -148,7 +148,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setMapName(String name) {
       this.mapName = name != null ? name : "";
-      this.m_77762_();
+      this.setDirty();
    }
 
    public String mapName() {
@@ -157,7 +157,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setFactionNames(FactionNames names) {
       this.factionNames = names != null ? names : FactionNames.LEGACY;
-      this.m_77762_();
+      this.setDirty();
    }
 
    public FactionNames factionNames() {
@@ -166,7 +166,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setMinPlayersToStart(int value) {
       this.minPlayersToStart = Math.max(0, value);
-      this.m_77762_();
+      this.setDirty();
    }
 
    public int minPlayersToStartRaw() {
@@ -175,7 +175,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setMaxPlayers(int value) {
       this.maxPlayers = Math.max(0, value);
-      this.m_77762_();
+      this.setDirty();
    }
 
    public int maxPlayersRaw() {
@@ -188,7 +188,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setVanillaHudMode(boolean vanilla) {
       this.vanillaHudMode = vanilla;
-      this.m_77762_();
+      this.setDirty();
    }
 
    public boolean pointZoneHud() {
@@ -197,7 +197,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setPointZoneHud(boolean enabled) {
       this.pointZoneHud = enabled;
-      this.m_77762_();
+      this.setDirty();
    }
 
    public int effectiveMinPlayers(int globalDefault) {
@@ -210,7 +210,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setTickets(int value) {
       this.tickets = Math.max(0, value);
-      this.m_77762_();
+      this.setDirty();
    }
 
    public int ticketsRaw() {
@@ -223,7 +223,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setReturnPoint(@Nullable BattlefieldData.ReturnPoint point) {
       this.returnPoint = point;
-      this.m_77762_();
+      this.setDirty();
    }
 
    @Nullable
@@ -241,7 +241,7 @@ public final class BattlefieldData extends SavedData {
 
    public void setArea(@Nullable BattleArea area) {
       this.area = area != null && !area.isEmpty() ? area : BattleArea.EMPTY;
-      this.m_77762_();
+      this.setDirty();
    }
 
    public BattleArea areaOverride() {
@@ -263,7 +263,7 @@ public final class BattlefieldData extends SavedData {
       }
 
       for (ControlPointDef def : this.points.values()) {
-         pts.add(new double[]{def.pos().m_123341_() + 0.5, def.pos().m_123342_() + 0.5, def.pos().m_123343_() + 0.5});
+         pts.add(new double[]{def.pos().getX() + 0.5, def.pos().getY() + 0.5, def.pos().getZ() + 0.5});
       }
 
       return BattleArea.derive(pts, 16.0);
@@ -284,7 +284,7 @@ public final class BattlefieldData extends SavedData {
    public void setAreaBoundary(@Nullable List<BlockPos> vertices) {
       this.areaBoundary = vertices == null ? List.of() : List.copyOf(vertices);
       this.areaPolygonCache = null;
-      this.m_77762_();
+      this.setDirty();
    }
 
    public void clearAreaBoundary() {
@@ -301,7 +301,7 @@ public final class BattlefieldData extends SavedData {
          List<double[]> verts = new ArrayList<>(this.areaBoundary.size());
 
          for (BlockPos p : this.areaBoundary) {
-            verts.add(new double[]{p.m_123341_() + 0.5, p.m_123343_() + 0.5});
+            verts.add(new double[]{p.getX() + 0.5, p.getZ() + 0.5});
          }
 
          this.areaPolygonCache = Polygon2D.of(verts);
@@ -316,15 +316,15 @@ public final class BattlefieldData extends SavedData {
 
    public void savePreset(String name, CompoundTag tag) {
       if (name != null && !name.isBlank() && tag != null) {
-         this.presets.put(name, tag.m_6426_());
-         this.m_77762_();
+         this.presets.put(name, tag.copy());
+         this.setDirty();
       }
    }
 
    @Nullable
    public CompoundTag loadPreset(String name) {
       CompoundTag t = this.presets.get(name);
-      return t == null ? null : t.m_6426_();
+      return t == null ? null : t.copy();
    }
 
    public List<String> listPresets() {
@@ -333,7 +333,7 @@ public final class BattlefieldData extends SavedData {
 
    public void deletePreset(String name) {
       if (this.presets.remove(name) != null) {
-         this.m_77762_();
+         this.setDirty();
       }
    }
 
@@ -344,12 +344,12 @@ public final class BattlefieldData extends SavedData {
       this.area = BattleArea.EMPTY;
       this.areaBoundary = List.of();
       this.areaPolygonCache = null;
-      this.m_77762_();
+      this.setDirty();
    }
 
    public void importPoint(ControlPointDef def) {
-      this.points.put(def.pos().m_121878_(), def);
-      this.m_77762_();
+      this.points.put(def.pos().asLong(), def);
+      this.setDirty();
    }
 
    private static String presetKey(Faction faction, SoldierClass soldierClass) {
@@ -377,7 +377,7 @@ public final class BattlefieldData extends SavedData {
       LoadoutPresetDef def = new LoadoutPresetDef(id, displayName, Map.of(), Map.of(), Map.of(), Map.of(), LoadoutPresetDef.ArmorSet.EMPTY);
       String key = presetKey(faction, soldierClass);
       this.loadoutPresets.computeIfAbsent(key, k -> new ArrayList<>()).add(def);
-      this.m_77762_();
+      this.setDirty();
       return def;
    }
 
@@ -388,13 +388,13 @@ public final class BattlefieldData extends SavedData {
       for (int i = 0; i < list.size(); i++) {
          if (list.get(i).id().equals(def.id())) {
             list.set(i, def);
-            this.m_77762_();
+            this.setDirty();
             return;
          }
       }
 
       list.add(def);
-      this.m_77762_();
+      this.setDirty();
    }
 
    public boolean deletePresetDef(Faction faction, SoldierClass soldierClass, String id) {
@@ -410,7 +410,7 @@ public final class BattlefieldData extends SavedData {
             this.loadoutPresets.remove(key);
          }
 
-         this.m_77762_();
+         this.setDirty();
       }
 
       return removed;
@@ -418,162 +418,162 @@ public final class BattlefieldData extends SavedData {
 
    private static CompoundTag savePresetDef(LoadoutPresetDef def) {
       CompoundTag t = new CompoundTag();
-      t.m_128359_("id", def.id());
-      t.m_128359_("name", def.displayName());
+      t.putString("id", def.id());
+      t.putString("name", def.displayName());
       CompoundTag slots = new CompoundTag();
 
       for (Entry<LoadoutSlot, String> e : def.slots().entrySet()) {
-         slots.m_128359_(e.getKey().id(), e.getValue());
+         slots.putString(e.getKey().id(), e.getValue());
       }
 
-      t.m_128365_("slots", slots);
+      t.put("slots", slots);
       CompoundTag ammo = new CompoundTag();
 
       for (Entry<LoadoutSlot, Integer> e : def.ammo().entrySet()) {
-         ammo.m_128405_(e.getKey().id(), e.getValue());
+         ammo.putInt(e.getKey().id(), e.getValue());
       }
 
-      t.m_128365_("ammo", ammo);
+      t.put("ammo", ammo);
       CompoundTag gunNbt = new CompoundTag();
 
       for (Entry<LoadoutSlot, String> e : def.gunNbt().entrySet()) {
-         gunNbt.m_128359_(e.getKey().id(), e.getValue());
+         gunNbt.putString(e.getKey().id(), e.getValue());
       }
 
-      t.m_128365_("gunNbt", gunNbt);
+      t.put("gunNbt", gunNbt);
       CompoundTag slotNames = new CompoundTag();
 
       for (Entry<LoadoutSlot, String> e : def.slotNames().entrySet()) {
-         slotNames.m_128359_(e.getKey().id(), e.getValue());
+         slotNames.putString(e.getKey().id(), e.getValue());
       }
 
-      t.m_128365_("slotNames", slotNames);
+      t.put("slotNames", slotNames);
       CompoundTag armor = new CompoundTag();
       LoadoutPresetDef.ArmorSet a = def.armor();
       if (a.helmet() != null) {
-         armor.m_128359_("helmet", a.helmet());
+         armor.putString("helmet", a.helmet());
       }
 
       if (a.chest() != null) {
-         armor.m_128359_("chest", a.chest());
+         armor.putString("chest", a.chest());
       }
 
       if (a.legs() != null) {
-         armor.m_128359_("legs", a.legs());
+         armor.putString("legs", a.legs());
       }
 
       if (a.boots() != null) {
-         armor.m_128359_("boots", a.boots());
+         armor.putString("boots", a.boots());
       }
 
-      t.m_128365_("armor", armor);
+      t.put("armor", armor);
       return t;
    }
 
    private static LoadoutPresetDef loadPresetDef(CompoundTag t) {
       Map<LoadoutSlot, String> slots = new EnumMap<>(LoadoutSlot.class);
-      CompoundTag slotsTag = t.m_128469_("slots");
+      CompoundTag slotsTag = t.getCompound("slots");
 
-      for (String key : slotsTag.m_128431_()) {
+      for (String key : slotsTag.getAllKeys()) {
          LoadoutSlot slot = LoadoutSlot.byId(key);
-         if (slot != null && !slotsTag.m_128461_(key).isBlank()) {
-            slots.put(slot, slotsTag.m_128461_(key));
+         if (slot != null && !slotsTag.getString(key).isBlank()) {
+            slots.put(slot, slotsTag.getString(key));
          }
       }
 
       Map<LoadoutSlot, Integer> ammo = new EnumMap<>(LoadoutSlot.class);
-      CompoundTag ammoTag = t.m_128469_("ammo");
+      CompoundTag ammoTag = t.getCompound("ammo");
 
-      for (String key : ammoTag.m_128431_()) {
+      for (String key : ammoTag.getAllKeys()) {
          LoadoutSlot slot = LoadoutSlot.byId(key);
-         if (slot != null && ammoTag.m_128451_(key) > 0) {
-            ammo.put(slot, ammoTag.m_128451_(key));
+         if (slot != null && ammoTag.getInt(key) > 0) {
+            ammo.put(slot, ammoTag.getInt(key));
          }
       }
 
-      CompoundTag gunNbtTag = t.m_128469_("gunNbt");
+      CompoundTag gunNbtTag = t.getCompound("gunNbt");
       Map<LoadoutSlot, String> gunNbt = new EnumMap<>(LoadoutSlot.class);
 
-      for (String key : gunNbtTag.m_128431_()) {
+      for (String key : gunNbtTag.getAllKeys()) {
          LoadoutSlot slot = LoadoutSlot.byId(key);
-         if (slot != null && !gunNbtTag.m_128461_(key).isBlank()) {
-            gunNbt.put(slot, gunNbtTag.m_128461_(key));
+         if (slot != null && !gunNbtTag.getString(key).isBlank()) {
+            gunNbt.put(slot, gunNbtTag.getString(key));
          }
       }
 
-      CompoundTag slotNamesTag = t.m_128469_("slotNames");
+      CompoundTag slotNamesTag = t.getCompound("slotNames");
       Map<LoadoutSlot, String> slotNames = new EnumMap<>(LoadoutSlot.class);
 
-      for (String key : slotNamesTag.m_128431_()) {
+      for (String key : slotNamesTag.getAllKeys()) {
          LoadoutSlot slot = LoadoutSlot.byId(key);
-         if (slot != null && !slotNamesTag.m_128461_(key).isBlank()) {
-            slotNames.put(slot, slotNamesTag.m_128461_(key));
+         if (slot != null && !slotNamesTag.getString(key).isBlank()) {
+            slotNames.put(slot, slotNamesTag.getString(key));
          }
       }
 
-      CompoundTag armorTag = t.m_128469_("armor");
+      CompoundTag armorTag = t.getCompound("armor");
       LoadoutPresetDef.ArmorSet armor = LoadoutPresetDef.ArmorSet.of(
-         armorTag.m_128461_("helmet"), armorTag.m_128461_("chest"), armorTag.m_128461_("legs"), armorTag.m_128461_("boots")
+         armorTag.getString("helmet"), armorTag.getString("chest"), armorTag.getString("legs"), armorTag.getString("boots")
       );
-      return new LoadoutPresetDef(t.m_128461_("id"), t.m_128461_("name"), slots, ammo, gunNbt, slotNames, armor);
+      return new LoadoutPresetDef(t.getString("id"), t.getString("name"), slots, ammo, gunNbt, slotNames, armor);
    }
 
-   public CompoundTag m_7176_(CompoundTag tag) {
+   public CompoundTag save(CompoundTag tag) {
       ListTag list = new ListTag();
 
       for (ControlPointDef def : this.points.values()) {
          list.add(def.save());
       }
 
-      tag.m_128365_("points", list);
+      tag.put("points", list);
       ListTag sectorList = new ListTag();
 
       for (Sector s : this.sectors.values()) {
          CompoundTag st = new CompoundTag();
-         st.m_128405_("id", s.id());
-         st.m_128359_("name", s.displayName());
-         st.m_128385_("pointIds", s.pointIds().stream().mapToInt(Integer::intValue).toArray());
+         st.putInt("id", s.id());
+         st.putString("name", s.displayName());
+         st.putIntArray("pointIds", s.pointIds().stream().mapToInt(Integer::intValue).toArray());
          sectorList.add(st);
       }
 
-      tag.m_128365_("sectors", sectorList);
+      tag.put("sectors", sectorList);
       if (this.alphaBase != null) {
-         tag.m_128365_("alphaBase", this.alphaBase.save());
+         tag.put("alphaBase", this.alphaBase.save());
       }
 
       if (this.bravoBase != null) {
-         tag.m_128365_("bravoBase", this.bravoBase.save());
+         tag.put("bravoBase", this.bravoBase.save());
       }
 
       if (this.area.isSet()) {
          CompoundTag a = new CompoundTag();
-         a.m_128347_("minX", this.area.minX());
-         a.m_128347_("minY", this.area.minY());
-         a.m_128347_("minZ", this.area.minZ());
-         a.m_128347_("maxX", this.area.maxX());
-         a.m_128347_("maxY", this.area.maxY());
-         a.m_128347_("maxZ", this.area.maxZ());
-         tag.m_128365_("area", a);
+         a.putDouble("minX", this.area.minX());
+         a.putDouble("minY", this.area.minY());
+         a.putDouble("minZ", this.area.minZ());
+         a.putDouble("maxX", this.area.maxX());
+         a.putDouble("maxY", this.area.maxY());
+         a.putDouble("maxZ", this.area.maxZ());
+         tag.put("area", a);
       }
 
       if (!this.areaBoundary.isEmpty()) {
          long[] arr = new long[this.areaBoundary.size()];
 
          for (int i = 0; i < arr.length; i++) {
-            arr[i] = this.areaBoundary.get(i).m_121878_();
+            arr[i] = this.areaBoundary.get(i).asLong();
          }
 
-         tag.m_128388_("areaBoundary", arr);
+         tag.putLongArray("areaBoundary", arr);
       }
 
       if (!this.presets.isEmpty()) {
          CompoundTag pt = new CompoundTag();
 
          for (Entry<String, CompoundTag> e : this.presets.entrySet()) {
-            pt.m_128365_(e.getKey(), e.getValue().m_6426_());
+            pt.put(e.getKey(), e.getValue().copy());
          }
 
-         tag.m_128365_("presets", pt);
+         tag.put("presets", pt);
       }
 
       if (!this.loadoutPresets.isEmpty()) {
@@ -586,160 +586,160 @@ public final class BattlefieldData extends SavedData {
                presetList.add(savePresetDef(def));
             }
 
-            lp.m_128365_(e.getKey(), presetList);
+            lp.put(e.getKey(), presetList);
          }
 
-         tag.m_128365_("loadoutPresets", lp);
+         tag.put("loadoutPresets", lp);
       }
 
       if (this.minPlayersToStart > 0) {
-         tag.m_128405_("minPlayersToStart", this.minPlayersToStart);
+         tag.putInt("minPlayersToStart", this.minPlayersToStart);
       }
 
       if (this.maxPlayers > 0) {
-         tag.m_128405_("maxPlayers", this.maxPlayers);
+         tag.putInt("maxPlayers", this.maxPlayers);
       }
 
       if (this.vanillaHudMode) {
-         tag.m_128379_("vanillaHudMode", true);
+         tag.putBoolean("vanillaHudMode", true);
       }
 
       if (!this.pointZoneHud) {
-         tag.m_128379_("pointZoneHud", false);
+         tag.putBoolean("pointZoneHud", false);
       }
 
       if (this.tickets > 0) {
-         tag.m_128405_("tickets", this.tickets);
+         tag.putInt("tickets", this.tickets);
       }
 
       if (this.returnPoint != null) {
-         tag.m_128365_("returnPoint", this.returnPoint.save());
+         tag.put("returnPoint", this.returnPoint.save());
       }
 
       if (!this.mapName.isEmpty()) {
-         tag.m_128359_("mapName", this.mapName);
+         tag.putString("mapName", this.mapName);
       }
 
-      tag.m_128359_("factionAlpha", this.factionNames.alpha());
-      tag.m_128359_("factionBravo", this.factionNames.bravo());
+      tag.putString("factionAlpha", this.factionNames.alpha());
+      tag.putString("factionBravo", this.factionNames.bravo());
       return tag;
    }
 
    public static BattlefieldData load(CompoundTag tag) {
       BattlefieldData data = new BattlefieldData();
-      ListTag list = tag.m_128437_("points", 10);
+      ListTag list = tag.getList("points", 10);
 
       for (int i = 0; i < list.size(); i++) {
-         ControlPointDef def = ControlPointDef.load(list.m_128728_(i));
-         data.points.put(def.pos().m_121878_(), def);
+         ControlPointDef def = ControlPointDef.load(list.getCompound(i));
+         data.points.put(def.pos().asLong(), def);
       }
 
-      ListTag sectorList = tag.m_128437_("sectors", 10);
+      ListTag sectorList = tag.getList("sectors", 10);
 
       for (int i = 0; i < sectorList.size(); i++) {
-         CompoundTag st = sectorList.m_128728_(i);
-         int[] arr = st.m_128465_("pointIds");
-         Sector sector = new Sector(st.m_128451_("id"), Arrays.stream(arr).boxed().toList(), st.m_128461_("name"));
+         CompoundTag st = sectorList.getCompound(i);
+         int[] arr = st.getIntArray("pointIds");
+         Sector sector = new Sector(st.getInt("id"), Arrays.stream(arr).boxed().toList(), st.getString("name"));
          data.sectors.put(sector.id(), sector);
       }
 
-      if (tag.m_128441_("alphaBase")) {
-         data.alphaBase = BattlefieldData.BaseSpawn.load(tag.m_128469_("alphaBase"));
+      if (tag.contains("alphaBase")) {
+         data.alphaBase = BattlefieldData.BaseSpawn.load(tag.getCompound("alphaBase"));
       }
 
-      if (tag.m_128441_("bravoBase")) {
-         data.bravoBase = BattlefieldData.BaseSpawn.load(tag.m_128469_("bravoBase"));
+      if (tag.contains("bravoBase")) {
+         data.bravoBase = BattlefieldData.BaseSpawn.load(tag.getCompound("bravoBase"));
       }
 
-      if (tag.m_128441_("area")) {
-         CompoundTag a = tag.m_128469_("area");
+      if (tag.contains("area")) {
+         CompoundTag a = tag.getCompound("area");
          data.area = new BattleArea(
-            a.m_128459_("minX"), a.m_128459_("minY"), a.m_128459_("minZ"), a.m_128459_("maxX"), a.m_128459_("maxY"), a.m_128459_("maxZ")
+            a.getDouble("minX"), a.getDouble("minY"), a.getDouble("minZ"), a.getDouble("maxX"), a.getDouble("maxY"), a.getDouble("maxZ")
          );
       }
 
-      if (tag.m_128441_("areaBoundary")) {
-         long[] arr = tag.m_128467_("areaBoundary");
+      if (tag.contains("areaBoundary")) {
+         long[] arr = tag.getLongArray("areaBoundary");
          List<BlockPos> verts = new ArrayList<>(arr.length);
 
          for (long l : arr) {
-            verts.add(BlockPos.m_122022_(l));
+            verts.add(BlockPos.of(l));
          }
 
          data.areaBoundary = List.copyOf(verts);
       }
 
-      if (tag.m_128441_("presets")) {
-         CompoundTag pt = tag.m_128469_("presets");
+      if (tag.contains("presets")) {
+         CompoundTag pt = tag.getCompound("presets");
 
-         for (String key : pt.m_128431_()) {
-            data.presets.put(key, pt.m_128469_(key).m_6426_());
+         for (String key : pt.getAllKeys()) {
+            data.presets.put(key, pt.getCompound(key).copy());
          }
       }
 
-      if (tag.m_128441_("loadoutPresets")) {
-         CompoundTag lp = tag.m_128469_("loadoutPresets");
+      if (tag.contains("loadoutPresets")) {
+         CompoundTag lp = tag.getCompound("loadoutPresets");
 
-         for (String key : lp.m_128431_()) {
-            ListTag presetList = lp.m_128437_(key, 10);
+         for (String key : lp.getAllKeys()) {
+            ListTag presetList = lp.getList(key, 10);
             List<LoadoutPresetDef> defs = new ArrayList<>();
 
             for (int i = 0; i < presetList.size(); i++) {
-               defs.add(loadPresetDef(presetList.m_128728_(i)));
+               defs.add(loadPresetDef(presetList.getCompound(i)));
             }
 
             data.loadoutPresets.put(key, defs);
          }
       }
 
-      data.minPlayersToStart = Math.max(0, tag.m_128451_("minPlayersToStart"));
-      data.maxPlayers = Math.max(0, tag.m_128451_("maxPlayers"));
-      data.vanillaHudMode = tag.m_128471_("vanillaHudMode");
-      data.pointZoneHud = !tag.m_128441_("pointZoneHud") || tag.m_128471_("pointZoneHud");
-      data.tickets = Math.max(0, tag.m_128451_("tickets"));
-      if (tag.m_128441_("returnPoint")) {
-         data.returnPoint = BattlefieldData.ReturnPoint.load(tag.m_128469_("returnPoint"));
+      data.minPlayersToStart = Math.max(0, tag.getInt("minPlayersToStart"));
+      data.maxPlayers = Math.max(0, tag.getInt("maxPlayers"));
+      data.vanillaHudMode = tag.getBoolean("vanillaHudMode");
+      data.pointZoneHud = !tag.contains("pointZoneHud") || tag.getBoolean("pointZoneHud");
+      data.tickets = Math.max(0, tag.getInt("tickets"));
+      if (tag.contains("returnPoint")) {
+         data.returnPoint = BattlefieldData.ReturnPoint.load(tag.getCompound("returnPoint"));
       }
 
-      if (tag.m_128441_("mapName")) {
-         data.mapName = tag.m_128461_("mapName");
+      if (tag.contains("mapName")) {
+         data.mapName = tag.getString("mapName");
       }
 
-      data.factionNames = FactionNames.sanitize(tag.m_128461_("factionAlpha"), tag.m_128461_("factionBravo"));
+      data.factionNames = FactionNames.sanitize(tag.getString("factionAlpha"), tag.getString("factionBravo"));
       return data;
    }
 
    public record BaseSpawn(double x, double y, double z, float yaw, float pitch) {
       public CompoundTag save() {
          CompoundTag t = new CompoundTag();
-         t.m_128347_("x", this.x);
-         t.m_128347_("y", this.y);
-         t.m_128347_("z", this.z);
-         t.m_128350_("yaw", this.yaw);
-         t.m_128350_("pitch", this.pitch);
+         t.putDouble("x", this.x);
+         t.putDouble("y", this.y);
+         t.putDouble("z", this.z);
+         t.putFloat("yaw", this.yaw);
+         t.putFloat("pitch", this.pitch);
          return t;
       }
 
       public static BattlefieldData.BaseSpawn load(CompoundTag t) {
-         return new BattlefieldData.BaseSpawn(t.m_128459_("x"), t.m_128459_("y"), t.m_128459_("z"), t.m_128457_("yaw"), t.m_128457_("pitch"));
+         return new BattlefieldData.BaseSpawn(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getFloat("yaw"), t.getFloat("pitch"));
       }
    }
 
    public record ReturnPoint(String dimension, double x, double y, double z, float yaw, float pitch) {
       public CompoundTag save() {
          CompoundTag t = new CompoundTag();
-         t.m_128359_("dimension", this.dimension);
-         t.m_128347_("x", this.x);
-         t.m_128347_("y", this.y);
-         t.m_128347_("z", this.z);
-         t.m_128350_("yaw", this.yaw);
-         t.m_128350_("pitch", this.pitch);
+         t.putString("dimension", this.dimension);
+         t.putDouble("x", this.x);
+         t.putDouble("y", this.y);
+         t.putDouble("z", this.z);
+         t.putFloat("yaw", this.yaw);
+         t.putFloat("pitch", this.pitch);
          return t;
       }
 
       public static BattlefieldData.ReturnPoint load(CompoundTag t) {
          return new BattlefieldData.ReturnPoint(
-            t.m_128461_("dimension"), t.m_128459_("x"), t.m_128459_("y"), t.m_128459_("z"), t.m_128457_("yaw"), t.m_128457_("pitch")
+            t.getString("dimension"), t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getFloat("yaw"), t.getFloat("pitch")
          );
       }
    }

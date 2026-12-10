@@ -25,7 +25,7 @@ final class ClientGunStatus {
    }
 
    static String ammoText(LocalPlayer player, ItemStack stack) {
-      if (stack.m_41619_()) {
+      if (stack.isEmpty()) {
          return "—";
       }
 
@@ -41,16 +41,16 @@ final class ClientGunStatus {
          }
       }
 
-      if (stack.m_41613_() > 1) {
-         return "×" + stack.m_41613_();
+      if (stack.getCount() > 1) {
+         return "×" + stack.getCount();
       } else {
-         return stack.m_41763_() ? String.valueOf(stack.m_41776_() - stack.m_41773_()) : "∞";
+         return stack.isDamageableItem() ? String.valueOf(stack.getMaxDamage() - stack.getDamageValue()) : "∞";
       }
    }
 
    private static int reserveFor(LocalPlayer player, ItemStack stack) {
       long now = System.currentTimeMillis();
-      int slot = player.m_150109_().f_35977_;
+      int slot = player.getInventory().selected;
       if (slot == reserveCachedSlot && now - reserveComputedAtMs < 200L) {
          return cachedReserve;
       }
@@ -62,8 +62,8 @@ final class ClientGunStatus {
    }
 
    static float progress() {
-      Minecraft mc = Minecraft.m_91087_();
-      LocalPlayer player = mc.f_91074_;
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
       if (player == null) {
          return 0.0F;
       }
@@ -81,12 +81,12 @@ final class ClientGunStatus {
       }
 
       wasReloading = false;
-      ItemStack stack = player.m_21205_();
-      if (stack.m_41619_()) {
+      ItemStack stack = player.getMainHandItem();
+      if (stack.isEmpty()) {
          return 0.0F;
       }
 
-      float remaining = player.m_36335_().m_41521_(stack.m_41720_(), mc.m_91296_());
+      float remaining = player.getCooldowns().getCooldownPercent(stack.getItem(), mc.getFrameTime());
       return remaining <= 0.0F ? 0.0F : 1.0F - remaining;
    }
 }

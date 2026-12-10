@@ -57,7 +57,7 @@ public final class DeployPanPacket {
       buf.writeDouble(msg.endZ);
       buf.writeFloat(msg.endYaw);
       buf.writeFloat(msg.endPitch);
-      buf.m_130130_(msg.durationTicks);
+      buf.writeVarInt(msg.durationTicks);
    }
 
    public static DeployPanPacket decode(FriendlyByteBuf buf) {
@@ -71,7 +71,7 @@ public final class DeployPanPacket {
       double endZ = buf.readDouble();
       float endYaw = buf.readFloat();
       float endPitch = buf.readFloat();
-      int durationTicks = buf.m_130242_();
+      int durationTicks = buf.readVarInt();
       return new DeployPanPacket(startX, startY, startZ, startYaw, startPitch, endX, endY, endZ, endYaw, endPitch, durationTicks);
    }
 

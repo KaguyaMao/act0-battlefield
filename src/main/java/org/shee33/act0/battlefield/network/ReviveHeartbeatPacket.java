@@ -19,12 +19,12 @@ public final class ReviveHeartbeatPacket {
    }
 
    public static void encode(ReviveHeartbeatPacket msg, FriendlyByteBuf buf) {
-      buf.m_130130_(msg.targetEntityId);
+      buf.writeVarInt(msg.targetEntityId);
       buf.writeBoolean(msg.active);
    }
 
    public static ReviveHeartbeatPacket decode(FriendlyByteBuf buf) {
-      int targetEntityId = buf.m_130242_();
+      int targetEntityId = buf.readVarInt();
       boolean active = buf.readBoolean();
       return new ReviveHeartbeatPacket(targetEntityId, active);
    }
@@ -38,7 +38,7 @@ public final class ReviveHeartbeatPacket {
                Act0Battlefield.manager().handleReviveHeartbeat(player, msg.targetEntityId, msg.active);
                Act0Battlefield.BREAKTHROUGH_MANAGER.handleReviveHeartbeat(player, msg.targetEntityId, msg.active);
             } catch (Throwable t) {
-               LOGGER.warn("ReviveHeartbeatPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("ReviveHeartbeatPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

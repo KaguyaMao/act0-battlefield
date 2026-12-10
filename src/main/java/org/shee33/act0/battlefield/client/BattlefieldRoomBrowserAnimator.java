@@ -295,7 +295,7 @@ public final class BattlefieldRoomBrowserAnimator {
 
       for (int i = 0; i < TABS.length; i++) {
          this.tabX[i] = x;
-         this.tabW[i] = font.m_92895_(TABS[i]);
+         this.tabW[i] = font.width(TABS[i]);
          x += this.tabW[i] + 16;
       }
 
@@ -312,7 +312,7 @@ public final class BattlefieldRoomBrowserAnimator {
       this.colMapX = this.colModeX + this.colModeW;
       this.colPlayersX = this.colMapX + this.colMapW;
       this.sortX = this.colPlayersX;
-      this.sortW = font.m_92895_("人数") + 8;
+      this.sortW = font.width("人数") + 8;
       this.refreshX = this.contentX + this.contentW - 14;
    }
 
@@ -345,29 +345,29 @@ public final class BattlefieldRoomBrowserAnimator {
    }
 
    private void drawStage(GuiGraphics gg, int screenW, int screenH) {
-      gg.m_280509_(0, 0, screenW, screenH, -15789546);
+      gg.fill(0, 0, screenW, screenH, -15789546);
 
       for (int gx = 0; gx <= screenW; gx += 16) {
-         gg.m_280509_(gx, 0, gx + 1, screenH, 117440511);
+         gg.fill(gx, 0, gx + 1, screenH, 117440511);
       }
 
       for (int gy = 0; gy <= screenH; gy += 16) {
-         gg.m_280509_(0, gy, screenW, gy + 1, 117440511);
+         gg.fill(0, gy, screenW, gy + 1, 117440511);
       }
    }
 
    private void drawChrome(GuiGraphics gg, Font font, long now) {
       float a0 = this.chunkAlpha(now, 0);
       if (a0 > 0.01F) {
-         gg.m_280056_(font, "加入战场", this.contentX, 8, withAlpha(-1, a0), false);
-         gg.m_280056_(font, "战地模式 · 对局浏览器", this.contentX, 20, withAlpha(-1511950, a0 * 0.4F), false);
+         gg.drawString(font, "加入战场", this.contentX, 8, withAlpha(-1, a0), false);
+         gg.drawString(font, "战地模式 · 对局浏览器", this.contentX, 20, withAlpha(-1511950, a0 * 0.4F), false);
       }
 
       float a1 = this.chunkAlpha(now, 1);
       if (a1 > 0.01F) {
          String count = this.visibleRowCount() + " 场对局";
-         int cw = font.m_92895_(count);
-         gg.m_280056_(font, count, this.refreshX - 8 - cw, 13, withAlpha(-1511950, a1 * 0.45F), false);
+         int cw = font.width(count);
+         gg.drawString(font, count, this.refreshX - 8 - cw, 13, withAlpha(-1511950, a1 * 0.45F), false);
          this.drawRefreshButton(gg, now, a1);
       }
 
@@ -375,7 +375,7 @@ public final class BattlefieldRoomBrowserAnimator {
       if (a2 > 0.01F) {
          for (int i = 0; i < TABS.length; i++) {
             int color = i == this.curTab ? withAlpha(-1, a2) : withAlpha(-1511950, a2 * 0.45F);
-            gg.m_280056_(font, TABS[i], this.tabX[i], 40, color, false);
+            gg.drawString(font, TABS[i], this.tabX[i], 40, color, false);
          }
       }
 
@@ -383,72 +383,72 @@ public final class BattlefieldRoomBrowserAnimator {
       float a3 = this.chunkAlpha(now, 3);
       if (a3 > 0.01F) {
          int dim = withAlpha(-1511950, a3 * 0.35F);
-         gg.m_280056_(font, "对局", this.colNameX, 58, dim, false);
-         gg.m_280056_(font, "模式", this.colModeX, 58, dim, false);
-         gg.m_280056_(font, "地图", this.colMapX, 58, dim, false);
+         gg.drawString(font, "对局", this.colNameX, 58, dim, false);
+         gg.drawString(font, "模式", this.colModeX, 58, dim, false);
+         gg.drawString(font, "地图", this.colMapX, 58, dim, false);
          int sortColor = this.sortActive ? withAlpha(-1, a3) : dim;
-         gg.m_280056_(font, "人数", this.colPlayersX, 58, sortColor, false);
+         gg.drawString(font, "人数", this.colPlayersX, 58, sortColor, false);
          if (this.sortActive) {
-            drawSortArrow(gg, this.colPlayersX + font.m_92895_("人数") + 3, 61, this.sortDesc, withAlpha(-1, a3));
+            drawSortArrow(gg, this.colPlayersX + font.width("人数") + 3, 61, this.sortDesc, withAlpha(-1, a3));
          }
       }
 
       float a4 = this.chunkAlpha(now, 4);
       if (a4 > 0.01F) {
-         gg.m_280509_(this.contentX, 70, this.contentX + this.contentW, 71, withAlpha(1715092026, a4));
+         gg.fill(this.contentX, 70, this.contentX + this.contentW, 71, withAlpha(1715092026, a4));
       }
 
-      gg.m_280509_(this.contentX, 71, this.contentX + this.contentW, this.listTop, withAlpha(-16118254, 0.5F));
+      gg.fill(this.contentX, 71, this.contentX + this.contentW, this.listTop, withAlpha(-16118254, 0.5F));
    }
 
    private void drawRefreshButton(GuiGraphics gg, long now, float alpha) {
       int x = this.refreshX;
       int y = 10;
       int c = withAlpha(-1511950, alpha * 0.7F);
-      gg.m_280509_(x, y, x + 14, y + 1, withAlpha(-1, alpha * 0.15F));
-      gg.m_280509_(x, y + 14 - 1, x + 14, y + 14, withAlpha(-1, alpha * 0.15F));
-      gg.m_280509_(x, y, x + 1, y + 14, withAlpha(-1, alpha * 0.15F));
-      gg.m_280509_(x + 14 - 1, y, x + 14, y + 14, withAlpha(-1, alpha * 0.15F));
+      gg.fill(x, y, x + 14, y + 1, withAlpha(-1, alpha * 0.15F));
+      gg.fill(x, y + 14 - 1, x + 14, y + 14, withAlpha(-1, alpha * 0.15F));
+      gg.fill(x, y, x + 1, y + 14, withAlpha(-1, alpha * 0.15F));
+      gg.fill(x + 14 - 1, y, x + 14, y + 14, withAlpha(-1, alpha * 0.15F));
       float deg = this.refreshSpin.isRunning() && !this.refreshSpin.isDone(now) ? 360.0F * this.refreshSpin.easedT(now) : 0.0F;
-      PoseStack pose = gg.m_280168_();
-      pose.m_85836_();
-      pose.m_252880_(x + 7.0F, y + 7.0F, 0.0F);
-      pose.m_252781_(Axis.f_252403_.m_252977_(deg));
-      gg.m_280509_(-4, -4, 3, -3, c);
-      gg.m_280509_(-4, -4, -3, 4, c);
-      gg.m_280509_(-4, 3, 2, 4, c);
-      gg.m_280509_(2, -4, 4, -2, c);
-      pose.m_85849_();
+      PoseStack pose = gg.pose();
+      pose.pushPose();
+      pose.translate(x + 7.0F, y + 7.0F, 0.0F);
+      pose.mulPose(Axis.ZP.rotationDegrees(deg));
+      gg.fill(-4, -4, 3, -3, c);
+      gg.fill(-4, -4, -3, 4, c);
+      gg.fill(-4, 3, 2, 4, c);
+      gg.fill(2, -4, 4, -2, c);
+      pose.popPose();
    }
 
    private static void drawSortArrow(GuiGraphics gg, int x, int y, boolean desc, int color) {
       for (int i = 0; i < 3; i++) {
          int row = desc ? y + i : y + 2 - i;
-         gg.m_280509_(x + i, row, x + 5 - i, row + 1, color);
+         gg.fill(x + i, row, x + 5 - i, row + 1, color);
       }
    }
 
    private void drawUnderline(GuiGraphics gg, long now) {
       float[] xw = this.underlineNow(now);
       if (!(xw[1] < 0.5F)) {
-         gg.m_280509_(Math.round(xw[0]), 52, Math.round(xw[0] + xw[1]), 54, -11556609);
+         gg.fill(Math.round(xw[0]), 52, Math.round(xw[0] + xw[1]), 54, -11556609);
       }
    }
 
    private float[] underlineNow(long now) {
       if (this.underlineOpening) {
          float raw = (float)(now - this.openedAtMs - 280L) / 320.0F;
-         float t = Tween.Ease.OUT_EXPO.apply(Mth.m_14036_(raw, 0.0F, 1.0F));
+         float t = Tween.Ease.OUT_EXPO.apply(Mth.clamp(raw, 0.0F, 1.0F));
          return new float[]{this.tabX[this.curTab], this.tabW[this.curTab] * t};
       } else {
          float t = this.underline.easedT(now);
-         return new float[]{Mth.m_14179_(t, this.underlineFromX, this.underlineToX), Mth.m_14179_(t, this.underlineFromW, this.underlineToW)};
+         return new float[]{Mth.lerp(t, this.underlineFromX, this.underlineToX), Mth.lerp(t, this.underlineFromW, this.underlineToW)};
       }
    }
 
    private float chunkAlpha(long now, int index) {
       float raw = (float)(now - this.openedAtMs - chunkDelayMs(index)) / 260.0F;
-      return Tween.Ease.OUT_CUBIC.apply(Mth.m_14036_(raw, 0.0F, 1.0F));
+      return Tween.Ease.OUT_CUBIC.apply(Mth.clamp(raw, 0.0F, 1.0F));
    }
 
    private void drawList(GuiGraphics gg, Font font, long now, int mouseX, int mouseY) {
@@ -471,14 +471,14 @@ public final class BattlefieldRoomBrowserAnimator {
       this.flipPending = false;
       int scrollPx = this.rows.isEmpty() ? 0 : this.rows.get(this.scrollRow).layoutY;
       boolean mouseInList = this.isInListRegion(mouseX, mouseY);
-      gg.m_280588_(this.contentX, this.listTop, this.contentX + this.contentW, this.listBottom);
+      gg.enableScissor(this.contentX, this.listTop, this.contentX + this.contentW, this.listBottom);
       int end = Math.min(this.rows.size(), this.scrollRow + this.visibleRows());
 
       for (int i = this.scrollRow; i < end; i++) {
          this.drawRow(gg, font, now, this.rows.get(i), scrollPx, mouseInList, mouseX, mouseY);
       }
 
-      gg.m_280618_();
+      gg.disableScissor();
       this.drawScrollbar(gg, now);
    }
 
@@ -491,10 +491,10 @@ public final class BattlefieldRoomBrowserAnimator {
          if (!(alpha <= 0.01F)) {
             int trackX = this.contentX + this.contentW - 2;
             int trackH = this.listBottom - this.listTop;
-            gg.m_280509_(trackX, this.listTop, trackX + 2, this.listBottom, withAlpha(-1511950, alpha * 0.1F));
-            int thumbH = Mth.m_14045_(trackH * visible / total, 8, trackH);
+            gg.fill(trackX, this.listTop, trackX + 2, this.listBottom, withAlpha(-1511950, alpha * 0.1F));
+            int thumbH = Mth.clamp(trackH * visible / total, 8, trackH);
             int thumbY = this.listTop + (trackH - thumbH) * this.scrollRow / max;
-            gg.m_280509_(trackX, thumbY, trackX + 2, thumbY + thumbH, withAlpha(-11556609, alpha * 0.8F));
+            gg.fill(trackX, thumbY, trackX + 2, thumbY + thumbH, withAlpha(-11556609, alpha * 0.8F));
          }
       }
    }
@@ -530,28 +530,28 @@ public final class BattlefieldRoomBrowserAnimator {
             int indent = 8 + Math.round(5.0F * (expanded ? 1.0F : hoverV));
             boolean joined = r.dto.viewerIn();
             if (joined) {
-               gg.m_280509_(this.contentX, rowY, this.contentX + this.contentW, rowY + 28, withAlpha(joinedMarkerColor(), 0.05F * alpha));
+               gg.fill(this.contentX, rowY, this.contentX + this.contentW, rowY + 28, withAlpha(joinedMarkerColor(), 0.05F * alpha));
             }
 
             float bgA = expanded ? 0.06F : 0.04F * hoverV;
             if (bgA > 0.002F) {
-               gg.m_280509_(this.contentX, rowY, this.contentX + this.contentW, rowY + 28, withAlpha(-1, bgA * alpha));
+               gg.fill(this.contentX, rowY, this.contentX + this.contentW, rowY + 28, withAlpha(-1, bgA * alpha));
             }
 
             if (r.highlight.isRunning() && !r.highlight.isDone(now)) {
                float hv = 1.0F - r.highlight.easedT(now);
-               gg.m_280509_(this.contentX, rowY, this.contentX + this.contentW, rowY + 28, withAlpha(-11556609, 0.06F * hv * alpha));
+               gg.fill(this.contentX, rowY, this.contentX + this.contentW, rowY + 28, withAlpha(-11556609, 0.06F * hv * alpha));
             }
 
             if (joined) {
-               gg.m_280509_(this.contentX, rowY, this.contentX + 2, rowY + 28, withAlpha(joinedMarkerColor(), alpha));
+               gg.fill(this.contentX, rowY, this.contentX + 2, rowY + 28, withAlpha(joinedMarkerColor(), alpha));
             }
 
             float accentV = r.accentUp ? r.accent.easedT(now) : 1.0F - r.accent.easedT(now);
             if (accentV > 0.01F) {
                int barH = Math.round(28.0F * accentV);
                int barY = rowY + (28 - barH) / 2;
-               gg.m_280509_(this.contentX, barY, this.contentX + 2, barY + barH, withAlpha(-11556609, alpha));
+               gg.fill(this.contentX, barY, this.contentX + 2, barY + barH, withAlpha(-11556609, alpha));
             }
 
             int shift = indent - 8;
@@ -593,52 +593,52 @@ public final class BattlefieldRoomBrowserAnimator {
       }
 
       int color = r.starOn ? withAlpha(-11556609, alpha) : withAlpha(-1511950, alpha * 0.25F);
-      PoseStack pose = gg.m_280168_();
-      pose.m_85836_();
-      pose.m_252880_(x + 4.0F, y + 4.0F, 0.0F);
-      pose.m_252781_(Axis.f_252403_.m_252977_(45.0F + rot));
-      pose.m_85841_(sc, sc, 1.0F);
+      PoseStack pose = gg.pose();
+      pose.pushPose();
+      pose.translate(x + 4.0F, y + 4.0F, 0.0F);
+      pose.mulPose(Axis.ZP.rotationDegrees(45.0F + rot));
+      pose.scale(sc, sc, 1.0F);
       if (r.starOn) {
-         gg.m_280509_(-3, -3, 3, 3, color);
+         gg.fill(-3, -3, 3, 3, color);
       } else {
-         gg.m_280509_(-3, -3, 3, -2, color);
-         gg.m_280509_(-3, 2, 3, 3, color);
-         gg.m_280509_(-3, -3, -2, 3, color);
-         gg.m_280509_(2, -3, 3, 3, color);
+         gg.fill(-3, -3, 3, -2, color);
+         gg.fill(-3, 2, 3, 3, color);
+         gg.fill(-3, -3, -2, 3, color);
+         gg.fill(2, -3, 3, 3, color);
       }
 
-      pose.m_85849_();
+      pose.popPose();
    }
 
    private void drawMatchCell(GuiGraphics gg, Font font, BattlefieldRoomBrowserAnimator.Row r, int x, int rowY, float alpha) {
       int ty = rowY + 6;
-      gg.m_280509_(x, ty, x + 24, ty + 16, withAlpha(thumbColor(r.dto.mapName()), alpha));
+      gg.fill(x, ty, x + 24, ty + 16, withAlpha(thumbColor(r.dto.mapName()), alpha));
       int border = withAlpha(-1, alpha * 0.1F);
-      gg.m_280509_(x, ty, x + 24, ty + 1, border);
-      gg.m_280509_(x, ty + 16 - 1, x + 24, ty + 16, border);
-      gg.m_280509_(x, ty, x + 1, ty + 16, border);
-      gg.m_280509_(x + 24 - 1, ty, x + 24, ty + 16, border);
+      gg.fill(x, ty, x + 24, ty + 1, border);
+      gg.fill(x, ty + 16 - 1, x + 24, ty + 16, border);
+      gg.fill(x, ty, x + 1, ty + 16, border);
+      gg.fill(x + 24 - 1, ty, x + 24, ty + 16, border);
       int tx = x + 24 + 6;
       int avail = Math.max(16, this.colNameW - 24 - 6);
-      gg.m_280056_(font, fit(font, r.dto.displayName(), avail), tx, rowY + 4, withAlpha(-1511950, alpha), false);
+      gg.drawString(font, fit(font, r.dto.displayName(), avail), tx, rowY + 4, withAlpha(-1511950, alpha), false);
       boolean joined = r.dto.viewerIn();
       int tagColor = joined
          ? withAlpha(joinedMarkerColor(), alpha * 0.9F)
          : (r.dto.running() ? withAlpha(-1511950, alpha * 0.35F) : withAlpha(-9510274, alpha * 0.75F));
-      gg.m_280056_(font, fit(font, rowTagText(r.dto), avail), tx, rowY + 15, tagColor, false);
+      gg.drawString(font, fit(font, rowTagText(r.dto), avail), tx, rowY + 15, tagColor, false);
    }
 
    private void drawSimpleCell(GuiGraphics gg, Font font, String text, int x, int rowY, int w, float alpha) {
-      gg.m_280056_(font, fit(font, text, Math.max(8, w - 4)), x, rowY + 10, withAlpha(-1511950, alpha * 0.6F), false);
+      gg.drawString(font, fit(font, text, Math.max(8, w - 4)), x, rowY + 10, withAlpha(-1511950, alpha * 0.6F), false);
    }
 
    private void drawPlayersCell(GuiGraphics gg, Font font, long now, BattlefieldRoomBrowserAnimator.Row r, int x, int rowY, float alpha) {
       float pct = this.shownFill(r, now);
       int by = rowY + 12;
-      gg.m_280509_(x, by, x + 36, by + 3, withAlpha(452984831, alpha));
-      int fw = Math.round(36.0F * Mth.m_14036_(pct, 0.0F, 1.0F));
+      gg.fill(x, by, x + 36, by + 3, withAlpha(452984831, alpha));
+      int fw = Math.round(36.0F * Mth.clamp(pct, 0.0F, 1.0F));
       if (fw > 0) {
-         gg.m_280509_(x, by, x + fw, by + 3, withAlpha(playersFillColor(pct), alpha));
+         gg.fill(x, by, x + fw, by + 3, withAlpha(playersFillColor(pct), alpha));
       }
 
       int textX = x + 36 + 6;
@@ -659,8 +659,8 @@ public final class BattlefieldRoomBrowserAnimator {
    ) {
       int hh = Math.round(h);
       int bottom = top + hh;
-      gg.m_280509_(this.contentX, top, this.contentX + this.contentW, bottom, withAlpha(150994943, alpha));
-      gg.m_280588_(this.contentX, Math.max(this.listTop, top), this.contentX + this.contentW, Math.min(this.listBottom, bottom));
+      gg.fill(this.contentX, top, this.contentX + this.contentW, bottom, withAlpha(150994943, alpha));
+      gg.enableScissor(this.contentX, Math.max(this.listTop, top), this.contentX + this.contentW, Math.min(this.listBottom, bottom));
       int x0 = this.contentX + 8 + 16;
       int x1 = this.contentX + this.contentW - 8;
       int btnX = x1 - 52;
@@ -674,7 +674,7 @@ public final class BattlefieldRoomBrowserAnimator {
       }
 
       this.drawActionButton(gg, font, now, r, btnX, btnY, alpha);
-      gg.m_280618_();
+      gg.disableScissor();
       hit.hasJoin = hh >= 58;
       hit.jx = btnX;
       hit.jy = btnY;
@@ -687,9 +687,9 @@ public final class BattlefieldRoomBrowserAnimator {
    ) {
       int nameY = top + 8;
       int half = Math.max(20, (areaRight - x0) / 2 - 2);
-      gg.m_280056_(font, fit(font, r.dto.faction1Name(), half), x0, nameY, withAlpha(-11556609, alpha), false);
+      gg.drawString(font, fit(font, r.dto.faction1Name(), half), x0, nameY, withAlpha(-11556609, alpha), false);
       String f2 = fit(font, r.dto.faction2Name(), half);
-      gg.m_280056_(font, f2, areaRight - font.m_92895_(f2), nameY, withAlpha(-2536886, alpha), false);
+      gg.drawString(font, f2, areaRight - font.width(f2), nameY, withAlpha(-2536886, alpha), false);
       int mainY = top + 24;
       this.drawBigNumber(gg, font, now, r.t1, x0, mainY, 26, -11556609, alpha, false);
       int t2X = areaRight - 26;
@@ -698,7 +698,7 @@ public final class BattlefieldRoomBrowserAnimator {
       int barRight = t2X - 8;
       int barW = Math.max(16, barRight - barX);
       int barY = mainY + 5;
-      gg.m_280509_(barX, barY, barX + barW, barY + 6, withAlpha(352321535, alpha));
+      gg.fill(barX, barY, barX + barW, barY + 6, withAlpha(352321535, alpha));
       float f1Frac = this.shownTicketFrac(r, now, true);
       float f2Frac = this.shownTicketFrac(r, now, false);
       float reveal1 = revealProgress(since, 120L);
@@ -706,23 +706,23 @@ public final class BattlefieldRoomBrowserAnimator {
       int w1 = Math.round(barW * f1Frac * reveal1);
       int w2 = Math.round(barW * f2Frac * reveal2);
       if (w1 > 0) {
-         gg.m_280509_(barX, barY, barX + w1, barY + 6, withAlpha(-11556609, alpha));
+         gg.fill(barX, barY, barX + w1, barY + 6, withAlpha(-11556609, alpha));
       }
 
       if (w2 > 0) {
-         gg.m_280509_(barX + barW - w2, barY, barX + barW, barY + 6, withAlpha(-2536886, alpha));
+         gg.fill(barX + barW - w2, barY, barX + barW, barY + 6, withAlpha(-2536886, alpha));
       }
 
       int mid = barX + barW / 2;
-      gg.m_280509_(mid, barY - 2, mid + 1, barY + 6 + 2, withAlpha(-1, alpha * 0.3F));
+      gg.fill(mid, barY - 2, mid + 1, barY + 6 + 2, withAlpha(-1, alpha * 0.3F));
    }
 
    private void drawWaitingDetail(GuiGraphics gg, Font font, BattlefieldRoomBrowserAnimator.Row r, int x0, int top, float alpha, long since) {
       float v = revealProgress(since, 120L);
       if (!(v <= 0.01F)) {
-         gg.m_280056_(font, r.dto.faction1Name() + "  ‖  " + r.dto.faction2Name(), x0, top + 8, withAlpha(-1511950, alpha * v * 0.45F), false);
+         gg.drawString(font, r.dto.faction1Name() + "  ‖  " + r.dto.faction2Name(), x0, top + 8, withAlpha(-1511950, alpha * v * 0.45F), false);
          String text = "等待中 · 还差 " + waitingShortfall(r.dto.cur(), r.dto.minToStart()) + " 人开局";
-         gg.m_280056_(font, text, x0, top + 26, withAlpha(-9510274, alpha * v), false);
+         gg.drawString(font, text, x0, top + 26, withAlpha(-9510274, alpha * v), false);
       }
    }
 
@@ -733,20 +733,20 @@ public final class BattlefieldRoomBrowserAnimator {
       }
 
       boolean joined = r.dto.viewerIn();
-      PoseStack pose = gg.m_280168_();
-      pose.m_85836_();
-      pose.m_252880_(x + 26.0F, y + 9.0F, 0.0F);
-      pose.m_85841_(sc, sc, 1.0F);
+      PoseStack pose = gg.pose();
+      pose.pushPose();
+      pose.translate(x + 26.0F, y + 9.0F, 0.0F);
+      pose.scale(sc, sc, 1.0F);
       int hw = 26;
       int hh = 9;
-      gg.m_280509_(-hw, -hh, hw, hh, withAlpha(actionButtonColor(joined), alpha));
+      gg.fill(-hw, -hh, hw, hh, withAlpha(actionButtonColor(joined), alpha));
       String label = actionButtonLabel(joined);
-      gg.m_280056_(font, label, -font.m_92895_(label) / 2, -4, withAlpha(-16118254, alpha), false);
+      gg.drawString(font, label, -font.width(label) / 2, -4, withAlpha(-16118254, alpha), false);
       if (r.sweep.isRunning() && !r.sweep.isDone(now)) {
          drawSweep(gg, r.sweep.easedT(now), -hw, -hh, 52, 18, alpha);
       }
 
-      pose.m_85849_();
+      pose.popPose();
    }
 
    private static void drawSweep(GuiGraphics gg, float v, int x, int y, int w, int h, float alpha) {
@@ -762,7 +762,7 @@ public final class BattlefieldRoomBrowserAnimator {
          int sx0 = Math.round(left + bandW * t0);
          int sx1 = Math.round(left + bandW * t1);
          if (sx1 > x && sx0 < x + w && a > 0.01F) {
-            gg.m_280509_(Math.max(sx0, x), y, Math.min(sx1, x + w), y + h, withAlpha(-1, a));
+            gg.fill(Math.max(sx0, x), y, Math.min(sx1, x + w), y + h, withAlpha(-1, a));
          }
       }
    }
@@ -771,19 +771,19 @@ public final class BattlefieldRoomBrowserAnimator {
       GuiGraphics gg, Font font, long now, BattlefieldRoomBrowserAnimator.Roll roll, int x, int y, int w, int color, float alpha, boolean rightAlign
    ) {
       int clipH = Math.round((9 + 2) * 1.5F);
-      gg.m_280588_(x, y - 1, x + w, y + clipH);
-      PoseStack pose = gg.m_280168_();
-      pose.m_85836_();
-      pose.m_252880_(x, y, 0.0F);
-      pose.m_85841_(1.5F, 1.5F, 1.0F);
+      gg.enableScissor(x, y - 1, x + w, y + clipH);
+      PoseStack pose = gg.pose();
+      pose.pushPose();
+      pose.translate(x, y, 0.0F);
+      pose.scale(1.5F, 1.5F, 1.0F);
       roll.drawUnclipped(gg, font, now, 0, 0, Math.round(w / 1.5F), withAlpha(color, alpha), rightAlign);
-      pose.m_85849_();
-      gg.m_280618_();
+      pose.popPose();
+      gg.disableScissor();
    }
 
    private static float revealProgress(long since, long delayMs) {
       float raw = (float)(since - delayMs) / 420.0F;
-      return Tween.Ease.OUT_CUBIC.apply(Mth.m_14036_(raw, 0.0F, 1.0F));
+      return Tween.Ease.OUT_CUBIC.apply(Mth.clamp(raw, 0.0F, 1.0F));
    }
 
    private void drawEmptyState(GuiGraphics gg, Font font, long now, int screenW, int screenH) {
@@ -791,7 +791,7 @@ public final class BattlefieldRoomBrowserAnimator {
          float a = this.emptyFade.easedT(now);
          if (!(a <= 0.01F)) {
             String text = "没有符合条件的对局";
-            gg.m_280056_(font, text, (screenW - font.m_92895_(text)) / 2, Math.round(screenH * 0.46F), withAlpha(-1511950, a * 0.3F), false);
+            gg.drawString(font, text, (screenW - font.width(text)) / 2, Math.round(screenH * 0.46F), withAlpha(-1511950, a * 0.3F), false);
          }
       }
    }
@@ -808,7 +808,7 @@ public final class BattlefieldRoomBrowserAnimator {
             float mid = (t0 + t1) * 0.5F;
             float a = (1.0F - Math.abs(mid * 2.0F - 1.0F)) * 0.8F;
             if (a > 0.01F) {
-               gg.m_280509_(Math.round(screenW * t0), y, Math.round(screenW * t1), y + 2, withAlpha(-11556609, a));
+               gg.fill(Math.round(screenW * t0), y, Math.round(screenW * t1), y + 2, withAlpha(-11556609, a));
             }
          }
       }
@@ -820,15 +820,15 @@ public final class BattlefieldRoomBrowserAnimator {
          if (e >= 0L) {
             float a = joinOverlayAlpha(e);
             if (!(a <= 0.01F)) {
-               gg.m_280509_(0, 0, screenW, screenH, withAlpha(-536344051, a));
+               gg.fill(0, 0, screenW, screenH, withAlpha(-536344051, a));
                int cy = Math.round(screenH * 0.38F);
                String spaced = spacedMapName(this.joinMapName);
-               PoseStack pose = gg.m_280168_();
-               pose.m_85836_();
-               pose.m_252880_(screenW / 2.0F - font.m_92895_(spaced) * 1.5F / 2.0F, cy, 0.0F);
-               pose.m_85841_(1.5F, 1.5F, 1.0F);
-               gg.m_280056_(font, spaced, 0, 0, withAlpha(-1, a), false);
-               pose.m_85849_();
+               PoseStack pose = gg.pose();
+               pose.pushPose();
+               pose.translate(screenW / 2.0F - font.width(spaced) * 1.5F / 2.0F, cy, 0.0F);
+               pose.scale(1.5F, 1.5F, 1.0F);
+               gg.drawString(font, spaced, 0, 0, withAlpha(-1, a), false);
+               pose.popPose();
                int stage = joinStage(e);
 
                String stageText = switch (stage) {
@@ -837,13 +837,13 @@ public final class BattlefieldRoomBrowserAnimator {
                   default -> "已连接";
                };
                int stageY = cy + 20;
-               gg.m_280056_(font, stageText, (screenW - font.m_92895_(stageText)) / 2, stageY, withAlpha(-1511950, a * 0.55F), false);
+               gg.drawString(font, stageText, (screenW - font.width(stageText)) / 2, stageY, withAlpha(-1511950, a * 0.55F), false);
                int barX = (screenW - 120) / 2;
                int barY = stageY + 14;
-               gg.m_280509_(barX, barY, barX + 120, barY + 2, withAlpha(536870911, a));
+               gg.fill(barX, barY, barX + 120, barY + 2, withAlpha(536870911, a));
                int fw = Math.round(120.0F * joinBarPercent(e) / 100.0F);
                if (fw > 0) {
-                  gg.m_280509_(barX, barY, barX + fw, barY + 2, withAlpha(stage >= 2 ? -9510274 : -11556609, a));
+                  gg.fill(barX, barY, barX + fw, barY + 2, withAlpha(stage >= 2 ? -9510274 : -11556609, a));
                }
             }
          }
@@ -1139,13 +1139,13 @@ public final class BattlefieldRoomBrowserAnimator {
    }
 
    private float shownFill(BattlefieldRoomBrowserAnimator.Row r, long now) {
-      return r.mini.isRunning() && !r.mini.isDone(now) ? Mth.m_14179_(r.mini.easedT(now), r.miniFrom, r.miniTo) : r.miniTo;
+      return r.mini.isRunning() && !r.mini.isDone(now) ? Mth.lerp(r.mini.easedT(now), r.miniFrom, r.miniTo) : r.miniTo;
    }
 
    private float shownTicketFrac(BattlefieldRoomBrowserAnimator.Row r, long now, boolean first) {
       if (r.ticket.isRunning() && !r.ticket.isDone(now)) {
          float t = r.ticket.easedT(now);
-         return first ? Mth.m_14179_(t, r.t1From, r.t1To) : Mth.m_14179_(t, r.t2From, r.t2To);
+         return first ? Mth.lerp(t, r.t1From, r.t1To) : Mth.lerp(t, r.t2From, r.t2To);
       } else {
          return first ? r.t1To : r.t2To;
       }
@@ -1160,11 +1160,11 @@ public final class BattlefieldRoomBrowserAnimator {
    }
 
    static int maxScrollRow(int rowCount, int visibleRows, int extraRows) {
-      return rowCount <= 0 ? 0 : Mth.m_14045_(rowCount + extraRows - visibleRows, 0, rowCount - 1);
+      return rowCount <= 0 ? 0 : Mth.clamp(rowCount + extraRows - visibleRows, 0, rowCount - 1);
    }
 
    static int clampScrollRow(int desired, int rowCount, int visibleRows, int extraRows) {
-      return Mth.m_14045_(desired, 0, maxScrollRow(rowCount, visibleRows, extraRows));
+      return Mth.clamp(desired, 0, maxScrollRow(rowCount, visibleRows, extraRows));
    }
 
    static int scrollStep(int current, double delta, int rowCount, int visibleRows, int extraRows) {
@@ -1205,12 +1205,12 @@ public final class BattlefieldRoomBrowserAnimator {
    }
 
    static float ticketBarFraction(int tickets, int ticketsMax) {
-      return ticketsMax <= 0 ? 0.0F : Mth.m_14036_((float)tickets / ticketsMax, 0.0F, 1.0F) * 0.5F;
+      return ticketsMax <= 0 ? 0.0F : Mth.clamp((float)tickets / ticketsMax, 0.0F, 1.0F) * 0.5F;
    }
 
    static float fillPct(BattlefieldRoomDto d) {
       int denominator = d.running() ? d.max() : d.minToStart();
-      return denominator <= 0 ? 0.0F : Mth.m_14036_((float)d.cur() / denominator, 0.0F, 1.0F);
+      return denominator <= 0 ? 0.0F : Mth.clamp((float)d.cur() / denominator, 0.0F, 1.0F);
    }
 
    static String actionButtonLabel(boolean viewerIn) {
@@ -1318,18 +1318,18 @@ public final class BattlefieldRoomBrowserAnimator {
 
    private static int withAlpha(int argb, float alphaMul) {
       int baseA = argb >>> 24 & 0xFF;
-      int a = Math.round(baseA * Mth.m_14036_(alphaMul, 0.0F, 1.0F));
+      int a = Math.round(baseA * Mth.clamp(alphaMul, 0.0F, 1.0F));
       return argb & 16777215 | a << 24;
    }
 
    private static String fit(Font font, String text, int maxW) {
       String s = text == null ? "" : text;
-      if (font.m_92895_(s) <= maxW) {
+      if (font.width(s) <= maxW) {
          return s;
       }
 
-      int dots = font.m_92895_("..");
-      return font.m_92834_(s, Math.max(0, maxW - dots)) + "..";
+      int dots = font.width("..");
+      return font.plainSubstrByWidth(s, Math.max(0, maxW - dots)) + "..";
    }
 
    private static int thumbColor(String mapName) {
@@ -1339,7 +1339,7 @@ public final class BattlefieldRoomBrowserAnimator {
    }
 
    private static int blend(int base, int over, float t) {
-      float k = Mth.m_14036_(t, 0.0F, 1.0F);
+      float k = Mth.clamp(t, 0.0F, 1.0F);
       int br = base >> 16 & 0xFF;
       int bg = base >> 8 & 0xFF;
       int bb = base & 0xFF;
@@ -1394,9 +1394,9 @@ public final class BattlefieldRoomBrowserAnimator {
       }
 
       private void render(GuiGraphics gg, Font font, long now, int x, int y, int w, int color, boolean rightAlign) {
-         gg.m_280588_(x, y - 1, x + w, y + 9 + 2);
+         gg.enableScissor(x, y - 1, x + w, y + 9 + 2);
          this.drawUnclipped(gg, font, now, x, y, w, color, rightAlign);
-         gg.m_280618_();
+         gg.disableScissor();
       }
 
       private void drawUnclipped(GuiGraphics gg, Font font, long now, int x, int y, int w, int color, boolean rightAlign) {
@@ -1405,16 +1405,16 @@ public final class BattlefieldRoomBrowserAnimator {
             float v = this.anim.easedT(now);
             int newY = y + Math.round(h * this.dir * (1.0F - v));
             int oldY = y - Math.round(h * this.dir * v);
-            gg.m_280056_(font, this.prev, alignX(font, this.prev, x, w, rightAlign), oldY, color, false);
-            gg.m_280056_(font, this.text, alignX(font, this.text, x, w, rightAlign), newY, color, false);
+            gg.drawString(font, this.prev, alignX(font, this.prev, x, w, rightAlign), oldY, color, false);
+            gg.drawString(font, this.text, alignX(font, this.text, x, w, rightAlign), newY, color, false);
          } else {
             this.active = false;
-            gg.m_280056_(font, this.text, alignX(font, this.text, x, w, rightAlign), y, color, false);
+            gg.drawString(font, this.text, alignX(font, this.text, x, w, rightAlign), y, color, false);
          }
       }
 
       private static int alignX(Font font, String s, int x, int w, boolean rightAlign) {
-         return rightAlign ? x + w - font.m_92895_(s) : x;
+         return rightAlign ? x + w - font.width(s) : x;
       }
    }
 

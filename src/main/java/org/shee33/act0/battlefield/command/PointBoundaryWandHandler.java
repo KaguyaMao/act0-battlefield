@@ -32,23 +32,23 @@ public final class PointBoundaryWandHandler {
    }
 
    public static ItemStack createWand(int pointId, String pointName) {
-      ItemStack stack = new ItemStack(Items.f_42500_);
-      CompoundTag tag = stack.m_41784_();
-      tag.m_128379_("Act0PointBoundaryWand", true);
-      tag.m_128405_("Act0PointId", pointId);
-      stack.m_41714_(Component.m_237113_("§6据点多边形圈画工具 §7· " + pointName));
+      ItemStack stack = new ItemStack(Items.BONE);
+      CompoundTag tag = stack.getOrCreateTag();
+      tag.putBoolean("Act0PointBoundaryWand", true);
+      tag.putInt("Act0PointId", pointId);
+      stack.setHoverName(Component.literal("§6据点多边形圈画工具 §7· " + pointName));
       return stack;
    }
 
    private static boolean isWand(ItemStack stack) {
-      return !stack.m_41619_() && stack.m_41782_() && stack.m_41783_().m_128471_("Act0PointBoundaryWand");
+      return !stack.isEmpty() && stack.hasTag() && stack.getTag().getBoolean("Act0PointBoundaryWand");
    }
 
    public static void beginEditing(ServerPlayer player, ControlPointDef def) {
-      String dimension = player.m_284548_().m_46472_().m_135782_().toString();
-      SESSIONS.put(player.m_20148_(), new PointBoundaryWandHandler.Session(def.pointId(), dimension));
-      player.m_150109_().m_36054_(createWand(def.pointId(), def.name()));
-      player.m_213846_(Component.m_237113_("§a已开始圈画据点 §e" + def.name() + "§a：§f左键点击方块§a逐个添加顶点，§f右键点击§a完成闭合（至少 3 个顶点）。"));
+      String dimension = player.serverLevel().dimension().location().toString();
+      SESSIONS.put(player.getUUID(), new PointBoundaryWandHandler.Session(def.pointId(), dimension));
+      player.getInventory().add(createWand(def.pointId(), def.name()));
+      player.sendSystemMessage(Component.literal("§a已开始圈画据点 §e" + def.name() + "§a：§f左键点击方块§a逐个添加顶点，§f右键点击§a完成闭合（至少 3 个顶点）。"));
    }
 
    @SubscribeEvent
@@ -64,22 +64,22 @@ public final class PointBoundaryWandHandler {
    }
 
    private static void handleVertex(PlayerInteractEvent event) {
-      if (!event.getLevel().m_5776_() && event.getEntity() instanceof ServerPlayer player) {
-         PointBoundaryWandHandler.Session session = SESSIONS.get(player.m_20148_());
-         if (session != null && isWand(player.m_21120_(event.getHand()))) {
+      if (!event.getLevel().isClientSide() && event.getEntity() instanceof ServerPlayer player) {
+         PointBoundaryWandHandler.Session session = SESSIONS.get(player.getUUID());
+         if (session != null && isWand(player.getItemInHand(event.getHand()))) {
             event.setCanceled(true);
-            String dimension = event.getLevel().m_46472_().m_135782_().toString();
+            String dimension = event.getLevel().dimension().location().toString();
             if (!dimension.equals(session.dimension)) {
-               player.m_213846_(Component.m_237113_("§c请在开始圈画时的同一维度内点击顶点。"));
+               player.sendSystemMessage(Component.literal("§c请在开始圈画时的同一维度内点击顶点。"));
             } else {
                BlockPos pos = event.getPos();
                if (session.vertices.isEmpty() || !session.vertices.get(session.vertices.size() - 1).equals(pos)) {
-                  session.vertices.add(pos.m_7949_());
-                  player.m_284548_()
-                     .m_8767_(ParticleTypes.f_123810_, pos.m_123341_() + 0.5, pos.m_123342_() + 1.0, pos.m_123343_() + 0.5, 6, 0.25, 0.25, 0.25, 0.0);
-                  player.m_213846_(
-                     Component.m_237113_(
-                        "§a顶点 §f#" + session.vertices.size() + " §a已记录：§f(" + pos.m_123341_() + ", " + pos.m_123342_() + ", " + pos.m_123343_() + ") §7右键点击完成。"
+                  session.vertices.add(pos.immutable());
+                  player.serverLevel()
+                     .sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 6, 0.25, 0.25, 0.25, 0.0);
+                  player.sendSystemMessage(
+                     Component.literal(
+                        "§a顶点 §f#" + session.vertices.size() + " §a已记录：§f(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ") §7右键点击完成。"
                      )
                   );
                }
@@ -89,23 +89,23 @@ public final class PointBoundaryWandHandler {
    }
 
    private static void handleFinish(PlayerInteractEvent event) {
-      if (!event.getLevel().m_5776_() && event.getEntity() instanceof ServerPlayer player) {
-         PointBoundaryWandHandler.Session session = SESSIONS.get(player.m_20148_());
-         if (session != null && isWand(player.m_21120_(event.getHand()))) {
+      if (!event.getLevel().isClientSide() && event.getEntity() instanceof ServerPlayer player) {
+         PointBoundaryWandHandler.Session session = SESSIONS.get(player.getUUID());
+         if (session != null && isWand(player.getItemInHand(event.getHand()))) {
             event.setCanceled(true);
             if (session.vertices.size() < 3) {
-               player.m_213846_(Component.m_237113_("§c至少需要 3 个顶点才能构成多边形（当前 " + session.vertices.size() + " 个），继续左键添加。"));
+               player.sendSystemMessage(Component.literal("§c至少需要 3 个顶点才能构成多边形（当前 " + session.vertices.size() + " 个），继续左键添加。"));
             } else {
-               BattlefieldData data = BattlefieldData.get(player.m_284548_());
+               BattlefieldData data = BattlefieldData.get(player.serverLevel());
                ControlPointDef def = data.pointById(session.pointId);
                if (def == null) {
-                  player.m_213846_(Component.m_237113_("§c据点已不存在，圈画取消。"));
-                  SESSIONS.remove(player.m_20148_());
+                  player.sendSystemMessage(Component.literal("§c据点已不存在，圈画取消。"));
+                  SESSIONS.remove(player.getUUID());
                } else {
                   def.setBoundary(session.vertices);
-                  data.m_77762_();
-                  SESSIONS.remove(player.m_20148_());
-                  player.m_213846_(Component.m_237113_("§a据点 §e" + def.name() + "§a 的多边形边界已设置：" + session.vertices.size() + " 个顶点。"));
+                  data.setDirty();
+                  SESSIONS.remove(player.getUUID());
+                  player.sendSystemMessage(Component.literal("§a据点 §e" + def.name() + "§a 的多边形边界已设置：" + session.vertices.size() + " 个顶点。"));
                }
             }
          }

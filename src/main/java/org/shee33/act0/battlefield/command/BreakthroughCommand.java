@@ -27,35 +27,35 @@ public final class BreakthroughCommand {
    }
 
    public static LiteralArgumentBuilder<CommandSourceStack> tree() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                           "breakthrough"
                                        )
                                        .then(
-                                          ((LiteralArgumentBuilder)Commands.m_82127_("setup").requires(s -> s.m_6761_(2))).executes(BreakthroughCommand::setup)
+                                          ((LiteralArgumentBuilder)Commands.literal("setup").requires(s -> s.hasPermission(2))).executes(BreakthroughCommand::setup)
                                        ))
                                     .then(buildSectorBranch()))
                                  .then(
-                                    ((LiteralArgumentBuilder)Commands.m_82127_("base").requires(s -> s.m_6761_(2)))
+                                    ((LiteralArgumentBuilder)Commands.literal("base").requires(s -> s.hasPermission(2)))
                                        .then(
-                                          ((LiteralArgumentBuilder)Commands.m_82127_("set")
-                                                .then(Commands.m_82127_("attacker").executes(c -> setBase(c, Faction.ALPHA))))
-                                             .then(Commands.m_82127_("defender").executes(c -> setBase(c, Faction.BRAVO)))
+                                          ((LiteralArgumentBuilder)Commands.literal("set")
+                                                .then(Commands.literal("attacker").executes(c -> setBase(c, Faction.ALPHA))))
+                                             .then(Commands.literal("defender").executes(c -> setBase(c, Faction.BRAVO)))
                                        )
                                  ))
                               .then(
-                                 ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_(
+                                 ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                                       "map"
                                                    )
-                                                   .requires(s -> s.m_6761_(2)))
+                                                   .requires(s -> s.hasPermission(2)))
                                                 .then(
-                                                   Commands.m_82127_("name")
+                                                   Commands.literal("name")
                                                       .then(
-                                                         Commands.m_82129_("name", StringArgumentType.string())
+                                                         Commands.argument("name", StringArgumentType.string())
                                                             .then(
-                                                               Commands.m_82129_("faction1", StringArgumentType.string())
+                                                               Commands.argument("faction1", StringArgumentType.string())
                                                                   .suggests(BattlefieldCommand.FACTION_NAMES)
                                                                   .then(
-                                                                     Commands.m_82129_("faction2", StringArgumentType.string())
+                                                                     Commands.argument("faction2", StringArgumentType.string())
                                                                         .suggests(BattlefieldCommand.FACTION_NAMES)
                                                                         .executes(BreakthroughCommand::setMapName)
                                                                   )
@@ -63,76 +63,76 @@ public final class BreakthroughCommand {
                                                       )
                                                 ))
                                              .then(
-                                                Commands.m_82127_("factions")
+                                                Commands.literal("factions")
                                                    .then(
-                                                      Commands.m_82129_("faction1", StringArgumentType.string())
+                                                      Commands.argument("faction1", StringArgumentType.string())
                                                          .suggests(BattlefieldCommand.FACTION_NAMES)
                                                          .then(
-                                                            Commands.m_82129_("faction2", StringArgumentType.string())
+                                                            Commands.argument("faction2", StringArgumentType.string())
                                                                .suggests(BattlefieldCommand.FACTION_NAMES)
                                                                .executes(BreakthroughCommand::setFactions)
                                                          )
                                                    )
                                              ))
                                           .then(
-                                             Commands.m_82127_("minplayers")
+                                             Commands.literal("minplayers")
                                                 .then(
-                                                   Commands.m_82129_("value", IntegerArgumentType.integer(0, 128)).executes(BreakthroughCommand::setMinPlayers)
+                                                   Commands.argument("value", IntegerArgumentType.integer(0, 128)).executes(BreakthroughCommand::setMinPlayers)
                                                 )
                                           ))
                                        .then(
-                                          Commands.m_82127_("maxplayers")
-                                             .then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 128)).executes(BreakthroughCommand::setMaxPlayers))
+                                          Commands.literal("maxplayers")
+                                             .then(Commands.argument("value", IntegerArgumentType.integer(0, 128)).executes(BreakthroughCommand::setMaxPlayers))
                                        ))
-                                    .then(Commands.m_82127_("info").executes(BreakthroughCommand::mapInfo))
+                                    .then(Commands.literal("info").executes(BreakthroughCommand::mapInfo))
                               ))
                            .then(buildStartBranch()))
-                        .then(((LiteralArgumentBuilder)Commands.m_82127_("stop").requires(s -> s.m_6761_(2))).executes(BreakthroughCommand::stop)))
-                     .then(Commands.m_82127_("join").executes(BreakthroughCommand::join)))
+                        .then(((LiteralArgumentBuilder)Commands.literal("stop").requires(s -> s.hasPermission(2))).executes(BreakthroughCommand::stop)))
+                     .then(Commands.literal("join").executes(BreakthroughCommand::join)))
                   .then(
-                     Commands.m_82127_("quickjoin")
-                        .then(Commands.m_82129_("battle", StringArgumentType.greedyString()).executes(BreakthroughCommand::quickJoin))
+                     Commands.literal("quickjoin")
+                        .then(Commands.argument("battle", StringArgumentType.greedyString()).executes(BreakthroughCommand::quickJoin))
                   ))
-               .then(Commands.m_82127_("leave").executes(BreakthroughCommand::leave)))
+               .then(Commands.literal("leave").executes(BreakthroughCommand::leave)))
             .then(buildOrderBranch()))
-         .then(Commands.m_82127_("status").executes(BreakthroughCommand::status));
+         .then(Commands.literal("status").executes(BreakthroughCommand::status));
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildOrderBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)Commands.m_82127_("order")
-            .then(Commands.m_82127_("attack").then(Commands.m_82129_("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, true)))))
-         .then(Commands.m_82127_("defend").then(Commands.m_82129_("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, false))));
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)Commands.literal("order")
+            .then(Commands.literal("attack").then(Commands.argument("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, true)))))
+         .then(Commands.literal("defend").then(Commands.argument("pointId", IntegerArgumentType.integer(0)).executes(c -> setOrder(c, false))));
    }
 
    private static int setOrder(CommandContext<CommandSourceStack> c, boolean attack) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      BreakthroughMatch match = Act0Battlefield.BREAKTHROUGH_MANAGER.activeContaining(player.m_20148_());
-      if (match == null || !match.contains(player.m_20148_())) {
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      BreakthroughMatch match = Act0Battlefield.BREAKTHROUGH_MANAGER.activeContaining(player.getUUID());
+      if (match == null || !match.contains(player.getUUID())) {
          feedback(c, "§7当前未加入任何对局。");
          return 0;
-      } else if (!match.isSquadLeader(player.m_20148_())) {
+      } else if (!match.isSquadLeader(player.getUUID())) {
          feedback(c, "§c只有小队长可以下达命令。");
          return 0;
       } else {
          int pointId = IntegerArgumentType.getInteger(c, "pointId");
-         String result = match.setSquadOrder(player.m_20148_(), pointId, attack);
+         String result = match.setSquadOrder(player.getUUID(), pointId, attack);
          feedback(c, result != null ? result : "§a命令已下达。");
          return result != null ? 0 : 1;
       }
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildStartBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_("start")
-               .requires(s -> s.m_6761_(2)))
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("start")
+               .requires(s -> s.hasPermission(2)))
             .executes(c -> start(c, -1, null, null)))
          .then(
-            ((RequiredArgumentBuilder)Commands.m_82129_("tickets", IntegerArgumentType.integer(1, 100000))
+            ((RequiredArgumentBuilder)Commands.argument("tickets", IntegerArgumentType.integer(1, 100000))
                   .executes(c -> start(c, IntegerArgumentType.getInteger(c, "tickets"), null, null)))
                .then(
-                  ((RequiredArgumentBuilder)Commands.m_82129_("name", StringArgumentType.string())
+                  ((RequiredArgumentBuilder)Commands.argument("name", StringArgumentType.string())
                         .executes(c -> start(c, IntegerArgumentType.getInteger(c, "tickets"), StringArgumentType.getString(c, "name"), null)))
                      .then(
-                        Commands.m_82129_("template", StringArgumentType.string())
+                        Commands.argument("template", StringArgumentType.string())
                            .executes(
                               c -> start(
                                  c,
@@ -147,20 +147,20 @@ public final class BreakthroughCommand {
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildSectorBranch() {
-      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_("sector")
-                  .requires(s -> s.m_6761_(2)))
+      return (LiteralArgumentBuilder<CommandSourceStack>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("sector")
+                  .requires(s -> s.hasPermission(2)))
                .then(
-                  Commands.m_82127_("add")
+                  Commands.literal("add")
                      .then(
-                        Commands.m_82129_("id", IntegerArgumentType.integer(0))
+                        Commands.argument("id", IntegerArgumentType.integer(0))
                            .then(
-                              Commands.m_82129_("name", StringArgumentType.string())
-                                 .then(Commands.m_82129_("pointIds", StringArgumentType.greedyString()).executes(BreakthroughCommand::sectorAdd))
+                              Commands.argument("name", StringArgumentType.string())
+                                 .then(Commands.argument("pointIds", StringArgumentType.greedyString()).executes(BreakthroughCommand::sectorAdd))
                            )
                      )
                ))
-            .then(Commands.m_82127_("list").executes(BreakthroughCommand::sectorList)))
-         .then(Commands.m_82127_("remove").then(Commands.m_82129_("id", IntegerArgumentType.integer(0)).executes(BreakthroughCommand::sectorRemove)));
+            .then(Commands.literal("list").executes(BreakthroughCommand::sectorList)))
+         .then(Commands.literal("remove").then(Commands.argument("id", IntegerArgumentType.integer(0)).executes(BreakthroughCommand::sectorRemove)));
    }
 
    private static int setup(CommandContext<CommandSourceStack> c) {
@@ -169,20 +169,20 @@ public final class BreakthroughCommand {
    }
 
    private static int setBase(CommandContext<CommandSourceStack> c, Faction faction) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      ServerLevel level = player.m_284548_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      ServerLevel level = player.serverLevel();
       BattlefieldData.get(level)
-         .setBase(faction, new BattlefieldData.BaseSpawn(player.m_20185_(), player.m_20186_(), player.m_20189_(), player.m_146908_(), player.m_146909_()));
+         .setBase(faction, new BattlefieldData.BaseSpawn(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
       feedback(c, "§a已把 " + BattlefieldCommand.namesOf(level).colored(faction) + " §a的基地设在你当前位置。");
       return 1;
    }
 
    private static int setMapName(CommandContext<CommandSourceStack> c) {
-      return BattlefieldCommand.setMapName(c, ((CommandSourceStack)c.getSource()).m_81372_());
+      return BattlefieldCommand.setMapName(c, ((CommandSourceStack)c.getSource()).getLevel());
    }
 
    private static int setFactions(CommandContext<CommandSourceStack> c) {
-      return BattlefieldCommand.setFactions(c, ((CommandSourceStack)c.getSource()).m_81372_());
+      return BattlefieldCommand.setFactions(c, ((CommandSourceStack)c.getSource()).getLevel());
    }
 
    private static int sectorAdd(CommandContext<CommandSourceStack> c) {
@@ -198,13 +198,13 @@ public final class BreakthroughCommand {
          return 0;
       }
 
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81372_()).addSector(new Sector(id, pointIds, name));
+      BattlefieldData.get(((CommandSourceStack)c.getSource()).getLevel()).addSector(new Sector(id, pointIds, name));
       feedback(c, "§a已登记区域 §e#" + id + " " + name + " §a（据点 " + pointIds + "）。");
       return 1;
    }
 
    private static int sectorList(CommandContext<CommandSourceStack> c) {
-      List<Sector> sectors = BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81372_()).sectors();
+      List<Sector> sectors = BattlefieldData.get(((CommandSourceStack)c.getSource()).getLevel()).sectors();
       if (sectors.isEmpty()) {
          feedback(c, "§7当前世界没有突破模式区域。");
          return 1;
@@ -221,7 +221,7 @@ public final class BreakthroughCommand {
 
    private static int sectorRemove(CommandContext<CommandSourceStack> c) {
       int id = IntegerArgumentType.getInteger(c, "id");
-      BattlefieldData data = BattlefieldData.get(((CommandSourceStack)c.getSource()).m_81372_());
+      BattlefieldData data = BattlefieldData.get(((CommandSourceStack)c.getSource()).getLevel());
       if (data.sectorById(id) == null) {
          feedback(c, "§c找不到编号为 " + id + " 的区域。");
          return 0;
@@ -234,7 +234,7 @@ public final class BreakthroughCommand {
 
    private static int start(CommandContext<CommandSourceStack> c, int tickets, String name, String template) {
       BreakthroughRules rules = tickets < 0 ? BreakthroughRules.standard() : new BreakthroughRules.Builder().startingTickets(tickets).build();
-      String error = Act0Battlefield.BREAKTHROUGH_MANAGER.start(((CommandSourceStack)c.getSource()).m_81372_(), rules, name, template);
+      String error = Act0Battlefield.BREAKTHROUGH_MANAGER.start(((CommandSourceStack)c.getSource()).getLevel(), rules, name, template);
       if (error != null) {
          feedback(c, error);
          return 0;
@@ -247,13 +247,13 @@ public final class BreakthroughCommand {
    }
 
    private static int stop(CommandContext<CommandSourceStack> c) {
-      boolean stopped = Act0Battlefield.BREAKTHROUGH_MANAGER.stop(((CommandSourceStack)c.getSource()).m_81372_());
+      boolean stopped = Act0Battlefield.BREAKTHROUGH_MANAGER.stop(((CommandSourceStack)c.getSource()).getLevel());
       feedback(c, stopped ? "§7已停止当前突破对局。" : "§7当前世界没有进行中的突破对局。");
       return stopped ? 1 : 0;
    }
 
    private static int setMinPlayers(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int value = IntegerArgumentType.getInteger(c, "value");
       BattlefieldData data = BattlefieldData.get(level);
       if (value > 0) {
@@ -266,12 +266,12 @@ public final class BreakthroughCommand {
 
       data.setMinPlayersToStart(value);
       feedback(c, value > 0 ? "§a本地图自动开始人数已设为 §e" + value : "§7本地图自动开始人数已清除，跟随全局配置（当前 " + BattlefieldConfig.MIN_PLAYERS_TO_START.get() + "）");
-      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).m_81377_());
+      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).getServer());
       return 1;
    }
 
    private static int setMaxPlayers(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81375_().m_284548_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       int value = IntegerArgumentType.getInteger(c, "value");
       BattlefieldData data = BattlefieldData.get(level);
       if (value > 0) {
@@ -284,16 +284,16 @@ public final class BreakthroughCommand {
 
       data.setMaxPlayers(value);
       feedback(c, value > 0 ? "§a本地图人数上限已设为 §e" + value : "§7本地图人数上限已清除，跟随全局配置（当前 " + BattlefieldConfig.MAX_PLAYERS.get() + "）");
-      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).m_81377_());
+      Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).getServer());
       return 1;
    }
 
    private static int mapInfo(CommandContext<CommandSourceStack> c) {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).m_81372_();
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getLevel();
       BattlefieldData data = BattlefieldData.get(level);
       int min = data.effectiveMinPlayers((Integer)BattlefieldConfig.MIN_PLAYERS_TO_START.get());
       int max = data.effectiveMaxPlayers((Integer)BattlefieldConfig.MAX_PLAYERS.get());
-      feedback(c, "§7地图 §e" + (data.mapName().isBlank() ? level.m_46472_().m_135782_() : data.mapName()));
+      feedback(c, "§7地图 §e" + (data.mapName().isBlank() ? level.dimension().location() : data.mapName()));
       BattlefieldCommand.reportFactions(c, data.factionNames());
       feedback(c, "§7自动开始人数：§e" + min + (data.minPlayersToStartRaw() > 0 ? " §7(本地图自定义)" : " §7(跟随全局)"));
       feedback(c, "§7人数上限：§e" + max + (data.maxPlayersRaw() > 0 ? " §7(本地图自定义)" : " §7(跟随全局)"));
@@ -301,39 +301,39 @@ public final class BreakthroughCommand {
    }
 
    private static int join(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
-      Faction faction = Act0Battlefield.BREAKTHROUGH_MANAGER.join(player.m_284548_(), player);
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      Faction faction = Act0Battlefield.BREAKTHROUGH_MANAGER.join(player.serverLevel(), player);
       if (faction == null) {
          feedback(c, "§c该突破对局已满员，无法加入。");
          return 0;
       } else {
-         feedback(c, "§a已加入 " + BattlefieldCommand.namesOf(player.m_284548_()).colored(faction) + "§a，等待开局。");
+         feedback(c, "§a已加入 " + BattlefieldCommand.namesOf(player.serverLevel()).colored(faction) + "§a，等待开局。");
          return 1;
       }
    }
 
    private static int quickJoin(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Act0Battlefield.BREAKTHROUGH_MANAGER.quickJoin(player, StringArgumentType.getString(c, "battle"));
       return 1;
    }
 
    private static int leave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)c.getSource()).m_81375_();
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       if (Act0Battlefield.BREAKTHROUGH_MANAGER.leave(player)) {
          feedback(c, "§7已退出当前突破对局。");
          return 1;
       } else {
-         Act0Battlefield.BREAKTHROUGH_MANAGER.leaveLobby(player.m_20148_());
-         Act0Battlefield.BREAKTHROUGH_MANAGER.broadcastStatus(player.m_20194_());
-         Act0Battlefield.broadcastRoomList(player.m_20194_());
+         Act0Battlefield.BREAKTHROUGH_MANAGER.leaveLobby(player.getUUID());
+         Act0Battlefield.BREAKTHROUGH_MANAGER.broadcastStatus(player.getServer());
+         Act0Battlefield.broadcastRoomList(player.getServer());
          feedback(c, "§7已退出突破模式候选名单。");
          return 1;
       }
    }
 
    private static int status(CommandContext<CommandSourceStack> c) {
-      BreakthroughMatch active = Act0Battlefield.BREAKTHROUGH_MANAGER.activeFor(((CommandSourceStack)c.getSource()).m_81372_());
+      BreakthroughMatch active = Act0Battlefield.BREAKTHROUGH_MANAGER.activeFor(((CommandSourceStack)c.getSource()).getLevel());
       if (active != null) {
          feedback(
             c,
@@ -368,6 +368,6 @@ public final class BreakthroughCommand {
    }
 
    private static void feedback(CommandContext<CommandSourceStack> c, String msg) {
-      ((CommandSourceStack)c.getSource()).m_243053_(Component.m_237113_(msg));
+      ((CommandSourceStack)c.getSource()).sendSystemMessage(Component.literal(msg));
    }
 }

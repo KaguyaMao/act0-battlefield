@@ -17,11 +17,11 @@ public final class SpotEnemyPacket {
    }
 
    public static void encode(SpotEnemyPacket msg, FriendlyByteBuf buf) {
-      buf.m_130130_(msg.targetId);
+      buf.writeVarInt(msg.targetId);
    }
 
    public static SpotEnemyPacket decode(FriendlyByteBuf buf) {
-      return new SpotEnemyPacket(buf.m_130242_());
+      return new SpotEnemyPacket(buf.readVarInt());
    }
 
    public static void handle(SpotEnemyPacket msg, Supplier<Context> ctx) {
@@ -32,7 +32,7 @@ public final class SpotEnemyPacket {
             try {
                Act0Battlefield.manager().spotEnemy(player, msg.targetId);
             } catch (Throwable t) {
-               LOGGER.warn("SpotEnemyPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("SpotEnemyPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

@@ -12,6 +12,6 @@ public final class AmmoBoxItem extends DeployableBoxItem {
 
    @Override
    protected ItemStack displayStack() {
-      return new ItemStack(Items.f_42009_);
+      return new ItemStack(Items.CHEST);
    }
 }

@@ -8,9 +8,9 @@ public record ClassPresetsDto(String classId, String selectedPresetId, List<Load
    private static final int MAX_PRESETS = 64;
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130070_(this.classId);
-      buf.m_130070_(this.selectedPresetId);
-      buf.m_130130_(this.presets.size());
+      buf.writeUtf(this.classId);
+      buf.writeUtf(this.selectedPresetId);
+      buf.writeVarInt(this.presets.size());
 
       for (LoadoutPresetPreviewDto p : this.presets) {
          p.encode(buf);
@@ -18,9 +18,9 @@ public record ClassPresetsDto(String classId, String selectedPresetId, List<Load
    }
 
    public static ClassPresetsDto decode(FriendlyByteBuf buf) {
-      String classId = buf.m_130277_();
-      String selectedPresetId = buf.m_130277_();
-      int n = Math.max(0, Math.min(buf.m_130242_(), 64));
+      String classId = buf.readUtf();
+      String selectedPresetId = buf.readUtf();
+      int n = Math.max(0, Math.min(buf.readVarInt(), 64));
       List<LoadoutPresetPreviewDto> presets = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {

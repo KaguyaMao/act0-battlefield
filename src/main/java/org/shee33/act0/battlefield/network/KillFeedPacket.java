@@ -23,15 +23,15 @@ public final class KillFeedPacket {
    }
 
    public static void encode(KillFeedPacket msg, FriendlyByteBuf buf) {
-      buf.m_130070_(msg.killer);
-      buf.m_130070_(msg.victim);
-      buf.m_130130_(msg.killerFaction);
-      buf.m_130130_(msg.victimFaction);
-      buf.m_130070_(msg.weapon);
+      buf.writeUtf(msg.killer);
+      buf.writeUtf(msg.victim);
+      buf.writeVarInt(msg.killerFaction);
+      buf.writeVarInt(msg.victimFaction);
+      buf.writeUtf(msg.weapon);
    }
 
    public static KillFeedPacket decode(FriendlyByteBuf buf) {
-      return new KillFeedPacket(buf.m_130277_(), buf.m_130277_(), buf.m_130242_(), buf.m_130242_(), buf.m_130277_());
+      return new KillFeedPacket(buf.readUtf(), buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readUtf());
    }
 
    public static void handle(KillFeedPacket msg, Supplier<Context> ctx) {

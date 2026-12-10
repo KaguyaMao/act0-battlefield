@@ -24,33 +24,33 @@ public final class BotConnection extends Connection {
       return connection;
    }
 
-   public void m_129512_(Packet<?> packet) {
+   public void send(Packet<?> packet) {
    }
 
-   public void m_243124_(Packet<?> packet, @Nullable PacketSendListener listener) {
+   public void send(Packet<?> packet, @Nullable PacketSendListener listener) {
    }
 
-   public void m_129483_() {
+   public void tick() {
    }
 
-   public boolean m_129536_() {
+   public boolean isConnected() {
       return true;
    }
 
-   public boolean m_129537_() {
+   public boolean isConnecting() {
       return false;
    }
 
-   public SocketAddress m_129523_() {
+   public SocketAddress getRemoteAddress() {
       return FAKE_ADDRESS;
    }
 
-   public void m_129507_(Component reason) {
+   public void disconnect(Component reason) {
    }
 
-   public void m_129540_() {
+   public void setReadOnly() {
    }
 
-   public void m_129541_() {
+   public void handleDisconnection() {
    }
 }

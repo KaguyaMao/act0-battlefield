@@ -27,26 +27,26 @@ public final class RelativeTeamSync {
       ServerPlayer viewer, Collection<UUID> players, Function<UUID, ServerPlayer> playerResolver, Function<UUID, RelativeTeamSync.Relation> relationResolver
    ) {
       if (viewer != null && players != null) {
-         UUID vId = viewer.m_20148_();
+         UUID vId = viewer.getUUID();
          String vKey = vId.toString();
          boolean firstTime = initializedViewers.add(vKey);
          String fName = teamName(viewer, 'F');
          String dName = teamName(viewer, 'D');
          String eName = teamName(viewer, 'E');
          Scoreboard board = new Scoreboard();
-         PlayerTeam friendly = board.m_83492_(fName);
-         friendly.m_83351_(ChatFormatting.BLUE);
-         friendly.m_83346_(Visibility.ALWAYS);
-         PlayerTeam friendlyDowned = board.m_83492_(dName);
-         friendlyDowned.m_83351_(ChatFormatting.GOLD);
-         friendlyDowned.m_83346_(Visibility.ALWAYS);
-         PlayerTeam enemy = board.m_83492_(eName);
-         enemy.m_83351_(ChatFormatting.RED);
-         enemy.m_83346_(Visibility.NEVER);
+         PlayerTeam friendly = board.addPlayerTeam(fName);
+         friendly.setColor(ChatFormatting.BLUE);
+         friendly.setNameTagVisibility(Visibility.ALWAYS);
+         PlayerTeam friendlyDowned = board.addPlayerTeam(dName);
+         friendlyDowned.setColor(ChatFormatting.GOLD);
+         friendlyDowned.setNameTagVisibility(Visibility.ALWAYS);
+         PlayerTeam enemy = board.addPlayerTeam(eName);
+         enemy.setColor(ChatFormatting.RED);
+         enemy.setNameTagVisibility(Visibility.NEVER);
          if (firstTime) {
-            viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179332_(friendly, true));
-            viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179332_(friendlyDowned, true));
-            viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179332_(enemy, true));
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(friendly, true));
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(friendlyDowned, true));
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(enemy, true));
          }
 
          Map<UUID, RelativeTeamSync.Relation> lastKnown = lastKnownMembers.get(vId);
@@ -61,14 +61,14 @@ public final class RelativeTeamSync {
                   RelativeTeamSync.Relation previous = lastKnown == null ? null : lastKnown.get(id);
                   if (previous != relation) {
                      if (previous != null) {
-                        viewer.f_8906_
-                           .m_9829_(
-                              ClientboundSetPlayerTeamPacket.m_179328_(teamFor(previous, friendly, friendlyDowned, enemy), target.m_6302_(), Action.REMOVE)
+                        viewer.connection
+                           .send(
+                              ClientboundSetPlayerTeamPacket.createPlayerPacket(teamFor(previous, friendly, friendlyDowned, enemy), target.getScoreboardName(), Action.REMOVE)
                            );
                      }
 
-                     viewer.f_8906_
-                        .m_9829_(ClientboundSetPlayerTeamPacket.m_179328_(teamFor(relation, friendly, friendlyDowned, enemy), target.m_6302_(), Action.ADD));
+                     viewer.connection
+                        .send(ClientboundSetPlayerTeamPacket.createPlayerPacket(teamFor(relation, friendly, friendlyDowned, enemy), target.getScoreboardName(), Action.ADD));
                   }
                }
             }
@@ -80,9 +80,9 @@ public final class RelativeTeamSync {
                if (!nextKnown.containsKey(id)) {
                   ServerPlayer target = playerResolver.apply(id);
                   if (target != null) {
-                     viewer.f_8906_
-                        .m_9829_(
-                           ClientboundSetPlayerTeamPacket.m_179328_(teamFor(e.getValue(), friendly, friendlyDowned, enemy), target.m_6302_(), Action.REMOVE)
+                     viewer.connection
+                        .send(
+                           ClientboundSetPlayerTeamPacket.createPlayerPacket(teamFor(e.getValue(), friendly, friendlyDowned, enemy), target.getScoreboardName(), Action.REMOVE)
                         );
                   }
                }
@@ -103,36 +103,36 @@ public final class RelativeTeamSync {
 
    public static void clear(ServerPlayer viewer) {
       if (viewer != null) {
-         UUID vId = viewer.m_20148_();
+         UUID vId = viewer.getUUID();
          initializedViewers.remove(vId.toString());
          lastKnownMembers.remove(vId);
          Scoreboard board = new Scoreboard();
-         PlayerTeam f = board.m_83492_(teamName(viewer, 'F'));
-         PlayerTeam d = board.m_83492_(teamName(viewer, 'D'));
-         PlayerTeam e = board.m_83492_(teamName(viewer, 'E'));
-         viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179326_(f));
-         viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179326_(d));
-         viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179326_(e));
+         PlayerTeam f = board.addPlayerTeam(teamName(viewer, 'F'));
+         PlayerTeam d = board.addPlayerTeam(teamName(viewer, 'D'));
+         PlayerTeam e = board.addPlayerTeam(teamName(viewer, 'E'));
+         viewer.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(f));
+         viewer.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(d));
+         viewer.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(e));
       }
    }
 
    public static void removeTarget(ServerPlayer viewer, ServerPlayer target) {
       if (viewer != null && target != null) {
-         UUID vId = viewer.m_20148_();
-         UUID tId = target.m_20148_();
+         UUID vId = viewer.getUUID();
+         UUID tId = target.getUUID();
          Map<UUID, RelativeTeamSync.Relation> lastKnown = lastKnownMembers.get(vId);
          if (lastKnown != null) {
             lastKnown.remove(tId);
          }
 
          Scoreboard board = new Scoreboard();
-         PlayerTeam f = board.m_83492_(teamName(viewer, 'F'));
-         PlayerTeam d = board.m_83492_(teamName(viewer, 'D'));
-         PlayerTeam e = board.m_83492_(teamName(viewer, 'E'));
-         String name = target.m_6302_();
-         viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179328_(f, name, Action.REMOVE));
-         viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179328_(d, name, Action.REMOVE));
-         viewer.f_8906_.m_9829_(ClientboundSetPlayerTeamPacket.m_179328_(e, name, Action.REMOVE));
+         PlayerTeam f = board.addPlayerTeam(teamName(viewer, 'F'));
+         PlayerTeam d = board.addPlayerTeam(teamName(viewer, 'D'));
+         PlayerTeam e = board.addPlayerTeam(teamName(viewer, 'E'));
+         String name = target.getScoreboardName();
+         viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(f, name, Action.REMOVE));
+         viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(d, name, Action.REMOVE));
+         viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(e, name, Action.REMOVE));
       }
    }
 
@@ -144,7 +144,7 @@ public final class RelativeTeamSync {
    }
 
    private static String teamName(ServerPlayer viewer, char suffix) {
-      String base = "bf" + Integer.toHexString(viewer.m_20148_().hashCode()) + suffix;
+      String base = "bf" + Integer.toHexString(viewer.getUUID().hashCode()) + suffix;
       return base.length() <= 16 ? base : base.substring(0, 16);
    }
 

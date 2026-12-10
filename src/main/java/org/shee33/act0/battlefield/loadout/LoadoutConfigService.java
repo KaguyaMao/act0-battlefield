@@ -30,23 +30,23 @@ public final class LoadoutConfigService {
          return LoadoutConfigDto.empty();
       }
 
-      List<String> mapNames = ArenaKey.knownNames(player.f_8924_);
+      List<String> mapNames = ArenaKey.knownNames(player.server);
       if (mapNames.isEmpty()) {
          return LoadoutConfigDto.empty();
       }
 
-      String mapName = ArenaKey.resolve(player.f_8924_, requestedMap);
+      String mapName = ArenaKey.resolve(player.server, requestedMap);
       if (mapName == null) {
          mapName = mapNames.get(0);
       }
 
-      ServerLevel level = ArenaKey.levelFor(player.f_8924_, mapName);
+      ServerLevel level = ArenaKey.levelFor(player.server, mapName);
       if (level == null) {
          return LoadoutConfigDto.empty();
       }
 
       BattlefieldData data = BattlefieldData.get(level);
-      PlayerLoadoutStore.PlayerMapSelection sel = PlayerLoadoutStore.get(player.f_8924_).selection(player.m_20148_(), mapName);
+      PlayerLoadoutStore.PlayerMapSelection sel = PlayerLoadoutStore.get(player.server).selection(player.getUUID(), mapName);
       List<FactionPresetsDto> factions = new ArrayList<>(Faction.values().length);
 
       for (Faction faction : Faction.values()) {
@@ -98,9 +98,9 @@ public final class LoadoutConfigService {
       ServerPlayer player, @Nullable String mapName, @Nullable String factionId, @Nullable String classId, @Nullable String presetId
    ) {
       if (player != null) {
-         String resolvedMap = ArenaKey.resolve(player.f_8924_, mapName);
+         String resolvedMap = ArenaKey.resolve(player.server, mapName);
          if (resolvedMap == null) {
-            resolvedMap = ArenaKey.of(player.m_284548_());
+            resolvedMap = ArenaKey.of(player.serverLevel());
          }
 
          Faction faction = parseFaction(factionId);
@@ -109,7 +109,7 @@ public final class LoadoutConfigService {
             && faction != null
             && soldierClass != null
             && BattlefieldLoadoutService.setPresetSelection(player, resolvedMap, faction, soldierClass, presetId)) {
-            PlayerLoadoutStore.get(player.f_8924_).setSelectedClass(player.m_20148_(), resolvedMap, soldierClass);
+            PlayerLoadoutStore.get(player.server).setSelectedClass(player.getUUID(), resolvedMap, soldierClass);
          }
 
          BattlefieldNetwork.sendLoadoutConfig(player, snapshot(player, resolvedMap != null ? resolvedMap : mapName));
@@ -122,10 +122,10 @@ public final class LoadoutConfigService {
 
    public static void selectClass(ServerPlayer player, @Nullable String mapName, @Nullable String classId) {
       if (player != null) {
-         String resolvedMap = ArenaKey.resolve(player.f_8924_, mapName);
+         String resolvedMap = ArenaKey.resolve(player.server, mapName);
          SoldierClass soldierClass = SoldierClass.byId(classId);
          if (resolvedMap != null && soldierClass != null) {
-            PlayerLoadoutStore.get(player.f_8924_).setSelectedClass(player.m_20148_(), resolvedMap, soldierClass);
+            PlayerLoadoutStore.get(player.server).setSelectedClass(player.getUUID(), resolvedMap, soldierClass);
          }
 
          BattlefieldNetwork.sendLoadoutConfig(player, snapshot(player, resolvedMap != null ? resolvedMap : mapName));

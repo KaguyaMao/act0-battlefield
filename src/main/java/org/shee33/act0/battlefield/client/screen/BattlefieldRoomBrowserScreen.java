@@ -15,10 +15,10 @@ public final class BattlefieldRoomBrowserScreen extends Screen {
    private int pollTicks;
 
    public BattlefieldRoomBrowserScreen() {
-      super(Component.m_237113_("对局浏览器"));
+      super(Component.literal("对局浏览器"));
    }
 
-   protected void m_7856_() {
+   protected void init() {
       this.pollTicks = 0;
       requestRoomList();
    }
@@ -27,15 +27,15 @@ public final class BattlefieldRoomBrowserScreen extends Screen {
       this.animator.onRoomsUpdated();
    }
 
-   public void m_86600_() {
+   public void tick() {
       if (++this.pollTicks >= 40) {
          this.pollTicks = 0;
          requestRoomList();
       }
    }
 
-   public void m_88315_(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-      this.animator.render(gg, this.f_96547_, this.f_96543_, this.f_96544_, mouseX, mouseY);
+   public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+      this.animator.render(gg, this.font, this.width, this.height, mouseX, mouseY);
       BattlefieldRoomBrowserAnimator.RoomActionRequest action = this.animator.pollPendingAction();
       if (action != null) {
          this.dispatch(action);
@@ -43,9 +43,9 @@ public final class BattlefieldRoomBrowserScreen extends Screen {
    }
 
    private void dispatch(BattlefieldRoomBrowserAnimator.RoomActionRequest action) {
-      LocalPlayer player = Minecraft.m_91087_().f_91074_;
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
-         this.m_7379_();
+         this.onClose();
       } else {
          boolean breakthrough = action.breakthrough();
 
@@ -53,9 +53,9 @@ public final class BattlefieldRoomBrowserScreen extends Screen {
             case JOIN -> (breakthrough ? "aew1 breakthrough quickjoin" : "aew1 quickjoin") + " \"" + action.roomKey() + "\"";
             case LEAVE -> breakthrough ? "aew1 breakthrough leave" : "aew1 leave";
          };
-         player.f_108617_.m_246623_(command);
+         player.connection.sendCommand(command);
          if (action.closesBrowser()) {
-            this.m_7379_();
+            this.onClose();
          }
       }
    }
@@ -64,15 +64,15 @@ public final class BattlefieldRoomBrowserScreen extends Screen {
       BattlefieldNetwork.CHANNEL.sendToServer(new RequestBattlefieldRoomListPacket());
    }
 
-   public boolean m_6375_(double mouseX, double mouseY, int button) {
-      return button == 0 && this.animator.handleClick(mouseX, mouseY) ? true : super.m_6375_(mouseX, mouseY, button);
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
+      return button == 0 && this.animator.handleClick(mouseX, mouseY) ? true : super.mouseClicked(mouseX, mouseY, button);
    }
 
-   public boolean m_6050_(double mouseX, double mouseY, double delta) {
-      return this.animator.isInListRegion(mouseX, mouseY) && this.animator.handleScroll(delta) ? true : super.m_6050_(mouseX, mouseY, delta);
+   public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+      return this.animator.isInListRegion(mouseX, mouseY) && this.animator.handleScroll(delta) ? true : super.mouseScrolled(mouseX, mouseY, delta);
    }
 
-   public boolean m_7043_() {
+   public boolean isPauseScreen() {
       return false;
    }
 }

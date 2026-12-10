@@ -43,31 +43,31 @@ public final class DeployableGroundOverlay {
       if (event.getStage() == Stage.AFTER_PARTICLES) {
          List<DeployableDto> deployables = ClientDeployables.get();
          if (!deployables.isEmpty()) {
-            Minecraft mc = Minecraft.m_91087_();
-            if (mc.f_91074_ != null && !mc.f_91066_.f_92062_) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && !mc.options.hideGui) {
                double sinceSnapshot = trackSnapshot(deployables);
-               Vec3 cam = event.getCamera().m_90583_();
+               Vec3 cam = event.getCamera().getPosition();
                PoseStack pose = event.getPoseStack();
-               BufferSource buffer = mc.m_91269_().m_110104_();
-               VertexConsumer consumer = buffer.m_6299_(DeployableGroundOverlay.GroundDisc.TYPE);
+               BufferSource buffer = mc.renderBuffers().bufferSource();
+               VertexConsumer consumer = buffer.getBuffer(DeployableGroundOverlay.GroundDisc.TYPE);
 
                for (DeployableDto deployable : deployables) {
-                  double dx = deployable.x() - cam.f_82479_;
-                  double dy = deployable.y() - cam.f_82480_;
-                  double dz = deployable.z() - cam.f_82481_;
+                  double dx = deployable.x() - cam.x;
+                  double dy = deployable.y() - cam.y;
+                  double dz = deployable.z() - cam.z;
                   if (!(dx * dx + dy * dy + dz * dz > 9216.0)) {
                      float fade = fadeFactor(deployable.remainingTicks(), sinceSnapshot);
                      if (!(fade <= 0.0F)) {
                         int rgb = DeployableKind.byId(deployable.kind()) == DeployableKind.MEDIC ? 9427360 : 15254378;
-                        pose.m_85836_();
-                        pose.m_85837_(dx, dy + 0.02, dz);
-                        drawDisc(consumer, pose.m_85850_().m_252922_(), rgb, fade);
-                        pose.m_85849_();
+                        pose.pushPose();
+                        pose.translate(dx, dy + 0.02, dz);
+                        drawDisc(consumer, pose.last().pose(), rgb, fade);
+                        pose.popPose();
                      }
                   }
                }
 
-               buffer.m_109912_(DeployableGroundOverlay.GroundDisc.TYPE);
+               buffer.endBatch(DeployableGroundOverlay.GroundDisc.TYPE);
             }
          }
       }
@@ -103,7 +103,7 @@ public final class DeployableGroundOverlay {
    }
 
    private static void vertex(VertexConsumer consumer, Matrix4f matrix, double x, double z, int rgb, int alpha) {
-      consumer.m_252986_(matrix, (float)x, 0.0F, (float)z).m_6122_(rgb >>> 16 & 0xFF, rgb >>> 8 & 0xFF, rgb & 0xFF, alpha).m_5752_();
+      consumer.vertex(matrix, (float)x, 0.0F, (float)z).color(rgb >>> 16 & 0xFF, rgb >>> 8 & 0xFF, rgb & 0xFF, alpha).endVertex();
    }
 
    private static int scaledAlpha(int base, float fade) {
@@ -129,18 +129,18 @@ public final class DeployableGroundOverlay {
 
    private static final class GroundDisc extends RenderType {
       private static final int BUFFER_BYTES = 9216;
-      private static final RenderType TYPE = RenderType.m_173215_(
+      private static final RenderType TYPE = RenderType.create(
          "act0_battlefield:deployable_ground_disc",
-         DefaultVertexFormat.f_85815_,
+         DefaultVertexFormat.POSITION_COLOR,
          Mode.TRIANGLES,
          9216,
          false,
          false,
-         CompositeState.m_110628_().m_173292_(f_173104_).m_110685_(f_110139_).m_110663_(f_110113_).m_110687_(f_110115_).m_110661_(f_110110_).m_110691_(false)
+         CompositeState.builder().setShaderState(POSITION_COLOR_SHADER).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false)
       );
 
       private GroundDisc() {
-         super("", DefaultVertexFormat.f_85815_, Mode.TRIANGLES, 0, false, false, () -> {}, () -> {});
+         super("", DefaultVertexFormat.POSITION_COLOR, Mode.TRIANGLES, 0, false, false, () -> {}, () -> {});
          throw new AssertionError();
       }
    }

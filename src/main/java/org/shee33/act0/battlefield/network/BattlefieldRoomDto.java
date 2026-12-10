@@ -20,40 +20,40 @@ public record BattlefieldRoomDto(
    int elapsedSeconds
 ) {
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130070_(this.roomKey);
-      buf.m_130070_(this.displayName);
+      buf.writeUtf(this.roomKey);
+      buf.writeUtf(this.displayName);
       buf.writeBoolean(this.breakthrough);
-      buf.m_130070_(this.mapName);
+      buf.writeUtf(this.mapName);
       buf.writeBoolean(this.running);
-      buf.m_130130_(this.cur);
-      buf.m_130130_(this.max);
-      buf.m_130130_(this.minToStart);
+      buf.writeVarInt(this.cur);
+      buf.writeVarInt(this.max);
+      buf.writeVarInt(this.minToStart);
       buf.writeBoolean(this.viewerIn);
-      buf.m_130070_(this.faction1Name);
-      buf.m_130070_(this.faction2Name);
-      buf.m_130130_(this.tickets1);
-      buf.m_130130_(this.tickets2);
-      buf.m_130130_(this.ticketsMax);
-      buf.m_130130_(this.elapsedSeconds);
+      buf.writeUtf(this.faction1Name);
+      buf.writeUtf(this.faction2Name);
+      buf.writeVarInt(this.tickets1);
+      buf.writeVarInt(this.tickets2);
+      buf.writeVarInt(this.ticketsMax);
+      buf.writeVarInt(this.elapsedSeconds);
    }
 
    public static BattlefieldRoomDto decode(FriendlyByteBuf buf) {
       return new BattlefieldRoomDto(
-         buf.m_130277_(),
-         buf.m_130277_(),
+         buf.readUtf(),
+         buf.readUtf(),
          buf.readBoolean(),
-         buf.m_130277_(),
+         buf.readUtf(),
          buf.readBoolean(),
-         buf.m_130242_(),
-         buf.m_130242_(),
-         buf.m_130242_(),
+         buf.readVarInt(),
+         buf.readVarInt(),
+         buf.readVarInt(),
          buf.readBoolean(),
-         buf.m_130277_(),
-         buf.m_130277_(),
-         buf.m_130242_(),
-         buf.m_130242_(),
-         buf.m_130242_(),
-         buf.m_130242_()
+         buf.readUtf(),
+         buf.readUtf(),
+         buf.readVarInt(),
+         buf.readVarInt(),
+         buf.readVarInt(),
+         buf.readVarInt()
       );
    }
 }

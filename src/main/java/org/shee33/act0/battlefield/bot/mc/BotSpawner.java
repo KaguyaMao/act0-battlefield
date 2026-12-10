@@ -20,22 +20,22 @@ public final class BotSpawner {
       Objects.requireNonNull(level, "level");
       Objects.requireNonNull(name, "name");
       UUID uuid = BotNames.uuidOf(name);
-      if (server.m_6846_().m_11259_(uuid) != null) {
+      if (server.getPlayerList().getPlayer(uuid) != null) {
          return null;
       }
 
       BotPlayer bot = new BotPlayer(server, level, new GameProfile(uuid, name));
-      server.m_6846_().m_11261_(BotConnection.create(), bot);
-      bot.m_8999_(level, x, y, z, yaw, pitch);
-      bot.m_143403_(GameType.SURVIVAL);
-      bot.m_21153_(bot.m_21233_());
+      server.getPlayerList().placeNewPlayer(BotConnection.create(), bot);
+      bot.teleportTo(level, x, y, z, yaw, pitch);
+      bot.setGameMode(GameType.SURVIVAL);
+      bot.setHealth(bot.getMaxHealth());
       return bot;
    }
 
    public static void despawn(MinecraftServer server, BotPlayer bot) {
       Objects.requireNonNull(server, "server");
       Objects.requireNonNull(bot, "bot");
-      server.m_6846_().m_11286_(bot);
+      server.getPlayerList().remove(bot);
    }
 
    public static boolean isBot(@Nullable ServerPlayer player) {

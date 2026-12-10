@@ -323,11 +323,11 @@ public final class SquadManager {
       for (UUID mateId : members) {
          if (!mateId.equals(self)) {
             ServerPlayer mate = this.playerLookup.apply(mateId);
-            if (mate != null && mate.m_9236_() == this.level && mate.m_6084_() && !mate.m_5833_()) {
+            if (mate != null && mate.level() == this.level && mate.isAlive() && !mate.isSpectator()) {
                boolean deployable = !this.enemyNear(mate, faction, this.squadDeployEnemyBlockRadius) && !this.downedUntil.containsKey(mateId);
                list.add(
                   new DeploySquadMateDto(
-                     mateId.toString(), mate.m_36316_().getName(), mate.m_19879_(), deployable, mate.m_20185_(), mate.m_20186_() + 1.0, mate.m_20189_()
+                     mateId.toString(), mate.getGameProfile().getName(), mate.getId(), deployable, mate.getX(), mate.getY() + 1.0, mate.getZ()
                   )
                );
             }
@@ -368,12 +368,12 @@ public final class SquadManager {
          LinkedHashSet<UUID> members = squadId == null ? null : this.squads.get(squadId);
          if (members != null && members.contains(mateUuid)) {
             ServerPlayer mate = this.playerLookup.apply(mateUuid);
-            if (mate == null || mate.m_9236_() != this.level || !mate.m_6084_() || mate.m_5833_() || this.downedUntil.containsKey(mateUuid)) {
+            if (mate == null || mate.level() != this.level || !mate.isAlive() || mate.isSpectator() || this.downedUntil.containsKey(mateUuid)) {
                return null;
             } else {
                return this.enemyNear(mate, faction, this.squadDeployEnemyBlockRadius)
                   ? null
-                  : new BattlefieldData.BaseSpawn(mate.m_20185_(), mate.m_20186_(), mate.m_20189_(), mate.m_146908_(), mate.m_146909_());
+                  : new BattlefieldData.BaseSpawn(mate.getX(), mate.getY(), mate.getZ(), mate.getYRot(), mate.getXRot());
             }
          } else {
             return null;
@@ -398,8 +398,8 @@ public final class SquadManager {
       for (UUID mateId : members) {
          if (!mateId.equals(self)) {
             ServerPlayer mate = this.playerLookup.apply(mateId);
-            if (mate != null && mate.m_9236_() == this.level && mate.m_6084_() && !mate.m_5833_()) {
-               return new BattlefieldData.BaseSpawn(mate.m_20185_(), mate.m_20186_(), mate.m_20189_(), mate.m_146908_(), mate.m_146909_());
+            if (mate != null && mate.level() == this.level && mate.isAlive() && !mate.isSpectator()) {
+               return new BattlefieldData.BaseSpawn(mate.getX(), mate.getY(), mate.getZ(), mate.getYRot(), mate.getXRot());
             }
          }
       }
@@ -413,9 +413,9 @@ public final class SquadManager {
       for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
          if (e.getValue() != faction) {
             ServerPlayer enemy = this.playerLookup.apply(e.getKey());
-            if (enemy != null && enemy.m_9236_() == this.level && enemy.m_6084_() && !enemy.m_5833_() && !this.downedUntil.containsKey(e.getKey())) {
-               double dx = enemy.m_20185_() - origin.m_20185_();
-               double dz = enemy.m_20189_() - origin.m_20189_();
+            if (enemy != null && enemy.level() == this.level && enemy.isAlive() && !enemy.isSpectator() && !this.downedUntil.containsKey(e.getKey())) {
+               double dx = enemy.getX() - origin.getX();
+               double dz = enemy.getZ() - origin.getZ();
                if (dx * dx + dz * dz <= r2) {
                   return true;
                }

@@ -48,7 +48,7 @@ public final class BattlefieldFx {
       ServerLevel level, double x, double y, double z, Vector3f color, float scale, int count, double dx, double dy, double dz, double speed
    ) {
       DustParticleOptions options = new DustParticleOptions(color, scale);
-      level.m_8767_(options, x, y, z, count, dx, dy, dz, speed);
+      level.sendParticles(options, x, y, z, count, dx, dy, dz, speed);
    }
 
    private static Vector3f rgbOf(int argb) {

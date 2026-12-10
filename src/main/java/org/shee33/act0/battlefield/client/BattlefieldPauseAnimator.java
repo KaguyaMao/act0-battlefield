@@ -316,7 +316,7 @@ final class BattlefieldPauseAnimator {
             if (x2 > x1) {
                float ratio = (i + 0.5F) / 48.0F;
                int a = Math.round(255.0F * PauseMenuAnim.overlayAlphaAt(ratio) * alpha);
-               gg.m_280509_(x1, 0, x2, screenH, a << 24 | 526862);
+               gg.fill(x1, 0, x2, screenH, a << 24 | 526862);
             }
          }
       }
@@ -327,13 +327,13 @@ final class BattlefieldPauseAnimator {
          int dy = Math.round(-10.0F * (1.0F - alpha));
          int y = 26 + dy;
          float pulse = 0.45F + 0.55F * Math.abs((float)Math.sin((float)now / 600.0F));
-         gg.m_280509_(36, y + 1, 43, y + 8, withAlpha(-38306, pulse * alpha));
-         gg.m_280056_(font, "对局仍在进行", 51, y, withAlpha(-1511950, 0.6F * alpha), false);
+         gg.fill(36, y + 1, 43, y + 8, withAlpha(-38306, pulse * alpha));
+         gg.drawString(font, "对局仍在进行", 51, y, withAlpha(-1511950, 0.6F * alpha), false);
          String mode = modeName();
-         drawScaled(gg, 36, y + 16, 1.5F, () -> gg.m_280056_(font, mode, 36, y + 16, withAlpha(-1, alpha), false));
+         drawScaled(gg, 36, y + 16, 1.5F, () -> gg.drawString(font, mode, 36, y + 16, withAlpha(-1, alpha), false));
          String map = mapName();
          if (!map.isBlank()) {
-            gg.m_280056_(font, map, 36, y + 34, withAlpha(-1511950, 0.4F * alpha), false);
+            gg.drawString(font, map, 36, y + 34, withAlpha(-1511950, 0.4F * alpha), false);
          }
       }
    }
@@ -348,12 +348,12 @@ final class BattlefieldPauseAnimator {
             float fill = this.holdFillOf(i, now);
             if (fill > 0.001F) {
                int w = Math.round(230.0F * fill);
-               gg.m_280509_(x, top, x + w, top + 24, withAlpha(item.holdColor, 0.22F * a));
+               gg.fill(x, top, x + w, top + 24, withAlpha(item.holdColor, 0.22F * a));
             }
 
             boolean lit = i == this.focus;
             int color = lit ? withAlpha(-1, a) : withAlpha(-1511950, 0.55F * a);
-            gg.m_280056_(font, item.label, x + 12, top + 8, color, false);
+            gg.drawString(font, item.label, x + 12, top + 8, color, false);
          }
       }
    }
@@ -383,15 +383,15 @@ final class BattlefieldPauseAnimator {
          int x = 22;
          int top = Math.round(y);
          int cy = top + 11;
-         PoseStack pose = gg.m_280168_();
-         pose.m_85836_();
-         pose.m_252880_(0.0F, cy, 0.0F);
-         pose.m_85841_(1.0F, stretch, 1.0F);
-         pose.m_252880_(0.0F, -cy, 0.0F);
-         gg.m_280509_(x, top, x + 3, top + 22, withAlpha(-10390, f.indicator));
-         gg.m_280509_(x - 1, top, x, top + 22, withAlpha(-10390, 0.25F * f.indicator));
-         gg.m_280509_(x + 3, top, x + 3 + 1, top + 22, withAlpha(-10390, 0.25F * f.indicator));
-         pose.m_85849_();
+         PoseStack pose = gg.pose();
+         pose.pushPose();
+         pose.translate(0.0F, cy, 0.0F);
+         pose.scale(1.0F, stretch, 1.0F);
+         pose.translate(0.0F, -cy, 0.0F);
+         gg.fill(x, top, x + 3, top + 22, withAlpha(-10390, f.indicator));
+         gg.fill(x - 1, top, x, top + 22, withAlpha(-10390, 0.25F * f.indicator));
+         gg.fill(x + 3, top, x + 3 + 1, top + 22, withAlpha(-10390, 0.25F * f.indicator));
+         pose.popPose();
       }
    }
 
@@ -424,18 +424,18 @@ final class BattlefieldPauseAnimator {
 
    private void drawMatchCard(GuiGraphics gg, Font font, BattleHudDto hud, int x, int y, float a, long now) {
       card(gg, x, y, 280, 88, a);
-      gg.m_280056_(font, "对局状态", x + 16, y + 14, withAlpha(-1511950, 0.35F * a), false);
+      gg.drawString(font, "对局状态", x + 16, y + 14, withAlpha(-1511950, 0.35F * a), false);
       int contentX = x + 16;
       int contentW = 248;
       int nameY = y + 29;
-      gg.m_280056_(font, "ALPHA", contentX, nameY, withAlpha(-11556609, a), false);
+      gg.drawString(font, "ALPHA", contentX, nameY, withAlpha(-11556609, a), false);
       String bravo = "BRAVO";
-      int bravoX = contentX + contentW - font.m_92895_(bravo);
-      gg.m_280056_(font, bravo, bravoX, nameY, withAlpha(-38306, a), false);
+      int bravoX = contentX + contentW - font.width(bravo);
+      gg.drawString(font, bravo, bravoX, nameY, withAlpha(-38306, a), false);
       if (hud.myFaction() == 1) {
-         gg.m_280509_(contentX, nameY + 10, contentX + font.m_92895_("ALPHA"), nameY + 11, withAlpha(-10390, 0.8F * a));
+         gg.fill(contentX, nameY + 10, contentX + font.width("ALPHA"), nameY + 11, withAlpha(-10390, 0.8F * a));
       } else if (hud.myFaction() == 2) {
-         gg.m_280509_(bravoX, nameY + 10, bravoX + font.m_92895_(bravo), nameY + 11, withAlpha(-10390, 0.8F * a));
+         gg.fill(bravoX, nameY + 10, bravoX + font.width(bravo), nameY + 11, withAlpha(-10390, 0.8F * a));
       }
 
       int max = Math.max(1, hud.maxTickets());
@@ -449,30 +449,30 @@ final class BattlefieldPauseAnimator {
       int barRight = rightNumX - 8;
       int barW = Math.max(16, barRight - barX);
       int barY = mainY + 3;
-      gg.m_280509_(barX, barY, barX + barW, barY + 5, withAlpha(352321535, a));
+      gg.fill(barX, barY, barX + barW, barY + 5, withAlpha(352321535, a));
       int w1 = Math.round(barW * this.alphaTicker.bar(now));
       int w2 = Math.round(barW * this.bravoTicker.bar(now));
       if (w1 > 0) {
-         gg.m_280509_(barX, barY, barX + w1, barY + 5, withAlpha(-11556609, a));
+         gg.fill(barX, barY, barX + w1, barY + 5, withAlpha(-11556609, a));
       }
 
       if (w2 > 0) {
-         gg.m_280509_(barX + barW - w2, barY, barX + barW, barY + 5, withAlpha(-38306, a));
+         gg.fill(barX + barW - w2, barY, barX + barW, barY + 5, withAlpha(-38306, a));
       }
 
       int mid = barX + barW / 2;
-      gg.m_280509_(mid, barY - 2, mid + 1, barY + 5 + 2, withAlpha(-1, 0.3F * a));
-      gg.m_280509_(contentX, y + 60, contentX + contentW, y + 61, withAlpha(318767103, a));
-      gg.m_280056_(font, "当前区域", contentX, y + 68, withAlpha(-1511950, 0.45F * a), false);
+      gg.fill(mid, barY - 2, mid + 1, barY + 5 + 2, withAlpha(-1, 0.3F * a));
+      gg.fill(contentX, y + 60, contentX + contentW, y + 61, withAlpha(318767103, a));
+      gg.drawString(font, "当前区域", contentX, y + 68, withAlpha(-1511950, 0.45F * a), false);
       String focusText = focusText(hud);
-      gg.m_280056_(font, focusText, contentX + contentW - font.m_92895_(focusText), y + 68, withAlpha(-10390, a), false);
+      gg.drawString(font, focusText, contentX + contentW - font.width(focusText), y + 68, withAlpha(-10390, a), false);
    }
 
    private void drawSquadCard(GuiGraphics gg, Font font, BattleHudDto hud, int x, int y, float a) {
       card(gg, x, y, 280, 86, a);
       SquadRosterDto roster = ClientSquadRoster.get();
       String tag = roster.mySquadId() > 0 ? PauseSquadPanel.squadName(roster.mySquadId()) : "未加入";
-      gg.m_280056_(font, "我的小队 · " + tag, x + 16, y + 14, withAlpha(-1511950, 0.35F * a), false);
+      gg.drawString(font, "我的小队 · " + tag, x + 16, y + 14, withAlpha(-1511950, 0.35F * a), false);
       List<SquadMateHudDto> mates = hud.squad();
       int contentX = x + 16;
 
@@ -480,23 +480,23 @@ final class BattlefieldPauseAnimator {
          int rowY = y + 30 + i * 12;
          if (i >= mates.size()) {
             drawHollowDot(gg, contentX, rowY + 1, a);
-            gg.m_280056_(font, "空位", contentX + 14, rowY, withAlpha(-1511950, 0.3F * a), false);
+            gg.drawString(font, "空位", contentX + 14, rowY, withAlpha(-1511950, 0.3F * a), false);
          } else {
             SquadMateHudDto mate = mates.get(i);
             boolean downed = mate.downed();
-            gg.m_280509_(contentX, rowY + 1, contentX + 7, rowY + 8, withAlpha(downed ? -18865 : -9510274, a));
+            gg.fill(contentX, rowY + 1, contentX + 7, rowY + 8, withAlpha(downed ? -18865 : -9510274, a));
             String name = mate.name() + (mate.self() ? " (你)" : "");
-            gg.m_280056_(font, name, contentX + 14, rowY, withAlpha(-1511950, (mate.self() ? 0.95F : 0.7F) * a), false);
+            gg.drawString(font, name, contentX + 14, rowY, withAlpha(-1511950, (mate.self() ? 0.95F : 0.7F) * a), false);
             int right = x + 280 - 16;
             if (downed) {
                String s = "倒地";
-               right -= font.m_92895_(s);
-               gg.m_280056_(font, s, right, rowY, withAlpha(-18865, a), false);
+               right -= font.width(s);
+               gg.drawString(font, s, right, rowY, withAlpha(-18865, a), false);
                right -= 6;
             }
 
             if (mate.isSquadLeader()) {
-               gg.m_280056_(font, "★", right - font.m_92895_("★"), rowY, withAlpha(-10390, a), false);
+               gg.drawString(font, "★", right - font.width("★"), rowY, withAlpha(-10390, a), false);
             }
          }
       }
@@ -508,16 +508,16 @@ final class BattlefieldPauseAnimator {
          if (a <= 0.002F) {
             this.toastStartMs = -1L;
          } else {
-            int w = font.m_92895_(this.toastText) + 36;
+            int w = font.width(this.toastText) + 36;
             int x = (screenW - w) / 2;
             int y = screenH - 26 - 20;
-            gg.m_280509_(x, y, x + w, y + 20, withAlpha(-234024682, a));
+            gg.fill(x, y, x + w, y + 20, withAlpha(-234024682, a));
             int border = withAlpha(-10390, 0.5F * a);
-            gg.m_280509_(x, y, x + w, y + 1, border);
-            gg.m_280509_(x, y + 20 - 1, x + w, y + 20, border);
-            gg.m_280509_(x, y, x + 1, y + 20, border);
-            gg.m_280509_(x + w - 1, y, x + w, y + 20, border);
-            gg.m_280056_(font, this.toastText, x + 18, y + 6, withAlpha(-10390, a), false);
+            gg.fill(x, y, x + w, y + 1, border);
+            gg.fill(x, y + 20 - 1, x + w, y + 20, border);
+            gg.fill(x, y, x + 1, y + 20, border);
+            gg.fill(x + w - 1, y, x + w, y + 20, border);
+            gg.drawString(font, this.toastText, x + 18, y + 6, withAlpha(-10390, a), false);
          }
       }
    }
@@ -563,48 +563,48 @@ final class BattlefieldPauseAnimator {
    }
 
    private static void card(GuiGraphics gg, int x, int y, int w, int h, float a) {
-      gg.m_280509_(x, y, x + w, y + h, withAlpha(-653455082, a));
+      gg.fill(x, y, x + w, y + h, withAlpha(-653455082, a));
       int border = withAlpha(452984831, a);
-      gg.m_280509_(x, y, x + w, y + 1, border);
-      gg.m_280509_(x, y + h - 1, x + w, y + h, border);
-      gg.m_280509_(x, y, x + 1, y + h, border);
-      gg.m_280509_(x + w - 1, y, x + w, y + h, border);
+      gg.fill(x, y, x + w, y + 1, border);
+      gg.fill(x, y + h - 1, x + w, y + h, border);
+      gg.fill(x, y, x + 1, y + h, border);
+      gg.fill(x + w - 1, y, x + w, y + h, border);
    }
 
    private static void drawHollowDot(GuiGraphics gg, int x, int y, float a) {
       int c = withAlpha(1090519039, a);
-      gg.m_280509_(x, y, x + 7, y + 1, c);
-      gg.m_280509_(x, y + 6, x + 7, y + 7, c);
-      gg.m_280509_(x, y, x + 1, y + 7, c);
-      gg.m_280509_(x + 6, y, x + 7, y + 7, c);
+      gg.fill(x, y, x + 7, y + 1, c);
+      gg.fill(x, y + 6, x + 7, y + 7, c);
+      gg.fill(x, y, x + 1, y + 7, c);
+      gg.fill(x + 6, y, x + 7, y + 7, c);
    }
 
    private static void drawRoll(
       GuiGraphics gg, Font font, BattlefieldPauseAnimator.Ticker t, int x, int y, int w, int color, float a, boolean rightAligned, long now
    ) {
       int h = 11;
-      gg.m_280588_(x, y - 1, x + w, y - 1 + h);
+      gg.enableScissor(x, y - 1, x + w, y - 1 + h);
       float e = t.rollEased(now);
       String cur = String.valueOf(t.cur);
       if (e < 1.0F) {
          String prev = String.valueOf(t.prev);
          int oy = y + Math.round(-t.dir * h * e);
-         gg.m_280056_(font, prev, rightAligned ? x + w - font.m_92895_(prev) : x, oy, withAlpha(color, a), false);
+         gg.drawString(font, prev, rightAligned ? x + w - font.width(prev) : x, oy, withAlpha(color, a), false);
       }
 
       int ny = y + Math.round(t.dir * h * (1.0F - e));
-      gg.m_280056_(font, cur, rightAligned ? x + w - font.m_92895_(cur) : x, ny, withAlpha(color, a), false);
-      gg.m_280618_();
+      gg.drawString(font, cur, rightAligned ? x + w - font.width(cur) : x, ny, withAlpha(color, a), false);
+      gg.disableScissor();
    }
 
    private static void drawScaled(GuiGraphics gg, int ax, int ay, float scale, Runnable draw) {
-      PoseStack pose = gg.m_280168_();
-      pose.m_85836_();
-      pose.m_252880_(ax, ay, 0.0F);
-      pose.m_85841_(scale, scale, 1.0F);
-      pose.m_252880_(-ax, -ay, 0.0F);
+      PoseStack pose = gg.pose();
+      pose.pushPose();
+      pose.translate(ax, ay, 0.0F);
+      pose.scale(scale, scale, 1.0F);
+      pose.translate(-ax, -ay, 0.0F);
       draw.run();
-      pose.m_85849_();
+      pose.popPose();
    }
 
    private static int withAlpha(int argb, float mul) {

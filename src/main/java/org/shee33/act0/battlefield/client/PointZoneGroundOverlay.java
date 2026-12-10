@@ -49,13 +49,13 @@ public final class PointZoneGroundOverlay {
    @SubscribeEvent
    public static void onRenderLevel(RenderLevelStageEvent event) {
       if (event.getStage() == Stage.AFTER_PARTICLES) {
-         Minecraft mc = Minecraft.m_91087_();
-         if (mc.f_91074_ != null && !mc.f_91066_.f_92062_) {
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.player != null && !mc.options.hideGui) {
             long now = System.currentTimeMillis();
             BattleHudDto hud = ClientBattleHud.hud();
             if (ClientPointZoneHud.isEnabled() && ClientBattleHud.isShown() && hud != null && !hud.points().isEmpty()) {
-               double px = mc.f_91074_.m_20185_();
-               double pz = mc.f_91074_.m_20189_();
+               double px = mc.player.getX();
+               double pz = mc.player.getZ();
                ControlPointHudDto focused = null;
                double best = Double.MAX_VALUE;
 
@@ -74,9 +74,9 @@ public final class PointZoneGroundOverlay {
                   if (cached != null) {
                      int rgb = zoneColor(focused, hud.myFaction());
                      PoseStack pose = event.getPoseStack();
-                     BufferSource buffer = mc.m_91269_().m_110104_();
+                     BufferSource buffer = mc.renderBuffers().bufferSource();
                      draw(pose, buffer, event.getCamera(), focused, cached, rgb, shown, now);
-                     buffer.m_109911_();
+                     buffer.endBatch();
                   }
                }
             } else {
@@ -176,11 +176,11 @@ public final class PointZoneGroundOverlay {
    private static void draw(
       PoseStack pose, BufferSource buffer, Camera camera, ControlPointHudDto point, PointZoneGroundOverlay.Cached cached, int rgb, float visibility, long now
    ) {
-      Vec3 cam = camera.m_90583_();
-      pose.m_85836_();
-      pose.m_85837_(-cam.f_82479_, -cam.f_82480_, -cam.f_82481_);
-      Matrix4f matrix = pose.m_85850_().m_252922_();
-      pose.m_85849_();
+      Vec3 cam = camera.getPosition();
+      pose.pushPose();
+      pose.translate(-cam.x, -cam.y, -cam.z);
+      Matrix4f matrix = pose.last().pose();
+      pose.popPose();
       int cr = rgb >> 16 & 0xFF;
       int cg = rgb >> 8 & 0xFF;
       int cb = rgb & 0xFF;
@@ -188,14 +188,14 @@ public final class PointZoneGroundOverlay {
       int rimAlpha = Math.round(rimAlpha(point, now) * visibility);
       int tickAlpha = Math.round(110.0F * visibility);
       List<double[]> boundary = point.boundary();
-      VertexConsumer fill = buffer.m_6299_(BattlefieldDeployWorldOverlay.PointZoneFill.TYPE);
+      VertexConsumer fill = buffer.getBuffer(BattlefieldDeployWorldOverlay.PointZoneFill.TYPE);
 
       for (int index : cached.triangles()) {
          double[] vertex = boundary.get(index);
-         fill.m_252986_(matrix, (float)vertex[0], (float)vertex[1] + 0.05F, (float)vertex[2]).m_6122_(cr, cg, cb, fillAlpha).m_5752_();
+         fill.vertex(matrix, (float)vertex[0], (float)vertex[1] + 0.05F, (float)vertex[2]).color(cr, cg, cb, fillAlpha).endVertex();
       }
 
-      VertexConsumer line = buffer.m_6299_(RenderType.f_110371_);
+      VertexConsumer line = buffer.getBuffer(RenderType.LINES);
       int n = boundary.size();
 
       for (int i = 0; i < n; i++) {
@@ -218,8 +218,8 @@ public final class PointZoneGroundOverlay {
    private static void drawLine(
       VertexConsumer consumer, Matrix4f matrix, double x1, double y1, double z1, double x2, double y2, double z2, int r, int g, int b, int a
    ) {
-      consumer.m_252986_(matrix, (float)x1, (float)y1, (float)z1).m_6122_(r, g, b, a).m_5601_(0.0F, 1.0F, 0.0F).m_5752_();
-      consumer.m_252986_(matrix, (float)x2, (float)y2, (float)z2).m_6122_(r, g, b, a).m_5601_(0.0F, 1.0F, 0.0F).m_5752_();
+      consumer.vertex(matrix, (float)x1, (float)y1, (float)z1).color(r, g, b, a).normal(0.0F, 1.0F, 0.0F).endVertex();
+      consumer.vertex(matrix, (float)x2, (float)y2, (float)z2).color(r, g, b, a).normal(0.0F, 1.0F, 0.0F).endVertex();
    }
 
    static void reset() {

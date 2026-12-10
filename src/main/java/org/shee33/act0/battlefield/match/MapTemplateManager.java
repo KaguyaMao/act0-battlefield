@@ -124,19 +124,19 @@ public final class MapTemplateManager {
    }
 
    private static Path resolveLevelRegionPath(ServerLevel level) {
-      ResourceLocation dimLoc = level.m_46472_().m_135782_();
+      ResourceLocation dimLoc = level.dimension().location();
       String dimPath;
-      if (dimLoc.equals(Level.f_46428_.m_135782_())) {
+      if (dimLoc.equals(Level.OVERWORLD.location())) {
          dimPath = "region";
-      } else if (dimLoc.equals(Level.f_46429_.m_135782_())) {
+      } else if (dimLoc.equals(Level.NETHER.location())) {
          dimPath = "DIM-1/region";
-      } else if (dimLoc.equals(Level.f_46430_.m_135782_())) {
+      } else if (dimLoc.equals(Level.END.location())) {
          dimPath = "DIM1/region";
       } else {
-         dimPath = "dimensions/" + dimLoc.m_135827_() + "/" + dimLoc.m_135815_() + "/region";
+         dimPath = "dimensions/" + dimLoc.getNamespace() + "/" + dimLoc.getPath() + "/region";
       }
 
-      return level.m_7654_().m_129843_(new LevelResource(dimPath));
+      return level.getServer().getWorldPath(new LevelResource(dimPath));
    }
 
    private static Instant readModificationTime(Path dir) {

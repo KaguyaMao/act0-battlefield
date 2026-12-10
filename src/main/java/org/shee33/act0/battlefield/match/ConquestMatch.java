@@ -135,7 +135,7 @@ public final class ConquestMatch {
    public ConquestMatch(
       ServerLevel level, ServerLevel lobbyLevel, ConquestRules rules, List<ControlPointDef> defs, Map<UUID, Faction> roster, BattlefieldData data
    ) {
-      this.server = level.m_7654_();
+      this.server = level.getServer();
       this.level = level;
       this.lobbyLevel = lobbyLevel;
       this.rules = rules;
@@ -198,7 +198,7 @@ public final class ConquestMatch {
          ServerPlayer p = this.player(e.getKey());
          if (p != null) {
             this.beginRedeploy(p, e.getValue());
-            p.m_213846_(Component.m_237113_("§6大战场即将开始！你属于 " + this.coloredFaction(e.getValue()) + "§6，在部署界面选好配装和部署点后点确认进入对局。"));
+            p.sendSystemMessage(Component.literal("§6大战场即将开始！你属于 " + this.coloredFaction(e.getValue()) + "§6，在部署界面选好配装和部署点后点确认进入对局。"));
          }
       }
 
@@ -207,7 +207,7 @@ public final class ConquestMatch {
    }
 
    public boolean addLatecomer(ServerPlayer player, Faction faction) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       if (!this.ended && faction != null && !this.factionOf.containsKey(id)) {
          this.factionOf.put(id, faction);
          this.killTracker.initPlayer(id);
@@ -220,7 +220,7 @@ public final class ConquestMatch {
             this.beginRedeploy(player, faction);
          }
 
-         this.broadcast("§b" + player.m_36316_().getName() + " §7加入了 " + this.coloredFaction(faction) + "§7。");
+         this.broadcast("§b" + player.getGameProfile().getName() + " §7加入了 " + this.coloredFaction(faction) + "§7。");
          this.broadcastHud();
          return true;
       } else {
@@ -229,7 +229,7 @@ public final class ConquestMatch {
    }
 
    public boolean quitPlayer(ServerPlayer player) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.remove(id);
       if (faction == null) {
          return false;
@@ -240,7 +240,7 @@ public final class ConquestMatch {
       this.clearEnemyGlowTarget(player);
       this.clearRedeployState(player, true);
       MatchReturnLocation.returnToMainWorld(player, this.data);
-      player.m_150109_().m_6211_();
+      player.getInventory().clearContent();
       BattlefieldNetwork.clearHud(player);
       BattlefieldNetwork.sendFireLock(player, false);
       this.killTracker.removePlayer(id);
@@ -258,8 +258,8 @@ public final class ConquestMatch {
       this.callHelpCooldownUntil.remove(id);
       this.squadManager.removeMember(id);
       this.setupNameTagTeams();
-      this.broadcast("§e" + player.m_36316_().getName() + " §7退出了本对局。");
-      player.m_213846_(Component.m_237113_("§7已退出大战场。"));
+      this.broadcast("§e" + player.getGameProfile().getName() + " §7退出了本对局。");
+      player.sendSystemMessage(Component.literal("§7已退出大战场。"));
       if (this.factionOf.isEmpty()) {
          this.ended = true;
          this.clearAllEnemyGlows();
@@ -273,7 +273,7 @@ public final class ConquestMatch {
    }
 
    private void checkEmptyFactionTimeout() {
-      long now = this.server.m_129921_();
+      long now = this.server.getTickCount();
       boolean alphaEmpty = this.factionOf.values().stream().noneMatch(f -> f == Faction.ALPHA);
       boolean bravoEmpty = this.factionOf.values().stream().noneMatch(f -> f == Faction.BRAVO);
       if (!alphaEmpty || bravoEmpty) {
@@ -314,7 +314,7 @@ public final class ConquestMatch {
                }
 
                this.processRedeployTick();
-               this.squadManager.tick(this.server.m_129921_());
+               this.squadManager.tick(this.server.getTickCount());
                if (++this.iffAccum >= this.iffSyncInterval) {
                   this.iffAccum = 0;
                   this.syncEnemyIdentification();
@@ -325,7 +325,7 @@ public final class ConquestMatch {
                this.tickEscapeBoundary();
                this.tickDownedPlayers();
                this.tickRevives();
-               this.deployables.tick(this.level, this.server.m_129921_(), this::sameFaction, this.downedUntil::containsKey);
+               this.deployables.tick(this.level, this.server.getTickCount(), this::sameFaction, this.downedUntil::containsKey);
                this.tickSpotted();
                if (!this.ended) {
                   if (++this.hudAccum >= this.hudInterval) {
@@ -344,7 +344,7 @@ public final class ConquestMatch {
 
       for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
          ServerPlayer p = this.holdingPlayer(e.getKey());
-         if (p != null && def.contains(p.m_20185_(), p.m_20186_(), p.m_20189_())) {
+         if (p != null && def.contains(p.getX(), p.getY(), p.getZ())) {
             if (e.getValue() == Faction.ALPHA) {
                alpha++;
             } else {
@@ -359,7 +359,7 @@ public final class ConquestMatch {
    @Nullable
    private ServerPlayer holdingPlayer(UUID id) {
       ServerPlayer p = this.player(id);
-      return p != null && p.m_9236_() == this.level && p.m_6084_() && !p.m_5833_() && !this.downedUntil.containsKey(id) ? p : null;
+      return p != null && p.level() == this.level && p.isAlive() && !p.isSpectator() && !this.downedUntil.containsKey(id) ? p : null;
    }
 
    private void creditHoldTime(ControlPointDef def, @Nullable Faction owner) {
@@ -367,7 +367,7 @@ public final class ConquestMatch {
          for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
             if (e.getValue() == owner) {
                ServerPlayer p = this.holdingPlayer(e.getKey());
-               if (p != null && def.contains(p.m_20185_(), p.m_20186_(), p.m_20189_())) {
+               if (p != null && def.contains(p.getX(), p.getY(), p.getZ())) {
                   this.captureTime.merge(e.getKey(), this.captureInterval, Integer::sum);
                }
             }
@@ -406,38 +406,38 @@ public final class ConquestMatch {
             Faction owner = point.owner();
             if (owner != null) {
                this.broadcast(this.coloredFaction(owner) + " §7占领了据点 §e" + point.displayName());
-               this.playToAll((SoundEvent)SoundEvents.f_12210_.m_203334_(), 1.0F);
+               this.playToAll((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value(), 1.0F);
                this.actionBarNear(point.displayName(), def, this.coloredFaction(owner) + " §a已控制 " + point.displayName());
                this.rewardAttackOrder(this.defs.get(i).pointId(), owner);
                CapturePointEventPacket.Kind kind = ownerBeforeTick == null
                   ? CapturePointEventPacket.Kind.CAPTURED_NEW
                   : CapturePointEventPacket.Kind.CAPTURED_RECOVERED;
                this.sendCapturePointEvent(pointId, kind, factionCode(owner));
-               Vec3 fxPos = def.zone().m_82399_();
-               BattlefieldFx.captureBurst(this.level, fxPos.f_82479_, fxPos.f_82480_, fxPos.f_82481_, owner);
+               Vec3 fxPos = def.zone().getCenter();
+               BattlefieldFx.captureBurst(this.level, fxPos.x, fxPos.y, fxPos.z, owner);
             }
          } else if (st == CapturePoint.CaptureStatus.NEUTRALIZED) {
             this.broadcast("§7据点 §e" + point.displayName() + " §7已被中立化");
-            this.playToAll((SoundEvent)SoundEvents.f_12209_.m_203334_(), 0.7F);
+            this.playToAll((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F);
             this.clearDefendOrder(this.defs.get(i).pointId());
             this.sendCapturePointEvent(pointId, CapturePointEventPacket.Kind.LOST, factionCode(ownerBeforeTick));
-            Vec3 fxPos = def.zone().m_82399_();
-            BattlefieldFx.lost(this.level, fxPos.f_82479_, fxPos.f_82480_, fxPos.f_82481_);
+            Vec3 fxPos = def.zone().getCenter();
+            BattlefieldFx.lost(this.level, fxPos.x, fxPos.y, fxPos.z);
          } else if (st == CapturePoint.CaptureStatus.CONTESTED) {
-            this.playNear(point.displayName(), def, (SoundEvent)SoundEvents.f_12215_.m_203334_(), 0.4F);
+            this.playNear(point.displayName(), def, (SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value(), 0.4F);
             this.notifyDefendOrder(point, this.defs.get(i).pointId());
             if (!wasActiveContest) {
                this.sendCapturePointEvent(pointId, CapturePointEventPacket.Kind.STARTED, 0);
-               Vec3 fxPos = def.zone().m_82399_();
-               BattlefieldFx.contestStart(this.level, fxPos.f_82479_, fxPos.f_82480_, fxPos.f_82481_);
+               Vec3 fxPos = def.zone().getCenter();
+               BattlefieldFx.contestStart(this.level, fxPos.x, fxPos.y, fxPos.z);
             }
          } else if (st == CapturePoint.CaptureStatus.CAPTURING) {
             Faction pushing = alpha > 0 ? Faction.ALPHA : Faction.BRAVO;
             this.actionBarNear(point.displayName(), def, this.coloredFaction(pushing) + " §7正在占领 " + point.displayName());
             if (!wasActiveContest) {
                this.sendCapturePointEvent(pointId, CapturePointEventPacket.Kind.STARTED, factionCode(pushing));
-               Vec3 fxPos = def.zone().m_82399_();
-               BattlefieldFx.contestStart(this.level, fxPos.f_82479_, fxPos.f_82480_, fxPos.f_82481_);
+               Vec3 fxPos = def.zone().getCenter();
+               BattlefieldFx.contestStart(this.level, fxPos.x, fxPos.y, fxPos.z);
             }
          }
       }
@@ -482,7 +482,7 @@ public final class ConquestMatch {
    private void notifyDefendOrder(CapturePoint point, int pointId) {
       Faction owner = point.owner();
       if (owner != null) {
-         long now = this.server.m_129921_();
+         long now = this.server.getTickCount();
 
          for (Entry<Integer, SquadManager.SquadOrder> e : this.squadManager.getActiveOrders().entrySet()) {
             SquadManager.SquadOrder order = e.getValue();
@@ -506,12 +506,12 @@ public final class ConquestMatch {
    private void squadBroadcast(int squadId, String msg) {
       LinkedHashSet<UUID> members = this.squadManager.getSquads().get(squadId);
       if (members != null) {
-         Component component = Component.m_237113_(msg);
+         Component component = Component.literal(msg);
 
          for (UUID uid : members) {
             ServerPlayer p = this.player(uid);
             if (p != null) {
-               p.m_213846_(component);
+               p.sendSystemMessage(component);
             }
          }
       }
@@ -523,18 +523,18 @@ public final class ConquestMatch {
          this.startCountdownLastSecond = secs;
          if (secs > 0) {
             this.showTitle("§e§l" + secs, "§7准备进入大战场", 0, 16, 4);
-            this.playToAll((SoundEvent)SoundEvents.f_12215_.m_203334_(), 1.0F + (5 - secs) * 0.12F);
+            this.playToAll((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value(), 1.0F + (5 - secs) * 0.12F);
          }
       }
 
       this.startCountdownTicks--;
       if (this.startCountdownTicks <= 0) {
          this.startCountdownTicks = 0;
-         this.startedTick = this.server.m_129921_();
+         this.startedTick = this.server.getTickCount();
          this.sendFireLockToAll(false);
          this.sendMatchStartFxToAll();
          this.showTitle("§a§l战斗开始", "", 2, 24, 8);
-         this.playToAll(SoundEvents.f_12275_, 1.0F);
+         this.playToAll(SoundEvents.PLAYER_LEVELUP, 1.0F);
          this.broadcast("§a大战场正式开始！");
       }
    }
@@ -557,8 +557,8 @@ public final class ConquestMatch {
       if (p != null) {
          this.clearEnemyGlowFor(p);
          this.clearEnemyGlowTarget(p);
-         p.m_20095_();
-         p.m_36324_().m_38705_(20);
+         p.clearFire();
+         p.getFoodData().setFoodLevel(20);
          this.enterDowned(p, f, killerId);
       }
 
@@ -589,23 +589,23 @@ public final class ConquestMatch {
    public void onHurt(UUID victimId, @Nullable UUID attackerId) {
       if (!this.ended && this.factionOf.containsKey(victimId)) {
          this.sendDamageDirection(victimId, attackerId);
-         this.lastHurtTick.put(victimId, (long)this.server.m_129921_());
+         this.lastHurtTick.put(victimId, (long)this.server.getTickCount());
          ServerPlayer p = this.player(victimId);
          if (p != null) {
-            p.m_21195_(MobEffects.f_19605_);
+            p.removeEffect(MobEffects.REGENERATION);
          }
 
          if (attackerId != null && !attackerId.equals(victimId) && !this.downedUntil.containsKey(victimId) && !this.downedUntil.containsKey(attackerId)) {
-            this.killTracker.recordHit(victimId, attackerId, this.server.m_129921_());
+            this.killTracker.recordHit(victimId, attackerId, this.server.getTickCount());
          }
       }
    }
 
    public void broadcastPing(ServerPlayer from, double x, double z) {
-      UUID id = from.m_20148_();
+      UUID id = from.getUUID();
       if (this.factionOf.containsKey(id)) {
-         double dx = x - from.m_20185_();
-         double dz = z - from.m_20189_();
+         double dx = x - from.getX();
+         double dz = z - from.getZ();
          if (!(dx * dx + dz * dz > 65536.0)) {
             for (UUID mateId : this.factionOf.keySet()) {
                if (mateId.equals(id) || this.squadManager.isSameSquad(id, mateId)) {
@@ -624,7 +624,7 @@ public final class ConquestMatch {
          ServerPlayer victim = this.player(victimId);
          ServerPlayer attacker = this.player(attackerId);
          if (victim != null && attacker != null) {
-            float bearing = (float)Math.atan2(attacker.m_20185_() - victim.m_20185_(), -(attacker.m_20189_() - victim.m_20189_()));
+            float bearing = (float)Math.atan2(attacker.getX() - victim.getX(), -(attacker.getZ() - victim.getZ()));
             BattlefieldNetwork.sendDamageDirection(victim, bearing);
          }
       }
@@ -664,7 +664,7 @@ public final class ConquestMatch {
          return true;
       } else {
          ServerPlayer victim = this.player(victimId);
-         if (victim != null && victim.m_5833_()) {
+         if (victim != null && victim.isSpectator()) {
             return true;
          } else if (this.redeployService.consumeProtection(victimId)) {
             return true;
@@ -679,21 +679,21 @@ public final class ConquestMatch {
    }
 
    public void onPlayerLogin(ServerPlayer player) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       Faction faction = this.factionOf.get(id);
       if (faction != null) {
          if (this.downedUntil.containsKey(id)) {
             this.downedUntil.remove(id);
             this.downedLastGoodY.remove(id);
-            player.m_21219_();
-            player.m_20124_(Pose.STANDING);
-            player.m_213846_(Component.m_237113_("§c你掉线时倒地过久，已阵亡。"));
+            player.removeAllEffects();
+            player.setPose(Pose.STANDING);
+            player.sendSystemMessage(Component.literal("§c你掉线时倒地过久，已阵亡。"));
             this.beginRedeploy(player, faction);
          } else {
             BattlefieldNetwork.sendVanillaHudMode(player, this.data.vanillaHudMode(), this.data.pointZoneHud());
             this.redeployService.onPlayerLogin(player, faction);
             if (!this.redeployService.isRedeploying(id)) {
-               player.m_20331_(false);
+               player.setInvulnerable(false);
                BattlefieldNetwork.sendBattleHud(player, this.buildHudFor(player));
                BattlefieldNetwork.sendBattleTab(player, this.buildTabFor(player));
             }
@@ -702,7 +702,7 @@ public final class ConquestMatch {
    }
 
    private void beginRedeploy(ServerPlayer player, Faction faction) {
-      this.downedInventoryCache.remove(player.m_20148_());
+      this.downedInventoryCache.remove(player.getUUID());
       BattlefieldNetwork.sendFireLock(player, false);
       BattlefieldNetwork.sendDownedClearedFeedback(player);
       this.redeployService.beginRedeploy(player, faction);
@@ -752,7 +752,7 @@ public final class ConquestMatch {
 
    private void end(Faction w) {
       if (!this.ended) {
-         BotManager.INSTANCE.onMatchEnded(this.level.m_46472_());
+         BotManager.INSTANCE.onMatchEnded(this.level.dimension());
          this.ended = true;
          this.winner = w;
          this.clearNameTagTeams();
@@ -766,13 +766,13 @@ public final class ConquestMatch {
                if (this.redeployService.isRedeploying(e.getKey())) {
                   this.clearRedeployState(p, true);
                } else {
-                  p.m_20331_(false);
+                  p.setInvulnerable(false);
                }
 
                this.sendPersonalResult(p, e.getValue(), w);
                BattlefieldNetwork.sendBattleResult(p, this.buildResultFor(p, w));
                MatchReturnLocation.returnToMainWorld(p, this.data);
-               p.m_150109_().m_6211_();
+               p.getInventory().clearContent();
                BattlefieldNetwork.clearHud(p);
             }
          }
@@ -807,9 +807,9 @@ public final class ConquestMatch {
    private void sendPersonalResult(ServerPlayer player, Faction mine, Faction winner) {
       boolean won = mine == winner;
       this.sendTitle(player, won ? "§a§l胜利" : "§c§l失败", this.coloredFaction(winner) + " §7取得胜利", 5, 60, 15);
-      UUID id = player.m_20148_();
-      player.m_213846_(
-         Component.m_237113_(
+      UUID id = player.getUUID();
+      player.sendSystemMessage(
+         Component.literal(
             "§6战报 §8| "
                + (won ? "§a胜利" : "§c失败")
                + " §8| §7剩余票数 "
@@ -838,7 +838,7 @@ public final class ConquestMatch {
          if (e.getValue() > capTime) {
             capTime = e.getValue();
             ServerPlayer p = this.player(e.getKey());
-            cap = p != null ? p.m_36316_().getName() : "?";
+            cap = p != null ? p.getGameProfile().getName() : "?";
          }
       }
 
@@ -855,7 +855,7 @@ public final class ConquestMatch {
       }
 
       String sq = bestK > 0 ? " §8| §7最佳小队 §e第" + displaySquad(bestId) + "小队 §7(" + bestK + "杀)" : "";
-      Component message = Component.m_237113_(
+      Component message = Component.literal(
          "§6[ACT0赛果] §f大战场 · 征服 §8| §a"
             + this.factionName(winner)
             + " §7胜出 §8| §7票数 "
@@ -871,8 +871,8 @@ public final class ConquestMatch {
             + sq
       );
 
-      for (ServerPlayer online : this.server.m_6846_().m_11314_()) {
-         online.m_213846_(message);
+      for (ServerPlayer online : this.server.getPlayerList().getPlayers()) {
+         online.sendSystemMessage(message);
       }
    }
 
@@ -897,7 +897,7 @@ public final class ConquestMatch {
    }
 
    private String battleId() {
-      return this.level.m_46472_().m_135782_() + ":" + this.startedTick;
+      return this.level.dimension().location() + ":" + this.startedTick;
    }
 
    private ConquestMatch.TopKiller topKiller() {
@@ -917,7 +917,7 @@ public final class ConquestMatch {
 
    private String nameOf(UUID id) {
       ServerPlayer p = this.player(id);
-      return p != null ? p.m_36316_().getName() : id.toString().substring(0, 8);
+      return p != null ? p.getGameProfile().getName() : id.toString().substring(0, 8);
    }
 
    private static int displaySquad(int squadId) {
@@ -930,8 +930,8 @@ public final class ConquestMatch {
       for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
          UUID id = e.getKey();
          ServerPlayer p = this.player(id);
-         String name = p != null ? p.m_36316_().getName() : id.toString().substring(0, 8);
-         int ping = p != null ? p.f_8943_ : -1;
+         String name = p != null ? p.getGameProfile().getName() : id.toString().substring(0, 8);
+         int ping = p != null ? p.latency : -1;
          entries.add(
             new TabEntryDto(
                name,
@@ -946,7 +946,7 @@ public final class ConquestMatch {
       }
 
       entries.sort(Comparator.comparingInt(TabEntryDto::kills).reversed().thenComparingInt(TabEntryDto::deaths).thenComparing(TabEntryDto::name));
-      UUID viewerId = viewer.m_20148_();
+      UUID viewerId = viewer.getUUID();
       String topCapturer = "";
       int topCapturerTime = 0;
 
@@ -954,7 +954,7 @@ public final class ConquestMatch {
          if (e.getValue() > topCapturerTime) {
             topCapturerTime = e.getValue();
             ServerPlayer p = this.player(e.getKey());
-            topCapturer = p != null ? p.m_36316_().getName() : "?";
+            topCapturer = p != null ? p.getGameProfile().getName() : "?";
          }
       }
 
@@ -1000,11 +1000,11 @@ public final class ConquestMatch {
             if (p != null) {
                if (this.redeployService.isRedeploying(id)) {
                   this.clearRedeployState(p, true);
-                  p.m_20331_(false);
+                  p.setInvulnerable(false);
                }
 
                MatchReturnLocation.returnToMainWorld(p, this.data);
-               p.m_150109_().m_6211_();
+               p.getInventory().clearContent();
                BattlefieldNetwork.clearHud(p);
             }
          }
@@ -1038,40 +1038,40 @@ public final class ConquestMatch {
 
    private void setupNameTagTeams() {
       this.clearNameTagTeams();
-      Scoreboard scoreboard = this.server.m_129896_();
+      Scoreboard scoreboard = this.server.getScoreboard();
       PlayerTeam alpha = this.createNameTagTeam(scoreboard, Faction.ALPHA);
       PlayerTeam bravo = this.createNameTagTeam(scoreboard, Faction.BRAVO);
 
       for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
          ServerPlayer p = this.player(e.getKey());
          if (p != null) {
-            scoreboard.m_6546_(p.m_6302_(), e.getValue() == Faction.ALPHA ? alpha : bravo);
+            scoreboard.addPlayerToTeam(p.getScoreboardName(), e.getValue() == Faction.ALPHA ? alpha : bravo);
          }
       }
    }
 
    private PlayerTeam createNameTagTeam(Scoreboard scoreboard, Faction faction) {
       String teamName = this.scoreboardTeamName(faction);
-      PlayerTeam existing = scoreboard.m_83489_(teamName);
+      PlayerTeam existing = scoreboard.getPlayerTeam(teamName);
       if (existing != null) {
-         scoreboard.m_83475_(existing);
+         scoreboard.removePlayerTeam(existing);
       }
 
-      PlayerTeam team = scoreboard.m_83492_(teamName);
-      team.m_83346_(Visibility.HIDE_FOR_OTHER_TEAMS);
-      team.m_83351_(faction == Faction.ALPHA ? ChatFormatting.BLUE : ChatFormatting.RED);
+      PlayerTeam team = scoreboard.addPlayerTeam(teamName);
+      team.setNameTagVisibility(Visibility.HIDE_FOR_OTHER_TEAMS);
+      team.setColor(faction == Faction.ALPHA ? ChatFormatting.BLUE : ChatFormatting.RED);
       this.nameTagTeams.add(team);
       return team;
    }
 
    private void clearNameTagTeams() {
       if (!this.nameTagTeams.isEmpty()) {
-         Scoreboard scoreboard = this.server.m_129896_();
+         Scoreboard scoreboard = this.server.getScoreboard();
 
          for (PlayerTeam team : new ArrayList<>(this.nameTagTeams)) {
-            PlayerTeam live = scoreboard.m_83489_(team.m_5758_());
+            PlayerTeam live = scoreboard.getPlayerTeam(team.getName());
             if (live != null) {
-               scoreboard.m_83475_(live);
+               scoreboard.removePlayerTeam(live);
             }
          }
 
@@ -1144,21 +1144,21 @@ public final class ConquestMatch {
    }
 
    private boolean canViewerIdentify(@Nullable ServerPlayer viewer) {
-      return viewer != null && viewer.m_9236_() == this.level && viewer.m_6084_() && !viewer.m_5833_()
-         ? !this.redeployService.isRedeploying(viewer.m_20148_())
+      return viewer != null && viewer.level() == this.level && viewer.isAlive() && !viewer.isSpectator()
+         ? !this.redeployService.isRedeploying(viewer.getUUID())
          : false;
    }
 
    private boolean shouldShowFriendlyGlow(ServerPlayer viewer, @Nullable ServerPlayer target) {
-      if (target != null && target.m_9236_() == this.level && target.m_6084_() && !target.m_5833_()) {
-         UUID viewerId = viewer.m_20148_();
-         UUID targetId = target.m_20148_();
+      if (target != null && target.level() == this.level && target.isAlive() && !target.isSpectator()) {
+         UUID viewerId = viewer.getUUID();
+         UUID targetId = target.getUUID();
          Faction viewerFaction = this.factionOf.get(viewerId);
          Faction targetFaction = this.factionOf.get(targetId);
          if (viewerFaction == null || viewerFaction != targetFaction) {
             return false;
          } else {
-            return this.redeployService.isRedeploying(targetId) ? false : viewer.m_20280_(target) <= 1024.0;
+            return this.redeployService.isRedeploying(targetId) ? false : viewer.distanceToSqr(target) <= 1024.0;
          }
       } else {
          return false;
@@ -1166,14 +1166,14 @@ public final class ConquestMatch {
    }
 
    private boolean isInFrontOf(ServerPlayer viewer, ServerPlayer target, double minDot) {
-      Vec3 eyes = viewer.m_146892_();
-      Vec3 toTarget = target.m_146892_().m_82546_(eyes);
-      return toTarget.m_82556_() < 1.0E-4 ? true : viewer.m_20252_(1.0F).m_82541_().m_82526_(toTarget.m_82541_()) >= minDot;
+      Vec3 eyes = viewer.getEyePosition();
+      Vec3 toTarget = target.getEyePosition().subtract(eyes);
+      return toTarget.lengthSqr() < 1.0E-4 ? true : viewer.getViewVector(1.0F).normalize().dot(toTarget.normalize()) >= minDot;
    }
 
    private void clearEnemyGlowFor(ServerPlayer viewer) {
       if (viewer != null) {
-         this.clearEnemyGlowFor(viewer.m_20148_());
+         this.clearEnemyGlowFor(viewer.getUUID());
          this.clearRelativeTeamsFor(viewer);
       }
    }
@@ -1195,7 +1195,7 @@ public final class ConquestMatch {
 
    private void clearEnemyGlowTarget(ServerPlayer target) {
       if (target != null) {
-         UUID targetId = target.m_20148_();
+         UUID targetId = target.getUUID();
 
          for (Entry<UUID, Set<UUID>> e : new ArrayList<>(this.visibleEnemyGlows.entrySet())) {
             if (e.getValue().remove(targetId)) {
@@ -1231,18 +1231,18 @@ public final class ConquestMatch {
    }
 
    private void tickBreathHealing() {
-      long now = this.server.m_129921_();
+      long now = this.server.getTickCount();
 
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
-         if (p != null && p.m_9236_() == this.level && p.m_6084_() && !p.m_5833_() && !this.redeployService.isRedeploying(id)) {
-            if (p.m_21223_() >= p.m_21233_()) {
-               p.m_21195_(MobEffects.f_19605_);
+         if (p != null && p.level() == this.level && p.isAlive() && !p.isSpectator() && !this.redeployService.isRedeploying(id)) {
+            if (p.getHealth() >= p.getMaxHealth()) {
+               p.removeEffect(MobEffects.REGENERATION);
                this.lastHurtTick.remove(id);
             } else {
                long last = this.lastHurtTick.getOrDefault(id, now);
                if (now - last >= this.breathHealDelayTicks) {
-                  p.m_7292_(new MobEffectInstance(MobEffects.f_19605_, 60, 1, false, false, true));
+                  p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, false, false, true));
                }
             }
          }
@@ -1297,9 +1297,9 @@ public final class ConquestMatch {
       for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
          UUID id = e.getKey();
          ServerPlayer p = this.player(id);
-         String name = p != null ? p.m_36316_().getName() : id.toString().substring(0, 8);
-         int state = p == null ? 2 : (this.downedUntil.containsKey(id) ? 3 : (!p.m_5833_() && !this.redeployService.isRedeploying(id) ? 0 : 1));
-         int ping = p != null ? p.f_8943_ : -1;
+         String name = p != null ? p.getGameProfile().getName() : id.toString().substring(0, 8);
+         int state = p == null ? 2 : (this.downedUntil.containsKey(id) ? 3 : (!p.isSpectator() && !this.redeployService.isRedeploying(id) ? 0 : 1));
+         int ping = p != null ? p.latency : -1;
          int sq = displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0));
          TabEntryDto dto = new TabEntryDto(name, factionCode(e.getValue()), this.killTracker.killsOf(id), this.killTracker.deathsOf(id), ping, state, sq);
          if (e.getValue() == Faction.ALPHA) {
@@ -1316,7 +1316,7 @@ public final class ConquestMatch {
       alpha.sort(order);
       bravo.sort(order);
       return new BattleTabDto(
-         factionCode(this.factionOf.get(viewer.m_20148_())),
+         factionCode(this.factionOf.get(viewer.getUUID())),
          this.tickets.displayTickets(Faction.ALPHA),
          this.tickets.displayTickets(Faction.BRAVO),
          this.factionName(Faction.ALPHA),
@@ -1338,7 +1338,7 @@ public final class ConquestMatch {
          List<double[]> boundary = new ArrayList<>(def.boundary().size());
 
          for (BlockPos vertex : def.boundary()) {
-            boundary.add(new double[]{vertex.m_123341_() + 0.5, vertex.m_123342_() + 1.0, vertex.m_123343_() + 0.5});
+            boundary.add(new double[]{vertex.getX() + 0.5, vertex.getY() + 1.0, vertex.getZ() + 0.5});
          }
 
          pointDtos.add(
@@ -1347,9 +1347,9 @@ public final class ConquestMatch {
                owner,
                pressure,
                progress,
-               def.pos().m_123341_() + 0.5 + def.markerOffsetX(),
-               def.pos().m_123342_() + def.markerOffsetY(),
-               def.pos().m_123343_() + 0.5 + def.markerOffsetZ(),
+               def.pos().getX() + 0.5 + def.markerOffsetX(),
+               def.pos().getY() + def.markerOffsetY(),
+               def.pos().getZ() + 0.5 + def.markerOffsetZ(),
                def.markerScale(),
                def.markerDistance(),
                def.pointId(),
@@ -1358,14 +1358,14 @@ public final class ConquestMatch {
          );
       }
 
-      Faction viewerFaction = this.factionOf.get(viewer.m_20148_());
+      Faction viewerFaction = this.factionOf.get(viewer.getUUID());
       List<SquadMateHudDto> squad = this.squadHudFor(viewer);
       ConquestMatch.FocusHud focus = this.focusFor(viewer, viewerFaction);
-      List<DownedMateDto> downedMates = this.getDownedMateDtos(viewer.m_20148_());
-      String revivingName = this.getRevivingName(viewer.m_20148_());
-      int revivingProgress = this.getRevivingProgress(viewer.m_20148_());
-      String beingRevivedByName = this.getBeingRevivedByName(viewer.m_20148_());
-      int beingRevivedProgress = this.getBeingRevivedProgress(viewer.m_20148_());
+      List<DownedMateDto> downedMates = this.getDownedMateDtos(viewer.getUUID());
+      String revivingName = this.getRevivingName(viewer.getUUID());
+      int revivingProgress = this.getRevivingProgress(viewer.getUUID());
+      String beingRevivedByName = this.getBeingRevivedByName(viewer.getUUID());
+      int beingRevivedProgress = this.getBeingRevivedProgress(viewer.getUUID());
       return new BattleHudDto(
          factionCode(viewerFaction),
          this.tickets.displayTickets(Faction.ALPHA),
@@ -1382,10 +1382,10 @@ public final class ConquestMatch {
          revivingProgress,
          beingRevivedByName != null ? beingRevivedByName : "",
          beingRevivedProgress,
-         this.squadManager.isSquadLeader(viewer.m_20148_()),
-         this.killTracker.killStreakOf(viewer.m_20148_()),
-         this.squadOrderPointId(viewer.m_20148_()),
-         this.squadOrderAttack(viewer.m_20148_())
+         this.squadManager.isSquadLeader(viewer.getUUID()),
+         this.killTracker.killStreakOf(viewer.getUUID()),
+         this.squadOrderPointId(viewer.getUUID()),
+         this.squadOrderAttack(viewer.getUUID())
       );
    }
 
@@ -1411,10 +1411,10 @@ public final class ConquestMatch {
 
    private List<SquadMateHudDto> squadHudFor(ServerPlayer viewer) {
       List<SquadMateHudDto> squad = new ArrayList<>();
-      Integer squadId = this.squadManager.getSquadOf().get(viewer.m_20148_());
+      Integer squadId = this.squadManager.getSquadOf().get(viewer.getUUID());
       LinkedHashSet<UUID> members = squadId == null ? null : this.squadManager.getSquads().get(squadId);
       if (members != null && !members.isEmpty()) {
-         UUID viewerId = viewer.m_20148_();
+         UUID viewerId = viewer.getUUID();
          this.addSquadMate(squad, viewer, true, this.squadManager.isSquadLeader(viewerId));
 
          for (UUID mateId : members) {
@@ -1444,7 +1444,7 @@ public final class ConquestMatch {
 
       for (int i = 0; i < this.defs.size(); i++) {
          ControlPointDef def = this.defs.get(i);
-         if (def.contains(viewer.m_20185_(), viewer.m_20186_(), viewer.m_20189_())) {
+         if (def.contains(viewer.getX(), viewer.getY(), viewer.getZ())) {
             CapturePoint point = this.points.get(i);
             ConquestMatch.ZoneOccupancy occupancy = this.occupancyOf(def);
             int alpha = occupancy.alpha();
@@ -1473,11 +1473,11 @@ public final class ConquestMatch {
    }
 
    private void addSquadMate(List<SquadMateHudDto> squad, ServerPlayer player, boolean self, boolean isSquadLeader) {
-      int hp = (int)Math.ceil(player.m_21223_() / Math.max(1.0F, player.m_21233_()) * 100.0F);
+      int hp = (int)Math.ceil(player.getHealth() / Math.max(1.0F, player.getMaxHealth()) * 100.0F);
       hp = Math.max(0, Math.min(100, hp));
-      boolean downed = this.downedUntil.containsKey(player.m_20148_());
+      boolean downed = this.downedUntil.containsKey(player.getUUID());
       squad.add(
-         new SquadMateHudDto(player.m_36316_().getName(), hp, player.m_6084_() || downed, self, downed, isSquadLeader, player.m_20185_(), player.m_20189_())
+         new SquadMateHudDto(player.getGameProfile().getName(), hp, player.isAlive() || downed, self, downed, isSquadLeader, player.getX(), player.getZ())
       );
    }
 
@@ -1498,14 +1498,14 @@ public final class ConquestMatch {
    }
 
    private void tickEscapeBoundary() {
-      if (this.server.m_129921_() % 20L == 0L) {
+      if (this.server.getTickCount() % 20L == 0L) {
          if (this.data.effectiveArea().isSet()) {
             for (Entry<UUID, Faction> e : new ArrayList<>(this.factionOf.entrySet())) {
                UUID id = e.getKey();
                if (!this.redeployService.isRedeploying(id)) {
                   ServerPlayer p = this.player(id);
-                  if (p != null && p.m_6084_() && !p.m_5833_()) {
-                     if (this.data.containsInArea(p.m_20185_(), p.m_20186_(), p.m_20189_())) {
+                  if (p != null && p.isAlive() && !p.isSpectator()) {
+                     if (this.data.containsInArea(p.getX(), p.getY(), p.getZ())) {
                         if (this.escapeTicks.remove(id) != null) {
                            BattlefieldNetwork.sendOutOfBounds(p, false, 0, 0);
                         }
@@ -1520,8 +1520,8 @@ public final class ConquestMatch {
                         } else {
                            BattlefieldNetwork.sendOutOfBounds(p, true, remainSeconds, Math.max(1, this.escapeBoundaryTicks / 20));
                            if (ticks % 60 == 0) {
-                              p.m_5661_(Component.m_237113_("§c⚠ 返回作战区域！" + remainSeconds + " 秒后将被击杀"), true);
-                              p.m_6330_((SoundEvent)SoundEvents.f_12209_.m_203334_(), SoundSource.MASTER, 0.6F, 1.0F);
+                              p.displayClientMessage(Component.literal("§c⚠ 返回作战区域！" + remainSeconds + " 秒后将被击杀"), true);
+                              p.playNotifySound((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.MASTER, 0.6F, 1.0F);
                            }
                         }
                      }
@@ -1537,8 +1537,8 @@ public final class ConquestMatch {
    private void actionBarNear(String pointName, ControlPointDef def, String msg) {
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
-         if (p != null && def.contains(p.m_20185_(), p.m_20186_(), p.m_20189_())) {
-            p.m_5661_(Component.m_237113_(msg), true);
+         if (p != null && def.contains(p.getX(), p.getY(), p.getZ())) {
+            p.displayClientMessage(Component.literal(msg), true);
          }
       }
    }
@@ -1546,76 +1546,76 @@ public final class ConquestMatch {
    private void playNear(String pointName, ControlPointDef def, SoundEvent sound, float pitch) {
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
-         if (p != null && def.contains(p.m_20185_(), p.m_20186_(), p.m_20189_())) {
-            p.m_6330_(sound, SoundSource.MASTER, 0.4F, pitch);
+         if (p != null && def.contains(p.getX(), p.getY(), p.getZ())) {
+            p.playNotifySound(sound, SoundSource.MASTER, 0.4F, pitch);
          }
       }
    }
 
    private void cacheAndClearInventoryForDowned(ServerPlayer p) {
-      Inventory inv = p.m_150109_();
-      int size = inv.m_6643_();
-      NonNullList<ItemStack> snapshot = NonNullList.m_122780_(size, ItemStack.f_41583_);
+      Inventory inv = p.getInventory();
+      int size = inv.getContainerSize();
+      NonNullList<ItemStack> snapshot = NonNullList.withSize(size, ItemStack.EMPTY);
 
       for (int i = 0; i < size; i++) {
-         snapshot.set(i, inv.m_8020_(i).m_41777_());
-         inv.m_6836_(i, ItemStack.f_41583_);
+         snapshot.set(i, inv.getItem(i).copy());
+         inv.setItem(i, ItemStack.EMPTY);
       }
 
-      this.downedInventoryCache.put(p.m_20148_(), snapshot);
+      this.downedInventoryCache.put(p.getUUID(), snapshot);
    }
 
    private void restoreDownedInventory(ServerPlayer p) {
-      NonNullList<ItemStack> snapshot = this.downedInventoryCache.remove(p.m_20148_());
+      NonNullList<ItemStack> snapshot = this.downedInventoryCache.remove(p.getUUID());
       if (snapshot != null) {
-         Inventory inv = p.m_150109_();
-         int size = Math.min(snapshot.size(), inv.m_6643_());
+         Inventory inv = p.getInventory();
+         int size = Math.min(snapshot.size(), inv.getContainerSize());
 
          for (int i = 0; i < size; i++) {
-            inv.m_6836_(i, (ItemStack)snapshot.get(i));
+            inv.setItem(i, (ItemStack)snapshot.get(i));
          }
       }
    }
 
    private void enterDowned(ServerPlayer p, Faction f, @Nullable UUID killerId) {
-      UUID id = p.m_20148_();
+      UUID id = p.getUUID();
       this.cancelRevive(id);
-      long until = this.server.m_129921_() + this.downedDurationTicks;
+      long until = this.server.getTickCount() + this.downedDurationTicks;
       this.downedUntil.put(id, until);
-      this.downedLastGoodY.put(id, p.m_20186_());
+      this.downedLastGoodY.put(id, p.getY());
       this.cacheAndClearInventoryForDowned(p);
       BattlefieldNetwork.sendFireLock(p, true);
-      p.m_21153_(1.0F);
-      p.m_20124_(Pose.SWIMMING);
-      p.m_7292_(new MobEffectInstance(MobEffects.f_19597_, this.downedDurationTicks, 5, false, false));
-      p.m_7292_(new MobEffectInstance(MobEffects.f_19613_, this.downedDurationTicks, 5, false, false));
-      p.m_7292_(new MobEffectInstance(MobEffects.f_19610_, 20, 0, false, false));
+      p.setHealth(1.0F);
+      p.setPose(Pose.SWIMMING);
+      p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, this.downedDurationTicks, 5, false, false));
+      p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, this.downedDurationTicks, 5, false, false));
+      p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 0, false, false));
       if (killerId != null) {
          ServerPlayer killer = this.player(killerId);
          if (killer != null) {
-            Vec3 from = p.m_146892_();
-            Vec3 to = killer.m_146892_();
-            double dx = to.f_82479_ - from.f_82479_;
-            double dy = to.f_82480_ - from.f_82480_;
-            double dz = to.f_82481_ - from.f_82481_;
+            Vec3 from = p.getEyePosition();
+            Vec3 to = killer.getEyePosition();
+            double dx = to.x - from.x;
+            double dy = to.y - from.y;
+            double dz = to.z - from.z;
             double h = Math.sqrt(dx * dx + dz * dz);
             float yaw = (float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
             float pitch = (float)(-Math.toDegrees(Math.atan2(dy, h)));
-            ConnectionSafeTeleport.teleport(p, p.m_20185_(), p.m_20186_(), p.m_20189_(), yaw, pitch);
+            ConnectionSafeTeleport.teleport(p, p.getX(), p.getY(), p.getZ(), yaw, pitch);
          }
       }
 
       String killerName = killerId != null ? this.nameOf(killerId) : "未知";
-      p.m_213846_(Component.m_237113_("§c你被 " + killerName + " 击倒了！§7长按空格放弃 · 队友按住F瞄准你即可救援"));
-      p.m_5661_(Component.m_237113_("§c§l倒地！等待队友救援"), true);
+      p.sendSystemMessage(Component.literal("§c你被 " + killerName + " 击倒了！§7长按空格放弃 · 队友按住F瞄准你即可救援"));
+      p.displayClientMessage(Component.literal("§c§l倒地！等待队友救援"), true);
       BattlefieldNetwork.sendDownedFeedback(p);
-      BattlefieldFx.downed(this.level, p.m_20185_(), p.m_20186_(), p.m_20189_());
+      BattlefieldFx.downed(this.level, p.getX(), p.getY(), p.getZ());
 
       for (UUID mateId : this.factionOf.keySet()) {
          if (!mateId.equals(id) && this.factionOf.get(mateId) == f) {
             ServerPlayer mate = this.player(mateId);
             if (mate != null) {
-               mate.m_5661_(Component.m_237113_("§c" + p.m_36316_().getName() + " 倒地 · 按住F瞄准救援"), true);
+               mate.displayClientMessage(Component.literal("§c" + p.getGameProfile().getName() + " 倒地 · 按住F瞄准救援"), true);
             }
          }
       }
@@ -1626,24 +1626,24 @@ public final class ConquestMatch {
          for (UUID id : this.downedUntil.keySet()) {
             ServerPlayer p = this.player(id);
             if (p != null) {
-               if (p.m_20089_() != Pose.SWIMMING) {
-                  p.m_20124_(Pose.SWIMMING);
+               if (p.getPose() != Pose.SWIMMING) {
+                  p.setPose(Pose.SWIMMING);
                }
 
-               double lastGoodY = this.downedLastGoodY.getOrDefault(id, p.m_20186_());
-               if (p.m_20186_() - lastGoodY > 0.2) {
-                  ConnectionSafeTeleport.teleport(p, p.m_20185_(), lastGoodY, p.m_20189_(), p.m_146908_(), p.m_146909_());
-                  Vec3 v = p.m_20184_();
-                  if (v.f_82480_ > 0.0) {
-                     p.m_20334_(v.f_82479_, 0.0, v.f_82481_);
+               double lastGoodY = this.downedLastGoodY.getOrDefault(id, p.getY());
+               if (p.getY() - lastGoodY > 0.2) {
+                  ConnectionSafeTeleport.teleport(p, p.getX(), lastGoodY, p.getZ(), p.getYRot(), p.getXRot());
+                  Vec3 v = p.getDeltaMovement();
+                  if (v.y > 0.0) {
+                     p.setDeltaMovement(v.x, 0.0, v.z);
                   }
                } else {
-                  this.downedLastGoodY.put(id, p.m_20186_());
+                  this.downedLastGoodY.put(id, p.getY());
                }
             }
          }
 
-         long now = this.server.m_129921_();
+         long now = this.server.getTickCount();
          List<UUID> expired = new ArrayList<>();
 
          for (Entry<UUID, Long> e : this.downedUntil.entrySet()) {
@@ -1656,7 +1656,7 @@ public final class ConquestMatch {
                   if ((e.getValue() - now) % 20L == 0L) {
                      ServerPlayer p = this.player(id);
                      if (p != null) {
-                        p.m_5661_(Component.m_237113_("§c倒地 " + secs + " 秒后阵亡..."), true);
+                        p.displayClientMessage(Component.literal("§c倒地 " + secs + " 秒后阵亡..."), true);
                      }
                   }
                }
@@ -1670,9 +1670,9 @@ public final class ConquestMatch {
             ServerPlayer p = this.player(id);
             Faction f = this.factionOf.get(id);
             if (p != null && f != null) {
-               p.m_21219_();
-               p.m_20124_(Pose.STANDING);
-               p.m_213846_(Component.m_237113_("§4救援时间已过，你阵亡了。"));
+               p.removeAllEffects();
+               p.setPose(Pose.STANDING);
+               p.sendSystemMessage(Component.literal("§4救援时间已过，你阵亡了。"));
                this.beginRedeploy(p, f);
             }
          }
@@ -1681,7 +1681,7 @@ public final class ConquestMatch {
 
    private void tickRevives() {
       if (!this.revivingStarted.isEmpty()) {
-         long now = this.server.m_129921_();
+         long now = this.server.getTickCount();
          List<UUID> toComplete = new ArrayList<>();
          List<UUID> toCancel = new ArrayList<>();
 
@@ -1695,7 +1695,7 @@ public final class ConquestMatch {
                && this.downedUntil.containsKey(targetId)
                && !this.downedUntil.containsKey(reviverId)
                && this.canRevive(reviver, reviverId, targetId)
-               && !(target.m_20280_(reviver) > 16.0)
+               && !(target.distanceToSqr(reviver) > 16.0)
                && this.isInFrontOf(reviver, target, 0.5)) {
                if (holdsSyringe(reviver)) {
                   this.revivingHeartbeat.put(reviverId, now);
@@ -1729,17 +1729,17 @@ public final class ConquestMatch {
                this.pendingDeaths.remove(targetId);
                this.restoreDownedInventory(target);
                BattlefieldNetwork.sendFireLock(target, false);
-               target.m_21219_();
-               target.m_20124_(Pose.STANDING);
-               target.m_21153_(target.m_21233_() * 0.5F);
-               target.m_213846_(Component.m_237113_("§a" + reviver.m_36316_().getName() + " §a救起了你！"));
-               target.m_5661_(Component.m_237113_("§a已被救起"), true);
-               BattlefieldNetwork.sendRevivedFeedback(target, reviver.m_36316_().getName());
-               reviver.m_213846_(Component.m_237113_("§a你救起了 " + target.m_36316_().getName()));
-               reviver.m_6330_(SoundEvents.f_11871_, SoundSource.MASTER, 0.8F, 1.2F);
-               target.m_6330_(SoundEvents.f_11871_, SoundSource.MASTER, 0.8F, 1.2F);
+               target.removeAllEffects();
+               target.setPose(Pose.STANDING);
+               target.setHealth(target.getMaxHealth() * 0.5F);
+               target.sendSystemMessage(Component.literal("§a" + reviver.getGameProfile().getName() + " §a救起了你！"));
+               target.displayClientMessage(Component.literal("§a已被救起"), true);
+               BattlefieldNetwork.sendRevivedFeedback(target, reviver.getGameProfile().getName());
+               reviver.sendSystemMessage(Component.literal("§a你救起了 " + target.getGameProfile().getName()));
+               reviver.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.8F, 1.2F);
+               target.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.8F, 1.2F);
                if (holdsSyringe(reviver)) {
-                  reviver.m_36335_().m_41524_((Item)BattlefieldRegistry.MEDIC_SYRINGE.get(), 40);
+                  reviver.getCooldowns().addCooldown((Item)BattlefieldRegistry.MEDIC_SYRINGE.get(), 40);
                }
             }
          }
@@ -1747,7 +1747,7 @@ public final class ConquestMatch {
    }
 
    public boolean canRevive(ServerPlayer reviver, UUID targetId) {
-      return this.canRevive(reviver, reviver.m_20148_(), targetId);
+      return this.canRevive(reviver, reviver.getUUID(), targetId);
    }
 
    private boolean canRevive(ServerPlayer reviver, UUID reviverId, UUID targetId) {
@@ -1756,8 +1756,8 @@ public final class ConquestMatch {
    }
 
    private static boolean holdsSyringe(ServerPlayer player) {
-      return player.m_21205_().m_150930_((Item)BattlefieldRegistry.MEDIC_SYRINGE.get())
-         || player.m_21206_().m_150930_((Item)BattlefieldRegistry.MEDIC_SYRINGE.get());
+      return player.getMainHandItem().is((Item)BattlefieldRegistry.MEDIC_SYRINGE.get())
+         || player.getOffhandItem().is((Item)BattlefieldRegistry.MEDIC_SYRINGE.get());
    }
 
    private int reviveDurationOf(UUID reviverId) {
@@ -1771,24 +1771,24 @@ public final class ConquestMatch {
    }
 
    public boolean handleSyringeRevive(ServerPlayer reviver, ServerPlayer target) {
-      UUID reviverId = reviver.m_20148_();
-      UUID targetId = target.m_20148_();
+      UUID reviverId = reviver.getUUID();
+      UUID targetId = target.getUUID();
       if (!this.ended && this.factionOf.containsKey(reviverId)) {
-         if (!reviver.m_36335_().m_41519_((Item)BattlefieldRegistry.MEDIC_SYRINGE.get())
+         if (!reviver.getCooldowns().isOnCooldown((Item)BattlefieldRegistry.MEDIC_SYRINGE.get())
             && !this.downedUntil.containsKey(reviverId)
             && this.downedUntil.containsKey(targetId)
             && this.canRevive(reviver, reviverId, targetId)) {
-            if (target.m_20280_(reviver) > 16.0) {
-               reviver.m_5661_(Component.m_237113_("§c距离太远"), true);
+            if (target.distanceToSqr(reviver) > 16.0) {
+               reviver.displayClientMessage(Component.literal("§c距离太远"), true);
                return true;
             }
 
-            long now = this.server.m_129921_();
+            long now = this.server.getTickCount();
             if (!targetId.equals(this.revivingTarget.get(reviverId))) {
                this.revivingTarget.put(reviverId, targetId);
                this.revivingStarted.put(reviverId, now);
                this.revivingDuration.put(reviverId, SupplyRules.reviveDuration(this.reviveDurationTicks, true));
-               reviver.m_5661_(Component.m_237113_("§a正在救援 " + target.m_36316_().getName() + "..."), true);
+               reviver.displayClientMessage(Component.literal("§a正在救援 " + target.getGameProfile().getName() + "..."), true);
             }
 
             this.revivingHeartbeat.put(reviverId, now);
@@ -1802,9 +1802,9 @@ public final class ConquestMatch {
    }
 
    public boolean handleDeployGadget(ServerPlayer player, DeployableKind kind, ItemStack display) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       if (!this.ended && this.factionOf.containsKey(id) && !this.downedUntil.containsKey(id)) {
-         this.deployables.deploy(this.level, player, kind, display, this.server.m_129921_(), 600);
+         this.deployables.deploy(this.level, player, kind, display, this.server.getTickCount(), 600);
          return true;
       } else {
          return false;
@@ -1812,7 +1812,7 @@ public final class ConquestMatch {
    }
 
    private void broadcastDeployables() {
-      long now = this.server.m_129921_();
+      long now = this.server.getTickCount();
       boolean empty = this.deployables.isEmpty();
       if (!empty || this.deployablesWereSent) {
          this.deployablesWereSent = !empty;
@@ -1859,7 +1859,7 @@ public final class ConquestMatch {
                if (p != null) {
                   list.add(
                      new SquadRosterDto.Member(
-                        p.m_36316_().getName(), memberId.equals(viewerId), this.squadManager.isSquadLeader(memberId), this.downedUntil.containsKey(memberId)
+                        p.getGameProfile().getName(), memberId.equals(viewerId), this.squadManager.isSquadLeader(memberId), this.downedUntil.containsKey(memberId)
                      )
                   );
                }
@@ -1873,30 +1873,30 @@ public final class ConquestMatch {
    }
 
    public boolean handleSquadAction(ServerPlayer player, int kind, int targetSquadId) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       if (!this.ended && this.factionOf.containsKey(id)) {
          switch (kind) {
             case 0:
                if (!SquadJoinRules.canToggleLock(this.squadManager.isSquadLeader(id), this.squadManager.squadIdOf(id))) {
-                  player.m_5661_(Component.m_237113_("§c只有队长可以锁定小队"), true);
+                  player.displayClientMessage(Component.literal("§c只有队长可以锁定小队"), true);
                   return true;
                }
 
                boolean locked = this.squadManager.toggleLock(id);
-               player.m_5661_(Component.m_237113_(locked ? "§e小队已锁定" : "§a小队已解锁"), true);
+               player.displayClientMessage(Component.literal(locked ? "§e小队已锁定" : "§a小队已解锁"), true);
                break;
             case 1:
                if (!this.squadManager.leaveSquad(id)) {
-                  player.m_5661_(Component.m_237113_("§7你当前未加入任何小队"), true);
+                  player.displayClientMessage(Component.literal("§7你当前未加入任何小队"), true);
                   return true;
                }
 
-               player.m_5661_(Component.m_237113_("§a已离开小队"), true);
+               player.displayClientMessage(Component.literal("§a已离开小队"), true);
                break;
             case 2:
                SquadJoinRules.Result r = this.squadManager.joinSquad(id, targetSquadId);
                if (r != SquadJoinRules.Result.OK) {
-                  player.m_5661_(Component.m_237113_(switch (r) {
+                  player.displayClientMessage(Component.literal(switch (r) {
                      case FULL -> "§c该小队已满";
                      case LOCKED -> "§c该小队已锁定";
                      case ALREADY_IN -> "§7你已在该小队中";
@@ -1905,7 +1905,7 @@ public final class ConquestMatch {
                   return true;
                }
 
-               player.m_5661_(Component.m_237113_("§a已加入小队 " + targetSquadId), true);
+               player.displayClientMessage(Component.literal("§a已加入小队 " + targetSquadId), true);
                break;
             default:
                return true;
@@ -1927,30 +1927,30 @@ public final class ConquestMatch {
       if (wasReviving) {
          ServerPlayer reviver = this.player(reviverId);
          if (reviver != null) {
-            reviver.m_5661_(Component.m_237113_("§c救援中断"), true);
+            reviver.displayClientMessage(Component.literal("§c救援中断"), true);
          }
       }
    }
 
    public void handleReviveHeartbeat(ServerPlayer reviver, int targetEntityId, boolean active) {
-      UUID reviverId = reviver.m_20148_();
+      UUID reviverId = reviver.getUUID();
       if (!active) {
          if (this.revivingStarted.containsKey(reviverId)) {
             this.cancelRevive(reviverId);
          }
       } else if (!this.downedUntil.containsKey(reviverId)) {
-         if (this.level.m_6815_(targetEntityId) instanceof ServerPlayer target) {
-            UUID var9 = target.m_20148_();
+         if (this.level.getEntity(targetEntityId) instanceof ServerPlayer target) {
+            UUID var9 = target.getUUID();
             if (this.downedUntil.containsKey(var9)) {
                if (this.canRevive(reviver, reviverId, var9)) {
-                  if (!(target.m_20280_(reviver) > 16.0) && this.isInFrontOf(reviver, target, 0.5)) {
-                     long now = this.server.m_129921_();
+                  if (!(target.distanceToSqr(reviver) > 16.0) && this.isInFrontOf(reviver, target, 0.5)) {
+                     long now = this.server.getTickCount();
                      this.revivingHeartbeat.put(reviverId, now);
                      if (!this.revivingStarted.containsKey(reviverId)) {
                         this.revivingTarget.put(reviverId, var9);
                         this.revivingStarted.put(reviverId, now);
                         this.revivingDuration.put(reviverId, SupplyRules.reviveDuration(this.reviveDurationTicks, holdsSyringe(reviver)));
-                        reviver.m_5661_(Component.m_237113_("§a正在救援 " + target.m_36316_().getName() + "..."), true);
+                        reviver.displayClientMessage(Component.literal("§a正在救援 " + target.getGameProfile().getName() + "..."), true);
                      } else if (!var9.equals(this.revivingTarget.get(reviverId))) {
                         this.revivingTarget.put(reviverId, var9);
                         this.revivingStarted.put(reviverId, now);
@@ -1968,7 +1968,7 @@ public final class ConquestMatch {
    }
 
    public void handleDownedAction(ServerPlayer player, DownedActionPacket.Action action) {
-      UUID id = player.m_20148_();
+      UUID id = player.getUUID();
       if (this.downedUntil.containsKey(id)) {
          Faction f = this.factionOf.get(id);
          if (f != null) {
@@ -1976,27 +1976,27 @@ public final class ConquestMatch {
                this.consumePendingDeath(id);
                this.downedUntil.remove(id);
                this.downedLastGoodY.remove(id);
-               player.m_21219_();
-               player.m_20124_(Pose.STANDING);
-               player.m_213846_(Component.m_237113_("§7你放弃了救援。"));
+               player.removeAllEffects();
+               player.setPose(Pose.STANDING);
+               player.sendSystemMessage(Component.literal("§7你放弃了救援。"));
                this.beginRedeploy(player, f);
             } else if (action == DownedActionPacket.Action.CALL_HELP) {
-               long now = this.server.m_129921_();
+               long now = this.server.getTickCount();
                Long cooldownUntil = this.callHelpCooldownUntil.get(id);
                if (cooldownUntil != null && now < cooldownUntil) {
                   return;
                }
 
                this.callHelpCooldownUntil.put(id, now + 60L);
-               player.m_5661_(Component.m_237113_("§e已呼叫救援"), true);
-               player.m_6330_((SoundEvent)SoundEvents.f_12210_.m_203334_(), SoundSource.MASTER, 0.6F, 1.5F);
+               player.displayClientMessage(Component.literal("§e已呼叫救援"), true);
+               player.playNotifySound((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 0.6F, 1.5F);
 
                for (UUID mateId : this.factionOf.keySet()) {
                   if (this.factionOf.get(mateId) == f && !mateId.equals(id)) {
                      ServerPlayer mate = this.player(mateId);
                      if (mate != null) {
-                        mate.m_5661_(Component.m_237113_("§c§l" + player.m_36316_().getName() + " §c呼叫救援！"), true);
-                        mate.m_6330_((SoundEvent)SoundEvents.f_12210_.m_203334_(), SoundSource.MASTER, 0.4F, 1.8F);
+                        mate.displayClientMessage(Component.literal("§c§l" + player.getGameProfile().getName() + " §c呼叫救援！"), true);
+                        mate.playNotifySound((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 0.4F, 1.8F);
                      }
                   }
                }
@@ -2007,16 +2007,16 @@ public final class ConquestMatch {
 
    public void spotEnemy(ServerPlayer spotter, int targetEntityId) {
       if (spotter != null) {
-         long now = this.server.m_129921_();
-         Long lastTick = this.lastSpotTick.get(spotter.m_20148_());
+         long now = this.server.getTickCount();
+         Long lastTick = this.lastSpotTick.get(spotter.getUUID());
          if (lastTick == null || now - lastTick >= 4L) {
-            Faction spotterFaction = this.factionOf.get(spotter.m_20148_());
+            Faction spotterFaction = this.factionOf.get(spotter.getUUID());
             if (spotterFaction != null) {
-               if (this.level.m_6815_(targetEntityId) instanceof ServerPlayer enemy && enemy != spotter) {
-                  Faction enemyFaction = this.factionOf.get(enemy.m_20148_());
+               if (this.level.getEntity(targetEntityId) instanceof ServerPlayer enemy && enemy != spotter) {
+                  Faction enemyFaction = this.factionOf.get(enemy.getUUID());
                   if (enemyFaction != null && enemyFaction != spotterFaction) {
-                     this.lastSpotTick.put(spotter.m_20148_(), now);
-                     UUID targetUuid = enemy.m_20148_();
+                     this.lastSpotTick.put(spotter.getUUID(), now);
+                     UUID targetUuid = enemy.getUUID();
                      long firstTick = this.spotFirstTick.computeIfAbsent(targetUuid, ignored -> now);
                      this.spottedUntil.put(targetUuid, firstTick + 100L);
 
@@ -2029,7 +2029,7 @@ public final class ConquestMatch {
                         }
                      }
 
-                     spotter.m_5661_(Component.m_237113_("§e已标记敌人 §c" + enemy.m_36316_().getName()), true);
+                     spotter.displayClientMessage(Component.literal("§e已标记敌人 §c" + enemy.getGameProfile().getName()), true);
                   }
                }
             }
@@ -2039,7 +2039,7 @@ public final class ConquestMatch {
 
    private void tickSpotted() {
       if (!this.spottedUntil.isEmpty()) {
-         long now = this.server.m_129921_();
+         long now = this.server.getTickCount();
          List<UUID> expired = new ArrayList<>();
 
          for (Entry<UUID, Long> e : this.spottedUntil.entrySet()) {
@@ -2053,7 +2053,7 @@ public final class ConquestMatch {
             this.spotFirstTick.remove(id);
             ServerPlayer target = this.player(id);
             if (target != null) {
-               target.m_146915_(false);
+               target.setGlowingTag(false);
             }
          }
       }
@@ -2061,7 +2061,7 @@ public final class ConquestMatch {
 
    public int downedSeconds(UUID id) {
       Long until = this.downedUntil.get(id);
-      return until == null ? 0 : (int)Math.max(0L, (until - this.server.m_129921_()) / 20L);
+      return until == null ? 0 : (int)Math.max(0L, (until - this.server.getTickCount()) / 20L);
    }
 
    List<DownedMateDto> getDownedMateDtos(UUID viewerId) {
@@ -2082,8 +2082,8 @@ public final class ConquestMatch {
          if (f == viewerFaction && this.canRevive(viewer, viewerId, e.getKey())) {
             ServerPlayer p = this.player(e.getKey());
             if (p != null) {
-               int remain = (int)Math.max(0L, (e.getValue() - this.server.m_129921_()) / 20L);
-               list.add(new DownedMateDto(p.m_36316_().getName(), p.m_20185_(), p.m_20186_() + 1.0, p.m_20189_(), remain));
+               int remain = (int)Math.max(0L, (e.getValue() - this.server.getTickCount()) / 20L);
+               list.add(new DownedMateDto(p.getGameProfile().getName(), p.getX(), p.getY() + 1.0, p.getZ(), remain));
             }
          }
       }
@@ -2097,7 +2097,7 @@ public final class ConquestMatch {
          return 0;
       }
 
-      long elapsed = this.server.m_129921_() - started;
+      long elapsed = this.server.getTickCount() - started;
       return (int)Math.min(100L, Math.round((double)elapsed / this.reviveDurationOf(reviverId) * 100.0));
    }
 
@@ -2109,7 +2109,7 @@ public final class ConquestMatch {
       }
 
       ServerPlayer target = this.player(targetId);
-      return target != null ? target.m_36316_().getName() : null;
+      return target != null ? target.getGameProfile().getName() : null;
    }
 
    int getBeingRevivedProgress(UUID targetId) {
@@ -2125,7 +2125,7 @@ public final class ConquestMatch {
       }
 
       ServerPlayer reviver = this.player(reviverId);
-      return reviver != null ? reviver.m_36316_().getName() : null;
+      return reviver != null ? reviver.getGameProfile().getName() : null;
    }
 
    @Nullable
@@ -2153,14 +2153,14 @@ public final class ConquestMatch {
 
    @Nullable
    private ServerPlayer player(UUID id) {
-      return this.server.m_6846_().m_11259_(id);
+      return this.server.getPlayerList().getPlayer(id);
    }
 
    private void broadcast(String msg) {
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
          if (p != null) {
-            p.m_213846_(Component.m_237113_(msg));
+            p.sendSystemMessage(Component.literal(msg));
          }
       }
    }
@@ -2185,26 +2185,26 @@ public final class ConquestMatch {
 
    private void showTitle(String title, String sub, int fadeIn, int stay, int fadeOut) {
       ClientboundSetTitlesAnimationPacket anim = new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut);
-      ClientboundSetTitleTextPacket titlePacket = new ClientboundSetTitleTextPacket(Component.m_237113_(title));
-      ClientboundSetSubtitleTextPacket subPacket = sub != null && !sub.isBlank() ? new ClientboundSetSubtitleTextPacket(Component.m_237113_(sub)) : null;
+      ClientboundSetTitleTextPacket titlePacket = new ClientboundSetTitleTextPacket(Component.literal(title));
+      ClientboundSetSubtitleTextPacket subPacket = sub != null && !sub.isBlank() ? new ClientboundSetSubtitleTextPacket(Component.literal(sub)) : null;
 
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
          if (p != null) {
-            p.f_8906_.m_9829_(anim);
-            p.f_8906_.m_9829_(titlePacket);
+            p.connection.send(anim);
+            p.connection.send(titlePacket);
             if (subPacket != null) {
-               p.f_8906_.m_9829_(subPacket);
+               p.connection.send(subPacket);
             }
          }
       }
    }
 
    private void sendTitle(ServerPlayer player, String title, String sub, int fadeIn, int stay, int fadeOut) {
-      player.f_8906_.m_9829_(new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut));
-      player.f_8906_.m_9829_(new ClientboundSetTitleTextPacket(Component.m_237113_(title)));
+      player.connection.send(new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut));
+      player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
       if (sub != null && !sub.isBlank()) {
-         player.f_8906_.m_9829_(new ClientboundSetSubtitleTextPacket(Component.m_237113_(sub)));
+         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(sub)));
       }
    }
 
@@ -2212,7 +2212,7 @@ public final class ConquestMatch {
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
          if (p != null) {
-            p.m_6330_(sound, SoundSource.MASTER, 0.7F, pitch);
+            p.playNotifySound(sound, SoundSource.MASTER, 0.7F, pitch);
          }
       }
    }
@@ -2271,7 +2271,7 @@ public final class ConquestMatch {
    }
 
    public int elapsedSeconds() {
-      return (int)Math.max(0L, (this.server.m_129921_() - this.startedTick) / 20L);
+      return (int)Math.max(0L, (this.server.getTickCount() - this.startedTick) / 20L);
    }
 
    public String participantNames() {
@@ -2279,7 +2279,7 @@ public final class ConquestMatch {
 
       for (UUID id : this.factionOf.keySet()) {
          ServerPlayer p = this.player(id);
-         names.add(p != null ? p.m_36316_().getName() : id.toString().substring(0, 8));
+         names.add(p != null ? p.getGameProfile().getName() : id.toString().substring(0, 8));
       }
 
       return String.join(", ", names);
@@ -2426,7 +2426,7 @@ public final class ConquestMatch {
 
    public record PointView(int pointId, String displayName, @Nullable Faction owner, double level, AABB zone, ControlPointDef def) {
       public Vec3 center() {
-         return this.zone.m_82399_();
+         return this.zone.getCenter();
       }
 
       public boolean contains(double x, double y, double z) {

@@ -35,7 +35,7 @@ public final class MarkPingPacket {
             try {
                Act0Battlefield.manager().markPing(player, msg.x, msg.z);
             } catch (Throwable t) {
-               LOGGER.warn("MarkPingPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("MarkPingPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

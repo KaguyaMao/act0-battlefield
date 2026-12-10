@@ -11,8 +11,8 @@ final class KillPromptRenderer {
       if (KillPromptAnimator.visible()) {
          float alpha = KillPromptAnimator.alpha(now);
          if (!(alpha <= 0.02F)) {
-            int cx = Math.round(gg.m_280182_() * 0.39F);
-            int cy = Math.round(gg.m_280206_() * 0.57F) - Math.round(KillPromptAnimator.exitLiftPx(now));
+            int cx = Math.round(gg.guiWidth() * 0.39F);
+            int cy = Math.round(gg.guiHeight() * 0.57F) - Math.round(KillPromptAnimator.exitLiftPx(now));
             int tier = KillPromptAnimator.tier();
             int color = CombatHudMath.tierColor(tier);
             float amp = 0.0F;
@@ -29,17 +29,17 @@ final class KillPromptRenderer {
             }
 
             float scale = KillPromptAnimator.scale(now);
-            gg.m_280168_().m_85836_();
-            gg.m_280168_().m_252880_(cx + jitter, cy, 0.0F);
-            gg.m_280168_().m_85841_(scale, scale, 1.0F);
+            gg.pose().pushPose();
+            gg.pose().translate(cx + jitter, cy, 0.0F);
+            gg.pose().scale(scale, scale, 1.0F);
             int y = 0;
             if (KillPromptAnimator.streak() >= 2) {
                String streakText = "连杀 ×" + KillPromptAnimator.streak();
                float ts = KillPromptAnimator.streakTagScale(now);
-               gg.m_280168_().m_85836_();
-               gg.m_280168_().m_85841_(ts, ts, 1.0F);
+               gg.pose().pushPose();
+               gg.pose().scale(ts, ts, 1.0F);
                drawCentered(gg, font, streakText, 0, Math.round(y / Math.max(0.01F, ts)), color, alpha, 0.0F);
-               gg.m_280168_().m_85849_();
+               gg.pose().popPose();
                y += 11;
             }
 
@@ -56,19 +56,19 @@ final class KillPromptRenderer {
             }
 
             drawCentered(gg, font, tags.toString(), 0, y, -1, alpha * 0.85F, 0.0F);
-            gg.m_280168_().m_85849_();
+            gg.pose().popPose();
          }
       }
    }
 
    private static void drawCentered(GuiGraphics gg, Font font, String text, int cx, int y, int color, float alpha, float amp) {
-      int half = font.m_92895_(text) / 2;
+      int half = font.width(text) / 2;
       if (amp > 0.0F) {
-         gg.m_280056_(font, text, cx - half + Math.round(amp), y, withAlpha(-50086, alpha * 0.75F), false);
-         gg.m_280056_(font, text, cx - half - Math.round(amp), y, withAlpha(-12788481, alpha * 0.75F), false);
+         gg.drawString(font, text, cx - half + Math.round(amp), y, withAlpha(-50086, alpha * 0.75F), false);
+         gg.drawString(font, text, cx - half - Math.round(amp), y, withAlpha(-12788481, alpha * 0.75F), false);
       }
 
-      gg.m_280056_(font, text, cx - half, y, withAlpha(color, alpha), false);
+      gg.drawString(font, text, cx - half, y, withAlpha(color, alpha), false);
    }
 
    private static int withAlpha(int color, float alpha) {

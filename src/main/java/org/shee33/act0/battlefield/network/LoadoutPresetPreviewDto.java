@@ -13,36 +13,36 @@ public record LoadoutPresetPreviewDto(String id, String displayName, List<Deploy
    }
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130070_(this.id);
-      buf.m_130070_(this.displayName);
-      buf.m_130130_(this.slots.size());
+      buf.writeUtf(this.id);
+      buf.writeUtf(this.displayName);
+      buf.writeVarInt(this.slots.size());
 
       for (DeploySlotDto slot : this.slots) {
          slot.encode(buf);
       }
 
-      buf.m_130130_(this.armor.size());
+      buf.writeVarInt(this.armor.size());
 
       for (String a : this.armor) {
-         buf.m_130070_(a == null ? "" : a);
+         buf.writeUtf(a == null ? "" : a);
       }
    }
 
    public static LoadoutPresetPreviewDto decode(FriendlyByteBuf buf) {
-      String id = buf.m_130277_();
-      String displayName = buf.m_130277_();
-      int n = Math.max(0, Math.min(buf.m_130242_(), 16));
+      String id = buf.readUtf();
+      String displayName = buf.readUtf();
+      int n = Math.max(0, Math.min(buf.readVarInt(), 16));
       List<DeploySlotDto> slots = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {
          slots.add(DeploySlotDto.decode(buf));
       }
 
-      int armorCount = Math.max(0, Math.min(buf.m_130242_(), 4));
+      int armorCount = Math.max(0, Math.min(buf.readVarInt(), 4));
       List<String> armor = new ArrayList<>(armorCount);
 
       for (int i = 0; i < armorCount; i++) {
-         armor.add(buf.m_130277_());
+         armor.add(buf.readUtf());
       }
 
       return new LoadoutPresetPreviewDto(id, displayName, slots, armor);

@@ -56,9 +56,9 @@ final class WeaponBarRenderer {
    }
 
    private static void syncSelection(LocalPlayer player, long now) {
-      int sel = player.m_150109_().f_35977_;
-      ItemStack stack = player.m_150109_().m_8020_(sel);
-      String name = stack.m_41619_() ? "空槽位" : stack.m_41786_().getString();
+      int sel = player.getInventory().selected;
+      ItemStack stack = player.getInventory().getItem(sel);
+      String name = stack.isEmpty() ? "空槽位" : stack.getHoverName().getString();
       WeaponBarAnimator.select(sel, name, ClientGunStatus.ammoText(player, stack), now);
    }
 
@@ -68,12 +68,12 @@ final class WeaponBarRenderer {
       float bgAlpha = (0.5F + 0.32F * raise) * alpha;
       int bg = Math.round(16.0F + 16.0F * raise) << 16 | Math.round(21.0F + 18.0F * raise) << 8 | Math.round(27.0F + 20.0F * raise);
       HudShapes.fillSkewedRect(gg, x, y, w, h, -8.0F, 0xFF000000 | bg, bgAlpha);
-      ItemStack stack = player.m_150109_().m_8020_(index);
-      if (!stack.m_41619_()) {
+      ItemStack stack = player.getInventory().getItem(index);
+      if (!stack.isEmpty()) {
          int ix = Math.round(x + (w - 16.0F) / 2.0F);
          int iy = Math.round(y + (h - 16.0F) / 2.0F);
          if (hasUsableIcon(stack)) {
-            gg.m_280480_(stack, ix, iy);
+            gg.renderItem(stack, ix, iy);
          } else {
             drawIconPlaceholder(gg, x, y, w, h);
          }
@@ -87,7 +87,7 @@ final class WeaponBarRenderer {
       String key = String.valueOf(index + 1);
       int keyColor = raise > 0.5F ? -10390 : -1511950;
       float keyAlpha = raise > 0.5F ? alpha : alpha * 0.45F;
-      gg.m_280056_(font, key, Math.round(x + w / 2.0F - font.m_92895_(key) / 2.0F), Math.round(y + h + 2.0F), withAlpha(keyColor, keyAlpha), false);
+      gg.drawString(font, key, Math.round(x + w / 2.0F - font.width(key) / 2.0F), Math.round(y + h + 2.0F), withAlpha(keyColor, keyAlpha), false);
    }
 
    private static boolean hasUsableIcon(ItemStack stack) {
@@ -95,9 +95,9 @@ final class WeaponBarRenderer {
          return TaczGunBridge.isGun(stack) ? TaczGunBridge.isClientRenderable(stack) : true;
       }
 
-      Minecraft mc = Minecraft.m_91087_();
-      BakedModel model = mc.m_91291_().m_115103_().m_109406_(stack);
-      return model != null && model != mc.m_91304_().m_119409_() ? !MissingTextureAtlasSprite.m_118071_().equals(model.m_6160_().m_247685_()) : false;
+      Minecraft mc = Minecraft.getInstance();
+      BakedModel model = mc.getItemRenderer().getItemModelShaper().getItemModel(stack);
+      return model != null && model != mc.getModelManager().getMissingModel() ? !MissingTextureAtlasSprite.getLocation().equals(model.getParticleIcon().atlasLocation()) : false;
    }
 
    private static void drawIconPlaceholder(GuiGraphics gg, float x, float y, float w, float h) {
@@ -124,20 +124,20 @@ final class WeaponBarRenderer {
       float[] shake = CombatFeedbackAnimator.shakeOffset(now);
       int sx = Math.round(shake[0]);
       int sy = Math.round(shake[1]);
-      gg.m_280588_(rightX - 68 - 4 + sx, nameY + sy, rightX + sx, nameY + lineH + 1 + sy);
+      gg.enableScissor(rightX - 68 - 4 + sx, nameY + sy, rightX + sx, nameY + lineH + 1 + sy);
       String name = WeaponBarAnimator.weaponName();
       float off = WeaponBarAnimator.nameOffsetRatio(now) * lineH;
-      gg.m_280056_(font, name, rightX - font.m_92895_(name), Math.round(nameY + off), withAlpha(-1511950, 0.85F), false);
-      gg.m_280618_();
+      gg.drawString(font, name, rightX - font.width(name), Math.round(nameY + off), withAlpha(-1511950, 0.85F), false);
+      gg.disableScissor();
       int ammoY = baseline - 22;
       int ammoH = 12;
-      gg.m_280588_(rightX - 68 - 4 + sx, ammoY + sy, rightX + sx, ammoY + ammoH + sy);
+      gg.enableScissor(rightX - 68 - 4 + sx, ammoY + sy, rightX + sx, ammoY + ammoH + sy);
       float roll = WeaponBarAnimator.ammoRoll(now);
       int dir = WeaponBarAnimator.ammoDir();
       String mag = WeaponBarAnimator.ammoText();
       String old = WeaponBarAnimator.oldAmmoText();
       String reserve = WeaponBarAnimator.reserveText();
-      int reserveW = Math.round(font.m_92895_(reserve) * 1.6F);
+      int reserveW = Math.round(font.width(reserve) * 1.6F);
       float amp = ammoH * 0.5F;
       if (roll < 1.0F && !old.isEmpty()) {
          drawScaled(gg, font, old, rightX - reserveW, ammoY - dir * amp * roll, 1.6F, -1, 1.0F);
@@ -148,21 +148,21 @@ final class WeaponBarRenderer {
          drawScaled(gg, font, reserve, rightX, ammoY, 1.6F, -1, 1.0F);
       }
 
-      gg.m_280618_();
+      gg.disableScissor();
       float cooldown = ClientGunStatus.progress();
       int barY = baseline - 6;
-      gg.m_280509_(rightX - 68, barY, rightX, barY + 1, 536870911);
+      gg.fill(rightX - 68, barY, rightX, barY + 1, 536870911);
       if (cooldown > 0.0F) {
-         gg.m_280509_(rightX - 68, barY, rightX - 68 + Math.round(68.0F * cooldown), barY + 2, -10390);
+         gg.fill(rightX - 68, barY, rightX - 68 + Math.round(68.0F * cooldown), barY + 2, -10390);
       }
    }
 
    private static void drawScaled(GuiGraphics gg, Font font, String text, int rightX, float y, float scale, int color, float alpha) {
-      gg.m_280168_().m_85836_();
-      gg.m_280168_().m_252880_(rightX - font.m_92895_(text) * scale, y, 0.0F);
-      gg.m_280168_().m_85841_(scale, scale, 1.0F);
-      gg.m_280056_(font, text, 0, 0, withAlpha(color, alpha), false);
-      gg.m_280168_().m_85849_();
+      gg.pose().pushPose();
+      gg.pose().translate(rightX - font.width(text) * scale, y, 0.0F);
+      gg.pose().scale(scale, scale, 1.0F);
+      gg.drawString(font, text, 0, 0, withAlpha(color, alpha), false);
+      gg.pose().popPose();
    }
 
    private static int withAlpha(int color, float alpha) {

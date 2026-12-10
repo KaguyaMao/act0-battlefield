@@ -19,21 +19,21 @@ public final class ControlPointBlock extends Block {
       super(properties);
    }
 
-   public void m_6402_(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-      super.m_6402_(level, pos, state, placer, stack);
+   public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+      super.setPlacedBy(level, pos, state, placer, stack);
       if (level instanceof ServerLevel serverLevel) {
          ControlPointDef def = BattlefieldData.get(serverLevel).addPoint(pos);
          if (placer instanceof ServerPlayer player) {
-            player.m_213846_(Component.m_237113_("§a已登记据点 §e" + def.name() + " §7(半径 " + def.radius() + " · 高度 " + def.height() + ")，可用指令调整。"));
+            player.sendSystemMessage(Component.literal("§a已登记据点 §e" + def.name() + " §7(半径 " + def.radius() + " · 高度 " + def.height() + ")，可用指令调整。"));
          }
       }
    }
 
-   public void m_6810_(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-      if (!state.m_60713_(newState.m_60734_()) && level instanceof ServerLevel serverLevel) {
+   public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+      if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
          BattlefieldData.get(serverLevel).removePoint(pos);
       }
 
-      super.m_6810_(state, level, pos, newState, movedByPiston);
+      super.onRemove(state, level, pos, newState, movedByPiston);
    }
 }

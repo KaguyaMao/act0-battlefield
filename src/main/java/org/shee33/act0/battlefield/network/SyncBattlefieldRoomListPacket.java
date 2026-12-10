@@ -17,7 +17,7 @@ public final class SyncBattlefieldRoomListPacket {
    }
 
    public static void encode(SyncBattlefieldRoomListPacket msg, FriendlyByteBuf buf) {
-      buf.m_130130_(msg.rooms.size());
+      buf.writeVarInt(msg.rooms.size());
 
       for (BattlefieldRoomDto room : msg.rooms) {
          room.encode(buf);
@@ -25,7 +25,7 @@ public final class SyncBattlefieldRoomListPacket {
    }
 
    public static SyncBattlefieldRoomListPacket decode(FriendlyByteBuf buf) {
-      int n = buf.m_130242_();
+      int n = buf.readVarInt();
       List<BattlefieldRoomDto> rooms = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {

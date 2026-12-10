@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 public final class GlowSync {
-   private static final EntityDataAccessor<Byte> SHARED_FLAGS = new EntityDataAccessor(0, EntityDataSerializers.f_135027_);
+   private static final EntityDataAccessor<Byte> SHARED_FLAGS = new EntityDataAccessor(0, EntityDataSerializers.BYTE);
    private static final int FLAG_ON_FIRE = 0;
    private static final int FLAG_CROUCHING = 1;
    private static final int FLAG_SPRINTING = 3;
@@ -33,21 +33,21 @@ public final class GlowSync {
    private static void sendSharedFlags(ServerPlayer viewer, Entity target, boolean glow) {
       if (viewer != null && target != null) {
          byte flags = baseFlags(target);
-         flags = setBit(flags, 6, glow || target.m_146886_());
-         DataValue<Byte> value = DataValue.m_252847_(SHARED_FLAGS, flags);
-         viewer.f_8906_.m_9829_(new ClientboundSetEntityDataPacket(target.m_19879_(), List.of(value)));
+         flags = setBit(flags, 6, glow || target.hasGlowingTag());
+         DataValue<Byte> value = DataValue.create(SHARED_FLAGS, flags);
+         viewer.connection.send(new ClientboundSetEntityDataPacket(target.getId(), List.of(value)));
       }
    }
 
    private static byte baseFlags(Entity e) {
       byte flags = 0;
-      flags = setBit(flags, 0, e.m_6060_());
-      flags = setBit(flags, 1, e.m_6047_());
-      flags = setBit(flags, 3, e.m_20142_());
-      flags = setBit(flags, 4, e.m_6069_());
-      flags = setBit(flags, 5, e.m_20145_());
+      flags = setBit(flags, 0, e.isOnFire());
+      flags = setBit(flags, 1, e.isCrouching());
+      flags = setBit(flags, 3, e.isSprinting());
+      flags = setBit(flags, 4, e.isSwimming());
+      flags = setBit(flags, 5, e.isInvisible());
       if (e instanceof LivingEntity living) {
-         flags = setBit(flags, 7, living.m_21255_());
+         flags = setBit(flags, 7, living.isFallFlying());
       }
 
       return flags;

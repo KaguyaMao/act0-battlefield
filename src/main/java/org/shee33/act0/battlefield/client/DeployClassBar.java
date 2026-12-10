@@ -40,7 +40,7 @@ public final class DeployClassBar {
          int total = 0;
 
          for (int i = 0; i < all.length; i++) {
-            widths[i] = font.m_92895_(all[i].displayName()) + 24;
+            widths[i] = font.width(all[i].displayName()) + 24;
             total += widths[i];
          }
 
@@ -57,12 +57,12 @@ public final class DeployClassBar {
             SoldierClass c = all[i];
             boolean isSelected = c == selected;
             boolean hovered = inRect(mouseX, mouseY, xs[i], topY, widths[i], 18);
-            gg.m_280509_(xs[i], topY, xs[i] + widths[i], topY + 18, isSelected ? -14012360 : (hovered ? -1340201942 : -2146166756));
+            gg.fill(xs[i], topY, xs[i] + widths[i], topY + 18, isSelected ? -14012360 : (hovered ? -1340201942 : -2146166756));
             if (isSelected) {
-               gg.m_280509_(xs[i], topY + 18 - 2, xs[i] + widths[i], topY + 18, -10390);
+               gg.fill(xs[i], topY + 18 - 2, xs[i] + widths[i], topY + 18, -10390);
             }
 
-            gg.m_280056_(font, c.displayName(), xs[i] + 12, topY + 5, isSelected ? -2039584 : -1064661112, false);
+            gg.drawString(font, c.displayName(), xs[i] + 12, topY + 5, isSelected ? -2039584 : -1064661112, false);
             LAST_CHIPS.add(new DeployClassBar.ChipRect(c.id(), xs[i], topY, widths[i], 18));
          }
       }

@@ -28,8 +28,8 @@ public final class BotPerception {
    }
 
    public static boolean hasClearLineOfSight(Entity viewer, Vec3 from, Vec3 to) {
-      HitResult hit = viewer.m_9236_().m_45547_(new ClipContext(from, to, Block.COLLIDER, Fluid.NONE, viewer));
-      return hit.m_6662_() == Type.MISS;
+      HitResult hit = viewer.level().clip(new ClipContext(from, to, Block.COLLIDER, Fluid.NONE, viewer));
+      return hit.getType() == Type.MISS;
    }
 
    @Nullable
@@ -41,24 +41,24 @@ public final class BotPerception {
    public static ServerPlayer findTarget(
       BotPlayer bot, AimModel model, Predicate<ServerPlayer> isEnemy, @Nullable Entity currentTarget, double searchRadius, Function<UUID, Float> bonusOf
    ) {
-      Vec3 eye = bot.m_146892_();
+      Vec3 eye = bot.getEyePosition();
       double radiusSq = searchRadius * searchRadius;
-      UUID currentId = currentTarget != null ? currentTarget.m_20148_() : null;
+      UUID currentId = currentTarget != null ? currentTarget.getUUID() : null;
       List<TargetScoring.Candidate> candidates = new ArrayList<>();
       Map<UUID, ServerPlayer> byId = new HashMap<>();
 
-      for (ServerPlayer other : bot.m_284548_().m_6907_()) {
-         if (other != bot && other.m_6084_() && !other.m_5833_() && isEnemy.test(other)) {
+      for (ServerPlayer other : bot.serverLevel().players()) {
+         if (other != bot && other.isAlive() && !other.isSpectator() && isEnemy.test(other)) {
             Vec3 aimPoint = BotWeaponController.aimPointOf(other);
-            double dx = aimPoint.f_82479_ - eye.f_82479_;
-            double dy = aimPoint.f_82480_ - eye.f_82480_;
-            double dz = aimPoint.f_82481_ - eye.f_82481_;
+            double dx = aimPoint.x - eye.x;
+            double dy = aimPoint.y - eye.y;
+            double dz = aimPoint.z - eye.z;
             double distSq = dx * dx + dy * dy + dz * dz;
             if (!(distSq > radiusSq)) {
-               float angle = Steering.angleBetween(bot.m_6080_(), Steering.yawToward(dx, dz));
+               float angle = Steering.angleBetween(bot.getYHeadRot(), Steering.yawToward(dx, dz));
                boolean inFov = model.withinFov(angle);
                boolean los = inFov && hasClearLineOfSight(bot, eye, aimPoint);
-               UUID id = other.m_20148_();
+               UUID id = other.getUUID();
                byId.put(id, other);
                Float bonus = bonusOf.apply(id);
                candidates.add(new TargetScoring.Candidate(id, Math.sqrt(distSq), angle, los, id.equals(currentId), bonus == null ? 0.0F : bonus));
@@ -81,9 +81,9 @@ public final class BotPerception {
       ServerPlayer nearest = null;
       double nearestSq = Double.MAX_VALUE;
 
-      for (ServerPlayer other : bot.m_284548_().m_6907_()) {
-         if (other != bot && other.m_6084_() && !other.m_5833_() && isEnemy.test(other)) {
-            double distSq = other.m_20280_(bot);
+      for (ServerPlayer other : bot.serverLevel().players()) {
+         if (other != bot && other.isAlive() && !other.isSpectator() && isEnemy.test(other)) {
+            double distSq = other.distanceToSqr(bot);
             if (distSq <= radiusSq && distSq < nearestSq) {
                nearestSq = distSq;
                nearest = other;

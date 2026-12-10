@@ -41,28 +41,28 @@ public record DeployStatusDto(
       buf.writeBoolean(this.canSquad);
       buf.writeBoolean(this.canPoint);
       buf.writeBoolean(this.canBase);
-      buf.m_130070_(this.selectedKind);
-      buf.m_130070_(this.selectedTarget);
-      buf.m_130130_(this.readyInTicks);
+      buf.writeUtf(this.selectedKind);
+      buf.writeUtf(this.selectedTarget);
+      buf.writeVarInt(this.readyInTicks);
       buf.writeDouble(this.baseX);
       buf.writeDouble(this.baseY);
       buf.writeDouble(this.baseZ);
       buf.writeDouble(this.squadX);
       buf.writeDouble(this.squadY);
       buf.writeDouble(this.squadZ);
-      buf.m_130130_(this.points.size());
+      buf.writeVarInt(this.points.size());
 
       for (DeployPointDto point : this.points) {
          point.encode(buf);
       }
 
-      buf.m_130130_(this.squadMates.size());
+      buf.writeVarInt(this.squadMates.size());
 
       for (DeploySquadMateDto mate : this.squadMates) {
          mate.encode(buf);
       }
 
-      buf.m_130130_(this.allies.size());
+      buf.writeVarInt(this.allies.size());
 
       for (DeployAllyDto ally : this.allies) {
          ally.encode(buf);
@@ -76,16 +76,16 @@ public record DeployStatusDto(
       buf.writeDouble(this.areaMaxY);
       buf.writeDouble(this.areaMaxZ);
       buf.writeBoolean(this.areaExplicit);
-      buf.m_130130_(this.areaBoundary.size());
+      buf.writeVarInt(this.areaBoundary.size());
 
       for (double[] v : this.areaBoundary) {
          buf.writeDouble(v[0]);
          buf.writeDouble(v[1]);
       }
 
-      buf.m_130130_(this.spectateEntityId);
-      buf.m_130070_(this.modeName);
-      buf.m_130070_(this.mapName);
+      buf.writeVarInt(this.spectateEntityId);
+      buf.writeUtf(this.modeName);
+      buf.writeUtf(this.mapName);
    }
 
    public static DeployStatusDto decode(FriendlyByteBuf buf) {
@@ -93,30 +93,30 @@ public record DeployStatusDto(
       boolean canSquad = buf.readBoolean();
       boolean canPoint = buf.readBoolean();
       boolean canBase = buf.readBoolean();
-      String selectedKind = buf.m_130277_();
-      String selectedTarget = buf.m_130277_();
-      int ready = buf.m_130242_();
+      String selectedKind = buf.readUtf();
+      String selectedTarget = buf.readUtf();
+      int ready = buf.readVarInt();
       double baseX = buf.readDouble();
       double baseY = buf.readDouble();
       double baseZ = buf.readDouble();
       double squadX = buf.readDouble();
       double squadY = buf.readDouble();
       double squadZ = buf.readDouble();
-      int n = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int n = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<DeployPointDto> points = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {
          points.add(DeployPointDto.decode(buf));
       }
 
-      int sn = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int sn = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<DeploySquadMateDto> squadMates = new ArrayList<>(sn);
 
       for (int i = 0; i < sn; i++) {
          squadMates.add(DeploySquadMateDto.decode(buf));
       }
 
-      int an = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int an = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<DeployAllyDto> allies = new ArrayList<>(an);
 
       for (int i = 0; i < an; i++) {
@@ -131,16 +131,16 @@ public record DeployStatusDto(
       double amaxY = buf.readDouble();
       double amaxZ = buf.readDouble();
       boolean areaExplicit = buf.readBoolean();
-      int bn = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int bn = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<double[]> areaBoundary = new ArrayList<>(bn);
 
       for (int i = 0; i < bn; i++) {
          areaBoundary.add(new double[]{buf.readDouble(), buf.readDouble()});
       }
 
-      int spectateEntityId = buf.m_130242_();
-      String modeName = buf.m_130277_();
-      String mapName = buf.m_130277_();
+      int spectateEntityId = buf.readVarInt();
+      String modeName = buf.readUtf();
+      String mapName = buf.readUtf();
       return new DeployStatusDto(
          active,
          canSquad,

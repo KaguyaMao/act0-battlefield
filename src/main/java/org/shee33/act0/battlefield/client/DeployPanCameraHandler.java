@@ -16,10 +16,10 @@ public final class DeployPanCameraHandler {
    @SubscribeEvent
    public static void onComputeCameraAngles(ComputeCameraAngles event) {
       if (ClientDeployPan.isActive()) {
-         Player player = Minecraft.m_91087_().f_91074_;
+         Player player = Minecraft.getInstance().player;
          if (player != null) {
             ClientDeployPan.Pose pose = ClientDeployPan.currentPose();
-            event.getCamera().m_90584_(pose.x(), pose.y() + player.m_20192_(), pose.z());
+            event.getCamera().setPosition(pose.x(), pose.y() + player.getEyeHeight(), pose.z());
             event.setYaw(pose.yaw());
             event.setPitch(pose.pitch());
          }

@@ -22,12 +22,12 @@ public final class BattlefieldPauseScreen extends Screen {
    private boolean enterHeld;
 
    public BattlefieldPauseScreen() {
-      super(Component.m_237113_("暂停"));
+      super(Component.literal("暂停"));
    }
 
-   public void m_88315_(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+   public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
       long now = Tween.now();
-      this.animator.render(gg, this.f_96547_, this.f_96543_, this.f_96544_, mouseX, mouseY, now);
+      this.animator.render(gg, this.font, this.width, this.height, mouseX, mouseY, now);
       BattlefieldPauseAnimator.Item item = this.animator.pollPendingItem();
       if (item != null) {
          this.dispatch(item, now);
@@ -39,8 +39,8 @@ public final class BattlefieldPauseScreen extends Screen {
          this.execute(run);
       } else {
          if (this.animator.isClosing() && now >= this.animator.closeDoneAt()) {
-            Minecraft mc = Minecraft.m_91087_();
-            mc.m_91152_(null);
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(null);
          }
       }
    }
@@ -51,8 +51,8 @@ public final class BattlefieldPauseScreen extends Screen {
             this.animator.beginClose(now);
             break;
          case SETTINGS:
-            Minecraft mc = Minecraft.m_91087_();
-            mc.m_91152_(new OptionsScreen(this, mc.f_91066_));
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(new OptionsScreen(this, mc.options));
             break;
          case LEAVE_MATCH:
          case QUIT_GAME:
@@ -60,28 +60,28 @@ public final class BattlefieldPauseScreen extends Screen {
             this.deferredAtMs = now + 460L;
             break;
          case LOADOUT:
-            Minecraft.m_91087_().m_91152_(new BattlefieldLoadoutScreen());
+            Minecraft.getInstance().setScreen(new BattlefieldLoadoutScreen());
          case SQUAD:
       }
    }
 
    private void execute(BattlefieldPauseAnimator.Item item) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       if (item == BattlefieldPauseAnimator.Item.LEAVE_MATCH) {
-         LocalPlayer player = mc.f_91074_;
+         LocalPlayer player = mc.player;
          if (player != null) {
-            player.f_108617_.m_246623_("aew1 leave");
+            player.connection.sendCommand("aew1 leave");
          }
 
-         mc.m_91152_(null);
+         mc.setScreen(null);
       } else {
-         ClientLevel level = mc.f_91073_;
+         ClientLevel level = mc.level;
          if (level != null) {
-            level.m_7462_();
+            level.disconnect();
          }
 
-         mc.m_91399_();
-         mc.m_91395_();
+         mc.clearLevel();
+         mc.stop();
       }
    }
 
@@ -90,14 +90,14 @@ public final class BattlefieldPauseScreen extends Screen {
       this.animator.toast(request.toast(), now);
    }
 
-   public void m_94757_(double mouseX, double mouseY) {
+   public void mouseMoved(double mouseX, double mouseY) {
       this.animator.onMouseMoved(mouseX, mouseY, Tween.now());
    }
 
-   public boolean m_6375_(double mouseX, double mouseY, int button) {
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
       if (button == 0 && !this.animator.isClosing()) {
          long now = Tween.now();
-         if (this.animator.insideSub(mouseX, this.f_96543_)) {
+         if (this.animator.insideSub(mouseX, this.width)) {
             PauseSquadPanel.Request request = this.animator.clickSub(mouseX, mouseY, now);
             if (request != null) {
                this.fireSquadAction(request, now);
@@ -107,7 +107,7 @@ public final class BattlefieldPauseScreen extends Screen {
          } else {
             int index = this.animator.itemAt(mouseX, mouseY);
             if (index < 0) {
-               return super.m_6375_(mouseX, mouseY, button);
+               return super.mouseClicked(mouseX, mouseY, button);
             }
 
             this.animator.setFocus(index, now);
@@ -121,28 +121,28 @@ public final class BattlefieldPauseScreen extends Screen {
             return true;
          }
       } else {
-         return super.m_6375_(mouseX, mouseY, button);
+         return super.mouseClicked(mouseX, mouseY, button);
       }
    }
 
-   public boolean m_6348_(double mouseX, double mouseY, int button) {
+   public boolean mouseReleased(double mouseX, double mouseY, int button) {
       if (button == 0 && this.animator.isHolding()) {
          this.animator.cancelHold(Tween.now());
          return true;
       } else {
-         return super.m_6348_(mouseX, mouseY, button);
+         return super.mouseReleased(mouseX, mouseY, button);
       }
    }
 
-   public boolean m_7979_(double mouseX, double mouseY, int button, double dragX, double dragY) {
+   public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
       if (button == 0 && this.animator.isHolding() && this.animator.itemAt(mouseX, mouseY) != this.animator.holdingIndex()) {
          this.animator.cancelHold(Tween.now());
       }
 
-      return super.m_7979_(mouseX, mouseY, button, dragX, dragY);
+      return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
    }
 
-   public boolean m_7933_(int keyCode, int scanCode, int modifiers) {
+   public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       long now = Tween.now();
       if (keyCode == 256) {
          if (!this.animator.collapseSub(now)) {
@@ -162,7 +162,7 @@ public final class BattlefieldPauseScreen extends Screen {
          }
 
          if (keyCode != 257 && keyCode != 335 && keyCode != 32) {
-            return super.m_7933_(keyCode, scanCode, modifiers);
+            return super.keyPressed(keyCode, scanCode, modifiers);
          }
 
          BattlefieldPauseAnimator.Item item = this.animator.focusedItem();
@@ -179,9 +179,9 @@ public final class BattlefieldPauseScreen extends Screen {
       }
    }
 
-   public boolean m_7920_(int keyCode, int scanCode, int modifiers) {
+   public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
       if (keyCode != 257 && keyCode != 335 && keyCode != 32) {
-         return super.m_7920_(keyCode, scanCode, modifiers);
+         return super.keyReleased(keyCode, scanCode, modifiers);
       }
 
       this.enterHeld = false;
@@ -189,11 +189,11 @@ public final class BattlefieldPauseScreen extends Screen {
       return true;
    }
 
-   public boolean m_6913_() {
+   public boolean shouldCloseOnEsc() {
       return false;
    }
 
-   public boolean m_7043_() {
+   public boolean isPauseScreen() {
       return false;
    }
 

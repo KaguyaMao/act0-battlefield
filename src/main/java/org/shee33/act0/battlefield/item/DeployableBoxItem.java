@@ -22,20 +22,20 @@ public abstract class DeployableBoxItem extends Item {
 
    protected abstract ItemStack displayStack();
 
-   public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
-      ItemStack held = player.m_21120_(hand);
-      if (!level.f_46443_ && player instanceof ServerPlayer serverPlayer) {
+   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+      ItemStack held = player.getItemInHand(hand);
+      if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
          boolean deployed = Act0Battlefield.manager().handleDeployGadget(serverPlayer, this.kind, this.displayStack())
             || Act0Battlefield.BREAKTHROUGH_MANAGER.handleDeployGadget(serverPlayer, this.kind, this.displayStack());
          if (!deployed) {
-            serverPlayer.m_5661_(Component.m_237113_("§7只能在对局中部署"), true);
-            return InteractionResultHolder.m_19100_(held);
+            serverPlayer.displayClientMessage(Component.literal("§7只能在对局中部署"), true);
+            return InteractionResultHolder.fail(held);
          } else {
-            player.m_36335_().m_41524_(this, 600);
-            return InteractionResultHolder.m_19096_(held);
+            player.getCooldowns().addCooldown(this, 600);
+            return InteractionResultHolder.consume(held);
          }
       } else {
-         return InteractionResultHolder.m_19092_(held, level.f_46443_);
+         return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
       }
    }
 }

@@ -18,11 +18,11 @@ public final class DownedFeedbackPacket {
 
    public static void encode(DownedFeedbackPacket msg, FriendlyByteBuf buf) {
       buf.writeByte(msg.kind);
-      buf.m_130070_(msg.payload);
+      buf.writeUtf(msg.payload);
    }
 
    public static DownedFeedbackPacket decode(FriendlyByteBuf buf) {
-      return new DownedFeedbackPacket(buf.readByte(), buf.m_130277_());
+      return new DownedFeedbackPacket(buf.readByte(), buf.readUtf());
    }
 
    public static void handle(DownedFeedbackPacket msg, Supplier<Context> ctx) {

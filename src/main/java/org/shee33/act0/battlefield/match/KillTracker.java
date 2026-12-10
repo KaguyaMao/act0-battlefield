@@ -75,20 +75,20 @@ public final class KillTracker {
          Faction killerFaction = this.factionOf.get(killerId);
          if (victimFaction != null && killerFaction != null && victimFaction != killerFaction) {
             this.kills.merge(killerId, 1, Integer::sum);
-            ServerPlayer killer = this.server.m_6846_().m_11259_(killerId);
-            ServerPlayer victim = this.server.m_6846_().m_11259_(victimId);
-            String killerName = killer != null ? killer.m_36316_().getName() : "未知";
-            String victimName = victim != null ? victim.m_36316_().getName() : "未知";
+            ServerPlayer killer = this.server.getPlayerList().getPlayer(killerId);
+            ServerPlayer victim = this.server.getPlayerList().getPlayer(victimId);
+            String killerName = killer != null ? killer.getGameProfile().getName() : "未知";
+            String victimName = victim != null ? victim.getGameProfile().getName() : "未知";
             String weapon = "";
             if (killer != null) {
-               ItemStack item = killer.m_21205_();
-               if (!item.m_41619_()) {
-                  weapon = item.m_41786_().getString();
+               ItemStack item = killer.getMainHandItem();
+               if (!item.isEmpty()) {
+                  weapon = item.getHoverName().getString();
                }
             }
 
             for (UUID id : this.factionOf.keySet()) {
-               ServerPlayer viewer = this.server.m_6846_().m_11259_(id);
+               ServerPlayer viewer = this.server.getPlayerList().getPlayer(id);
                if (viewer != null) {
                   BattlefieldNetwork.sendKillFeed(
                      viewer, killerName, victimName, ConquestMatch.factionCode(killerFaction), ConquestMatch.factionCode(victimFaction), weapon
@@ -98,26 +98,26 @@ public final class KillTracker {
 
             if (killer != null) {
                BattlefieldNetwork.sendHitFeedback(killer, true);
-               killer.m_6330_(SoundEvents.f_11871_, SoundSource.MASTER, 0.6F, 1.35F);
+               killer.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.6F, 1.35F);
                this.killStreak.merge(killerId, 1, Integer::sum);
                int streak = this.killStreak.get(killerId);
                if (streak == 3 || streak == 5 || streak == 10 || streak == 15) {
-                  killer.m_5661_(Component.m_237113_("§7" + streak + " 连杀"), true);
+                  killer.displayClientMessage(Component.literal("§7" + streak + " 连杀"), true);
                }
 
                if (!this.firstBlood) {
                   this.firstBlood = true;
-                  killer.m_5661_(Component.m_237113_("§e首杀"), true);
+                  killer.displayClientMessage(Component.literal("§e首杀"), true);
                }
 
                UUID prev = this.lastKilledBy.remove(killerId);
                if (prev != null && prev.equals(victimId)) {
-                  killer.m_5661_(Component.m_237113_("§7复仇"), true);
+                  killer.displayClientMessage(Component.literal("§7复仇"), true);
                }
 
                for (int i = 0; i < this.points.size(); i++) {
-                  if (this.points.get(i).owner() == killerFaction && this.defs.get(i).contains(killer.m_20185_(), killer.m_20186_(), killer.m_20189_())) {
-                     killer.m_5661_(Component.m_237113_("§b守点击杀 §e" + this.defs.get(i).name()), true);
+                  if (this.points.get(i).owner() == killerFaction && this.defs.get(i).contains(killer.getX(), killer.getY(), killer.getZ())) {
+                     killer.displayClientMessage(Component.literal("§b守点击杀 §e" + this.defs.get(i).name()), true);
                      break;
                   }
                }
@@ -127,14 +127,14 @@ public final class KillTracker {
             this.lastKilledBy.put(victimId, killerId);
             Map<UUID, Long> hitsOnVictim = this.recentHits.remove(victimId);
             if (hitsOnVictim != null) {
-               long now = this.server.m_129921_();
+               long now = this.server.getTickCount();
 
                for (Entry<UUID, Long> e : hitsOnVictim.entrySet()) {
                   if (!e.getKey().equals(killerId) && now - e.getValue() <= 200L) {
-                     ServerPlayer assister = this.server.m_6846_().m_11259_(e.getKey());
+                     ServerPlayer assister = this.server.getPlayerList().getPlayer(e.getKey());
                      if (assister != null) {
-                        assister.m_5661_(Component.m_237113_("§e助攻 " + victimName), true);
-                        assister.m_6330_(SoundEvents.f_11871_, SoundSource.MASTER, 0.4F, 1.1F);
+                        assister.displayClientMessage(Component.literal("§e助攻 " + victimName), true);
+                        assister.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.4F, 1.1F);
                      }
                   }
                }

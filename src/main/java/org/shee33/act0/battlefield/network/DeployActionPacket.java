@@ -24,22 +24,22 @@ public final class DeployActionPacket {
    }
 
    public static void encode(DeployActionPacket msg, FriendlyByteBuf buf) {
-      buf.m_130068_(msg.kind);
-      buf.m_130070_(msg.targetId);
+      buf.writeEnum(msg.kind);
+      buf.writeUtf(msg.targetId);
    }
 
    public static DeployActionPacket decode(FriendlyByteBuf buf) {
-      int ordinal = buf.m_130242_();
+      int ordinal = buf.readVarInt();
       DeployActionPacket.DeployKind[] kinds = DeployActionPacket.DeployKind.values();
       DeployActionPacket.DeployKind kind = ordinal >= 0 && ordinal < kinds.length ? kinds[ordinal] : DeployActionPacket.DeployKind.REFRESH;
-      return new DeployActionPacket(kind, buf.m_130277_());
+      return new DeployActionPacket(kind, buf.readUtf());
    }
 
    public static void handle(DeployActionPacket msg, Supplier<Context> ctx) {
       Context context = ctx.get();
       context.enqueueWork(() -> {
          ServerPlayer player = context.getSender();
-         ConquestMatch match = player != null ? Act0Battlefield.manager().activeContaining(player.m_20148_()) : null;
+         ConquestMatch match = player != null ? Act0Battlefield.manager().activeContaining(player.getUUID()) : null;
          if (player != null && match != null) {
             try {
                if (msg.kind == DeployActionPacket.DeployKind.REFRESH) {
@@ -48,7 +48,7 @@ public final class DeployActionPacket {
                   match.handleDeployAction(player, msg.kind.id(), msg.targetId);
                }
             } catch (Throwable t) {
-               LOGGER.warn("DeployActionPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("DeployActionPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

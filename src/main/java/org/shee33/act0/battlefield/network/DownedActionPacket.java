@@ -17,11 +17,11 @@ public final class DownedActionPacket {
    }
 
    public static void encode(DownedActionPacket msg, FriendlyByteBuf buf) {
-      buf.m_130068_(msg.action);
+      buf.writeEnum(msg.action);
    }
 
    public static DownedActionPacket decode(FriendlyByteBuf buf) {
-      int ordinal = buf.m_130242_();
+      int ordinal = buf.readVarInt();
       DownedActionPacket.Action[] actions = DownedActionPacket.Action.values();
       DownedActionPacket.Action action = ordinal >= 0 && ordinal < actions.length ? actions[ordinal] : DownedActionPacket.Action.GIVE_UP;
       return new DownedActionPacket(action);
@@ -36,7 +36,7 @@ public final class DownedActionPacket {
                Act0Battlefield.manager().handleDownedAction(player, msg.action);
                Act0Battlefield.BREAKTHROUGH_MANAGER.handleDownedAction(player, msg.action);
             } catch (Throwable t) {
-               LOGGER.warn("DownedActionPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("DownedActionPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

@@ -12,18 +12,18 @@ final class EscapeBoundaryPenalty {
    }
 
    static void killDesertion(ServerPlayer player) {
-      player.m_6469_(desertionSource(player), Float.MAX_VALUE);
-      if (player.m_6084_()) {
-         player.m_6074_();
+      player.hurt(desertionSource(player), Float.MAX_VALUE);
+      if (player.isAlive()) {
+         player.kill();
       }
    }
 
    private static DamageSource desertionSource(ServerPlayer player) {
       try {
-         ResourceKey<DamageType> key = ResourceKey.m_135785_(Registries.f_268580_, new ResourceLocation("act0_battlefield", "desertion"));
-         return new DamageSource(player.m_284548_().m_9598_().m_175515_(Registries.f_268580_).m_246971_(key));
+         ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("act0_battlefield", "desertion"));
+         return new DamageSource(player.serverLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));
       } catch (Throwable t) {
-         return player.m_269291_().m_287172_();
+         return player.damageSources().genericKill();
       }
    }
 }

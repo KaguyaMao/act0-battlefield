@@ -81,8 +81,8 @@ final class HealthPanelRenderer {
    ) {
       float intro = HealthPanelAnimator.rowIntroProgress(rowIndex, now);
       if (!(intro <= 0.01F)) {
-         gg.m_280168_().m_85836_();
-         gg.m_280168_().m_252880_(-14.0F * (1.0F - intro), 0.0F, 0.0F);
+         gg.pose().pushPose();
+         gg.pose().translate(-14.0F * (1.0F - intro), 0.0F, 0.0F);
          boolean dead = !m.alive() && !m.downed();
          if (dead) {
             intro *= 0.38F;
@@ -92,11 +92,11 @@ final class HealthPanelRenderer {
          float hurt = HealthPanelAnimator.hurtFlashAlpha(st, now);
          float revive = HealthPanelAnimator.reviveFlashAlpha(st, now);
          if (hurt > 0.001F) {
-            gg.m_280509_(x - 2, y - 1, x + 13 + barW + 2, y + rowH - 2, withAlpha(-38306, hurt * intro));
+            gg.fill(x - 2, y - 1, x + 13 + barW + 2, y + rowH - 2, withAlpha(-38306, hurt * intro));
          }
 
          if (revive > 0.001F) {
-            gg.m_280509_(x - 2, y - 1, x + 13 + barW + 2, y + rowH - 2, withAlpha(-9510274, revive * intro));
+            gg.fill(x - 2, y - 1, x + 13 + barW + 2, y + rowH - 2, withAlpha(-9510274, revive * intro));
          }
 
          boolean downed = m.downed();
@@ -104,37 +104,37 @@ final class HealthPanelRenderer {
          int iconColor = downed ? -38306 : -9510274;
          String glyph = downed ? "✚" : (m.isSquadLeader() ? "★" : "●");
          float iconProgress = HealthPanelAnimator.downedIconProgress(st, now);
-         gg.m_280168_().m_85836_();
+         gg.pose().pushPose();
          float icx = x + iconSize / 2.0F;
          float icy = y + iconSize / 2.0F;
-         gg.m_280168_().m_252880_(icx, icy, 0.0F);
+         gg.pose().translate(icx, icy, 0.0F);
          if (downed && iconProgress < 1.0F) {
-            gg.m_280168_().m_252781_(Axis.f_252403_.m_252977_(90.0F * (1.0F - iconProgress)));
+            gg.pose().mulPose(Axis.ZP.rotationDegrees(90.0F * (1.0F - iconProgress)));
          }
 
-         gg.m_280168_().m_252880_(-icx, -icy, 0.0F);
-         gg.m_280056_(font, glyph, Math.round(icx - font.m_92895_(glyph) / 2.0F), Math.round(icy - 4.0F), withAlpha(iconColor, intro * iconPulse), false);
-         gg.m_280168_().m_85849_();
+         gg.pose().translate(-icx, -icy, 0.0F);
+         gg.drawString(font, glyph, Math.round(icx - font.width(glyph) / 2.0F), Math.round(icy - 4.0F), withAlpha(iconColor, intro * iconPulse), false);
+         gg.pose().popPose();
          String name = self ? "你" : m.name();
          int nameColor = downed ? -1511950 : -1511950;
          float nameAlpha = (downed ? 0.45F : (self ? 0.95F : 0.85F)) * intro;
-         gg.m_280056_(font, name, x + 13, y + 1, withAlpha(nameColor, nameAlpha), false);
-         int textRight = x + 13 + font.m_92895_(name) + 4;
+         gg.drawString(font, name, x + 13, y + 1, withAlpha(nameColor, nameAlpha), false);
+         int textRight = x + 13 + font.width(name) + 4;
          if (self) {
             String hpText = String.valueOf(Math.round(HealthPanelAnimator.fillPct(st, now)));
-            gg.m_280056_(font, hpText, textRight, y + 1, withAlpha(CombatHudMath.healthColor(st.shownPct), intro), false);
-            textRight += font.m_92895_(hpText) + 4;
+            gg.drawString(font, hpText, textRight, y + 1, withAlpha(CombatHudMath.healthColor(st.shownPct), intro), false);
+            textRight += font.width(hpText) + 4;
          }
 
          if (downed) {
             String tag = "倒地";
-            gg.m_280056_(font, tag, textRight, y + 1, withAlpha(-38306, intro * CombatHudMath.downedTagPulse(now)), false);
+            gg.drawString(font, tag, textRight, y + 1, withAlpha(-38306, intro * CombatHudMath.downedTagPulse(now)), false);
          } else if (dead) {
-            gg.m_280056_(font, "阵亡", textRight, y + 1, withAlpha(-38306, intro), false);
+            gg.drawString(font, "阵亡", textRight, y + 1, withAlpha(-38306, intro), false);
          }
 
          drawBar(gg, st, m, x + 13, y + (self ? 11 : 9), barW, barH, dead, intro, now);
-         gg.m_280168_().m_85849_();
+         gg.pose().popPose();
       }
    }
 
@@ -142,19 +142,19 @@ final class HealthPanelRenderer {
       GuiGraphics gg, HealthPanelAnimator.MemberState st, SquadMateHudDto m, int x, int y, int w, int h, boolean dead, float intro, long now
    ) {
       if (dead) {
-         gg.m_280509_(x, y, x + w, y + h, withAlpha(654311423, intro));
+         gg.fill(x, y, x + w, y + h, withAlpha(654311423, intro));
       } else {
          boolean downed = m.downed();
          float pulse = HealthPanelAnimator.thresholdPulse(st, now);
-         gg.m_280168_().m_85836_();
+         gg.pose().pushPose();
          if (pulse != 1.0F) {
             float cy = y + h / 2.0F;
-            gg.m_280168_().m_252880_(0.0F, cy, 0.0F);
-            gg.m_280168_().m_85841_(1.0F, pulse, 1.0F);
-            gg.m_280168_().m_252880_(0.0F, -cy, 0.0F);
+            gg.pose().translate(0.0F, cy, 0.0F);
+            gg.pose().scale(1.0F, pulse, 1.0F);
+            gg.pose().translate(0.0F, -cy, 0.0F);
          }
 
-         gg.m_280509_(x, y, x + w, y + h, withAlpha(654311423, intro));
+         gg.fill(x, y, x + w, y + h, withAlpha(654311423, intro));
          float fillAlpha = intro;
          int color;
          float pct;
@@ -171,18 +171,18 @@ final class HealthPanelRenderer {
 
          int fillW = Math.round(w * Math.max(0.0F, Math.min(100.0F, pct)) / 100.0F);
          if (fillW > 0) {
-            gg.m_280509_(x, y, x + fillW, y + h, withAlpha(color, fillAlpha));
+            gg.fill(x, y, x + fillW, y + h, withAlpha(color, fillAlpha));
          }
 
          if (!downed) {
             float ghost = HealthPanelAnimator.ghostPct(st, now);
             if (ghost > 0.01F) {
                int gw = Math.round(w * ghost / 100.0F);
-               gg.m_280509_(x + fillW, y, Math.min(x + w, x + fillW + gw), y + h, withAlpha(-637534209, intro));
+               gg.fill(x + fillW, y, Math.min(x + w, x + fillW + gw), y + h, withAlpha(-637534209, intro));
             }
          }
 
-         gg.m_280168_().m_85849_();
+         gg.pose().popPose();
       }
    }
 

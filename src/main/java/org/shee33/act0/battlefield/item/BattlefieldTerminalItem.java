@@ -15,12 +15,12 @@ public final class BattlefieldTerminalItem extends Item {
       super(properties);
    }
 
-   public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
-      ItemStack stack = player.m_21120_(hand);
-      if (!level.f_46443_ && player instanceof ServerPlayer serverPlayer) {
+   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+      ItemStack stack = player.getItemInHand(hand);
+      if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
          Act0Battlefield.manager().openFor(serverPlayer);
       }
 
-      return InteractionResultHolder.m_19092_(stack, level.f_46443_);
+      return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
    }
 }

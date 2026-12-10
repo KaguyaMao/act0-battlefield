@@ -4,16 +4,16 @@ import net.minecraft.network.FriendlyByteBuf;
 
 public record TabEntryDto(String name, int faction, int kills, int deaths, int ping, int state, int squad) {
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130070_(this.name);
-      buf.m_130130_(this.faction);
-      buf.m_130130_(this.kills);
-      buf.m_130130_(this.deaths);
-      buf.m_130130_(this.ping);
-      buf.m_130130_(this.state);
-      buf.m_130130_(this.squad);
+      buf.writeUtf(this.name);
+      buf.writeVarInt(this.faction);
+      buf.writeVarInt(this.kills);
+      buf.writeVarInt(this.deaths);
+      buf.writeVarInt(this.ping);
+      buf.writeVarInt(this.state);
+      buf.writeVarInt(this.squad);
    }
 
    public static TabEntryDto decode(FriendlyByteBuf buf) {
-      return new TabEntryDto(buf.m_130277_(), buf.m_130242_(), buf.m_130242_(), buf.m_130242_(), buf.m_130242_(), buf.m_130242_(), buf.m_130242_());
+      return new TabEntryDto(buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
    }
 }

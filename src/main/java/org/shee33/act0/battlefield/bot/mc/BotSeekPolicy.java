@@ -19,22 +19,22 @@ final class BotSeekPolicy {
    @Nullable
    Vec3 destination(BotMatchContext context, @Nullable UUID reviveTarget, @Nullable Entity nearestEnemy) {
       if (reviveTarget != null) {
-         ServerPlayer mate = this.bot.m_284548_().m_7654_().m_6846_().m_11259_(reviveTarget);
+         ServerPlayer mate = this.bot.serverLevel().getServer().getPlayerList().getPlayer(reviveTarget);
          if (mate != null) {
-            return mate.m_20182_();
+            return mate.position();
          }
       }
 
       BotMatchContext.PointState objective = objectiveState(context);
       if (objective == null) {
-         return nearestEnemy != null ? nearestEnemy.m_20182_() : null;
+         return nearestEnemy != null ? nearestEnemy.position() : null;
       } else {
          Vec3 center = objective.view().center();
-         if (!objective.view().contains(this.bot.m_20185_(), this.bot.m_20186_(), this.bot.m_20189_())) {
+         if (!objective.view().contains(this.bot.getX(), this.bot.getY(), this.bot.getZ())) {
             return center;
          } else {
-            return nearestEnemy != null && ConquestTactics.worthChasingOffPoint(horizontalDistance(center, nearestEnemy.m_20182_()), halfWidthOf(objective))
-               ? nearestEnemy.m_20182_()
+            return nearestEnemy != null && ConquestTactics.worthChasingOffPoint(horizontalDistance(center, nearestEnemy.position()), halfWidthOf(objective))
+               ? nearestEnemy.position()
                : center;
          }
       }
@@ -60,12 +60,12 @@ final class BotSeekPolicy {
 
    private static double halfWidthOf(BotMatchContext.PointState state) {
       AABB zone = state.view().zone();
-      return (zone.f_82291_ - zone.f_82288_) / 2.0;
+      return (zone.maxX - zone.minX) / 2.0;
    }
 
    private static double horizontalDistance(Vec3 a, Vec3 b) {
-      double dx = a.f_82479_ - b.f_82479_;
-      double dz = a.f_82481_ - b.f_82481_;
+      double dx = a.x - b.x;
+      double dz = a.z - b.z;
       return Math.sqrt(dx * dx + dz * dz);
    }
 }

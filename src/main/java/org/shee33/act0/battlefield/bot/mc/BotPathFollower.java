@@ -26,9 +26,9 @@ final class BotPathFollower {
    }
 
    BotPathFollower.Outcome follow(MinecraftServer server, Vec3 destination, boolean aimOwnsFacing, boolean sprint) {
-      boolean due = this.cursor == null || (server.m_129921_() + this.bot.m_19879_()) % 40 == 0;
+      boolean due = this.cursor == null || (server.getTickCount() + this.bot.getId()) % 40 == 0;
       if (due) {
-         PathCursor fresh = this.navigator().computePath(BlockPos.m_274446_(destination));
+         PathCursor fresh = this.navigator().computePath(BlockPos.containing(destination));
          if (fresh == null) {
             return BotPathFollower.Outcome.BLOCKED;
          }
@@ -36,7 +36,7 @@ final class BotPathFollower {
          this.cursor = fresh;
       }
 
-      if (this.cursor.advance(this.bot.m_20185_(), this.bot.m_20186_(), this.bot.m_20189_())) {
+      if (this.cursor.advance(this.bot.getX(), this.bot.getY(), this.bot.getZ())) {
          return BotPathFollower.Outcome.ARRIVED;
       }
 
@@ -47,7 +47,7 @@ final class BotPathFollower {
       }
 
       if (aimOwnsFacing) {
-         BotMovementDriver.driveRelative(this.bot, this.cursor.targetX() - this.bot.m_20185_(), this.cursor.targetZ() - this.bot.m_20189_(), sprint);
+         BotMovementDriver.driveRelative(this.bot, this.cursor.targetX() - this.bot.getX(), this.cursor.targetZ() - this.bot.getZ(), sprint);
       } else {
          BotMovementDriver.driveTo(this.bot, this.cursor.targetX(), this.cursor.targetY(), this.cursor.targetZ(), 12.0F, 0.6, sprint);
       }

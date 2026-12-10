@@ -24,7 +24,7 @@ public final class PlayerLoadoutStore extends SavedData {
    private final Map<UUID, Map<String, PlayerLoadoutStore.PlayerMapSelection>> byPlayer = new LinkedHashMap<>();
 
    public static PlayerLoadoutStore get(MinecraftServer server) {
-      return (PlayerLoadoutStore)server.m_129783_().m_8895_().m_164861_(PlayerLoadoutStore::load, PlayerLoadoutStore::new, "act0_aew1_player_loadouts");
+      return (PlayerLoadoutStore)server.overworld().getDataStorage().computeIfAbsent(PlayerLoadoutStore::load, PlayerLoadoutStore::new, "act0_aew1_player_loadouts");
    }
 
    public PlayerLoadoutStore.PlayerMapSelection selection(UUID playerId, @Nullable String mapName) {
@@ -85,11 +85,11 @@ public final class PlayerLoadoutStore extends SavedData {
                   this.byPlayer.remove(playerId);
                }
 
-               this.m_77762_();
+               this.setDirty();
             }
          } else {
             this.byPlayer.computeIfAbsent(playerId, k -> new LinkedHashMap<>()).put(key, selection);
-            this.m_77762_();
+            this.setDirty();
          }
       }
    }
@@ -104,43 +104,43 @@ public final class PlayerLoadoutStore extends SavedData {
       return trimmed.isEmpty() ? null : trimmed;
    }
 
-   public CompoundTag m_7176_(CompoundTag tag) {
+   public CompoundTag save(CompoundTag tag) {
       ListTag players = new ListTag();
 
       for (Entry<UUID, Map<String, PlayerLoadoutStore.PlayerMapSelection>> e : this.byPlayer.entrySet()) {
          CompoundTag entry = new CompoundTag();
-         entry.m_128362_("uuid", e.getKey());
+         entry.putUUID("uuid", e.getKey());
          CompoundTag maps = new CompoundTag();
 
          for (Entry<String, PlayerLoadoutStore.PlayerMapSelection> m : e.getValue().entrySet()) {
             if (!m.getValue().isEmpty()) {
-               maps.m_128365_(m.getKey(), saveSelection(m.getValue()));
+               maps.put(m.getKey(), saveSelection(m.getValue()));
             }
          }
 
-         if (!maps.m_128456_()) {
-            entry.m_128365_("maps", maps);
+         if (!maps.isEmpty()) {
+            entry.put("maps", maps);
             players.add(entry);
          }
       }
 
-      tag.m_128365_("players", players);
+      tag.put("players", players);
       return tag;
    }
 
    public static PlayerLoadoutStore load(CompoundTag tag) {
       PlayerLoadoutStore store = new PlayerLoadoutStore();
-      ListTag players = tag.m_128437_("players", 10);
+      ListTag players = tag.getList("players", 10);
 
       for (int i = 0; i < players.size(); i++) {
-         CompoundTag entry = players.m_128728_(i);
-         if (entry.m_128403_("uuid")) {
-            UUID id = entry.m_128342_("uuid");
-            CompoundTag maps = entry.m_128469_("maps");
+         CompoundTag entry = players.getCompound(i);
+         if (entry.hasUUID("uuid")) {
+            UUID id = entry.getUUID("uuid");
+            CompoundTag maps = entry.getCompound("maps");
             Map<String, PlayerLoadoutStore.PlayerMapSelection> byName = new LinkedHashMap<>();
 
-            for (String name : maps.m_128431_()) {
-               PlayerLoadoutStore.PlayerMapSelection s = loadSelection(maps.m_128469_(name));
+            for (String name : maps.getAllKeys()) {
+               PlayerLoadoutStore.PlayerMapSelection s = loadSelection(maps.getCompound(name));
                if (!s.isEmpty()) {
                   byName.put(name, s);
                }
@@ -157,26 +157,26 @@ public final class PlayerLoadoutStore extends SavedData {
 
    private static CompoundTag saveSelection(PlayerLoadoutStore.PlayerMapSelection s) {
       CompoundTag t = new CompoundTag();
-      t.m_128359_("class", s.selected().id());
+      t.putString("class", s.selected().id());
       CompoundTag picks = new CompoundTag();
 
       for (Entry<String, String> e : s.presets().entrySet()) {
          if (e.getValue() != null) {
-            picks.m_128359_(e.getKey(), e.getValue());
+            picks.putString(e.getKey(), e.getValue());
          }
       }
 
-      t.m_128365_("picks", picks);
+      t.put("picks", picks);
       return t;
    }
 
    private static PlayerLoadoutStore.PlayerMapSelection loadSelection(CompoundTag t) {
-      SoldierClass selected = SoldierClass.byIdOrDefault(t.m_128461_("class"));
+      SoldierClass selected = SoldierClass.byIdOrDefault(t.getString("class"));
       Map<String, String> picks = new LinkedHashMap<>();
-      CompoundTag picksTag = t.m_128469_("picks");
+      CompoundTag picksTag = t.getCompound("picks");
 
-      for (String key : picksTag.m_128431_()) {
-         String presetId = picksTag.m_128461_(key);
+      for (String key : picksTag.getAllKeys()) {
+         String presetId = picksTag.getString(key);
          if (validPickKey(key) && !presetId.isBlank()) {
             picks.put(key, presetId);
          }

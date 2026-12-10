@@ -8,7 +8,7 @@ final class Tween {
    }
 
    static long now() {
-      return Util.m_137550_();
+      return Util.getMillis();
    }
 
    static float chase(float shown, float real, float factor) {
@@ -42,7 +42,7 @@ final class Tween {
          }
 
          long elapsed = nowMs - this.startAtMs - this.delayMs;
-         return elapsed <= 0L ? 0.0F : Mth.m_14036_((float)elapsed / (float)this.durationMs, 0.0F, 1.0F);
+         return elapsed <= 0L ? 0.0F : Mth.clamp((float)elapsed / (float)this.durationMs, 0.0F, 1.0F);
       }
 
       float easedT(long nowMs) {
@@ -71,7 +71,7 @@ final class Tween {
       IN_CUBIC;
 
       float apply(float tRaw) {
-         float t = Mth.m_14036_(tRaw, 0.0F, 1.0F);
+         float t = Mth.clamp(tRaw, 0.0F, 1.0F);
 
          return switch (this) {
             case LINEAR -> t;

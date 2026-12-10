@@ -7,10 +7,10 @@ final class ConnectionSafeTeleport {
    }
 
    static void teleport(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
-      if (player.f_8906_ != null) {
-         player.f_8906_.m_9774_(x, y, z, yaw, pitch);
+      if (player.connection != null) {
+         player.connection.teleport(x, y, z, yaw, pitch);
       } else {
-         player.m_7678_(x, y, z, yaw, pitch);
+         player.moveTo(x, y, z, yaw, pitch);
       }
    }
 }

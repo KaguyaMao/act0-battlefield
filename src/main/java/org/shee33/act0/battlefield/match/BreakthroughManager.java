@@ -57,10 +57,10 @@ public final class BreakthroughManager {
          return null;
       }
 
-      this.broadcastStatus(player.m_20194_());
-      Act0Battlefield.broadcastRoomList(player.m_20194_());
+      this.broadcastStatus(player.getServer());
+      Act0Battlefield.broadcastRoomList(player.getServer());
       this.tryAutoStart(level);
-      return this.lobbyFor(level).get(player.m_20148_());
+      return this.lobbyFor(level).get(player.getUUID());
    }
 
    public void leaveLobby(UUID id) {
@@ -70,7 +70,7 @@ public final class BreakthroughManager {
    }
 
    public boolean leave(ServerPlayer player) {
-      BreakthroughMatch match = this.activeContaining(player.m_20148_());
+      BreakthroughMatch match = this.activeContaining(player.getUUID());
       if (match == null) {
          return false;
       }
@@ -83,8 +83,8 @@ public final class BreakthroughManager {
          this.matchStartedTick.keySet().removeIf(key -> !this.activeByWorld.containsKey(key));
       }
 
-      this.broadcastStatus(player.m_20194_());
-      Act0Battlefield.broadcastRoomList(player.m_20194_());
+      this.broadcastStatus(player.getServer());
+      Act0Battlefield.broadcastRoomList(player.getServer());
       return ok;
    }
 
@@ -109,7 +109,7 @@ public final class BreakthroughManager {
 
    @Nullable
    public BreakthroughMatch activeFor(ServerLevel level) {
-      BreakthroughMatch match = this.activeByWorld.get(level.m_46472_());
+      BreakthroughMatch match = this.activeByWorld.get(level.dimension());
       return match != null && !match.isEnded() ? match : null;
    }
 
@@ -127,15 +127,15 @@ public final class BreakthroughManager {
    public List<BattlefieldRoomDto> snapshotRooms(MinecraftServer server, UUID viewerId) {
       List<BattlefieldRoomDto> rows = new ArrayList<>();
 
-      for (ServerLevel level : server.m_129785_()) {
+      for (ServerLevel level : server.getAllLevels()) {
          int minPlayers = this.minPlayersFor(level);
          int maxPlayers = this.maxPlayersFor(level);
-         ResourceKey<Level> key = level.m_46472_();
+         ResourceKey<Level> key = level.dimension();
          BreakthroughMatch match = this.activeByWorld.get(key);
          if (match != null && !match.isEnded()) {
             rows.add(
                new BattlefieldRoomDto(
-                  "bt@" + key.m_135782_(),
+                  "bt@" + key.location(),
                   this.battleNames.getOrDefault(key, defaultBattleName(key)),
                   true,
                   mapNameOrFallback(level, key),
@@ -160,7 +160,7 @@ public final class BreakthroughManager {
                boolean viewerIn = lobby != null && lobby.containsKey(viewerId);
                rows.add(
                   new BattlefieldRoomDto(
-                     "bt@" + key.m_135782_(),
+                     "bt@" + key.location(),
                      defaultBattleName(key),
                      true,
                      mapNameOrFallback(level, key),
@@ -190,12 +190,12 @@ public final class BreakthroughManager {
 
    private static String mapNameOrFallback(ServerLevel level, ResourceKey<Level> key) {
       String name = BattlefieldData.get(level).mapName();
-      return name.isBlank() ? key.m_135782_().toString() : name;
+      return name.isBlank() ? key.location().toString() : name;
    }
 
    private int elapsedSecondsFor(ResourceKey<Level> key, @Nullable MinecraftServer server) {
       Long started = this.matchStartedTick.get(key);
-      return started != null && server != null ? (int)Math.max(0L, (server.m_129921_() - started) / 20L) : 0;
+      return started != null && server != null ? (int)Math.max(0L, (server.getTickCount() - started) / 20L) : 0;
    }
 
    private String participantNamesFor(BreakthroughMatch match, @Nullable MinecraftServer server) {
@@ -205,9 +205,9 @@ public final class BreakthroughManager {
 
       List<String> names = new ArrayList<>();
 
-      for (ServerPlayer p : server.m_6846_().m_11314_()) {
-         if (match.contains(p.m_20148_())) {
-            names.add(p.m_36316_().getName());
+      for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+         if (match.contains(p.getUUID())) {
+            names.add(p.getGameProfile().getName());
          }
       }
 
@@ -216,26 +216,26 @@ public final class BreakthroughManager {
 
    public void quickJoin(ServerPlayer player, String key) {
       ResourceKey<Level> levelKey = this.resolveQuickJoinKey(key);
-      BreakthroughMatch match = levelKey != null ? this.activeByWorld.get(levelKey) : this.activeFor(player.m_284548_());
+      BreakthroughMatch match = levelKey != null ? this.activeByWorld.get(levelKey) : this.activeFor(player.serverLevel());
       if (match == null || match.isEnded()) {
          this.quickJoinStandby(player, key);
-      } else if (match.contains(player.m_20148_())) {
-         player.m_5661_(Component.m_237113_("§e你已在该突破对局中"), true);
+      } else if (match.contains(player.getUUID())) {
+         player.displayClientMessage(Component.literal("§e你已在该突破对局中"), true);
       } else {
          Faction faction = this.assignFactionForMatch(match.level(), match);
          if (faction == null) {
-            player.m_5661_(Component.m_237113_("§c该突破对局已满员"), true);
+            player.displayClientMessage(Component.literal("§c该突破对局已满员"), true);
          } else {
             if (match.addLatecomer(player, faction)) {
-               ResourceKey<Level> battleKey = levelKey != null ? levelKey : player.m_284548_().m_46472_();
-               player.m_5661_(
-                  Component.m_237113_(
+               ResourceKey<Level> battleKey = levelKey != null ? levelKey : player.serverLevel().dimension();
+               player.displayClientMessage(
+                  Component.literal(
                      "§a已加入 " + this.battleNames.getOrDefault(battleKey, defaultBattleName(battleKey)) + " §7- " + namesOf(match.level()).colored(faction)
                   ),
                   true
                );
             } else {
-               player.m_5661_(Component.m_237113_("§c无法加入该突破对局"), true);
+               player.displayClientMessage(Component.literal("§c无法加入该突破对局"), true);
             }
          }
       }
@@ -253,7 +253,7 @@ public final class BreakthroughManager {
       }
 
       for (Entry<ResourceKey<Level>, BreakthroughMatch> e : this.activeByWorld.entrySet()) {
-         if (!e.getValue().isEnded() && e.getKey().m_135782_().toString().equals(raw)) {
+         if (!e.getValue().isEnded() && e.getKey().location().toString().equals(raw)) {
             return e.getKey();
          }
       }
@@ -296,7 +296,7 @@ public final class BreakthroughManager {
 
    private boolean joinLobby(ServerPlayer player, ServerLevel level) {
       Map<UUID, Faction> lobby = this.lobbyFor(level);
-      if (lobby.containsKey(player.m_20148_())) {
+      if (lobby.containsKey(player.getUUID())) {
          return true;
       }
 
@@ -313,31 +313,31 @@ public final class BreakthroughManager {
          return false;
       }
 
-      lobby.put(player.m_20148_(), faction);
+      lobby.put(player.getUUID(), faction);
       return true;
    }
 
    private Map<UUID, Faction> lobbyFor(ServerLevel level) {
-      return this.lobbies.computeIfAbsent(level.m_46472_(), ignored -> new LinkedHashMap<>());
+      return this.lobbies.computeIfAbsent(level.dimension(), ignored -> new LinkedHashMap<>());
    }
 
    private void quickJoinStandby(ServerPlayer player, String key) {
-      MinecraftServer server = player.m_20194_();
-      ServerLevel standbyLevel = this.resolveStandbyLevel(server, key, player.m_284548_());
+      MinecraftServer server = player.getServer();
+      ServerLevel standbyLevel = this.resolveStandbyLevel(server, key, player.serverLevel());
       if (standbyLevel != null && BattlefieldData.get(standbyLevel).isBreakthroughReady()) {
          Map<UUID, Faction> lobby = this.lobbyFor(standbyLevel);
-         if (lobby.containsKey(player.m_20148_())) {
-            player.m_5661_(Component.m_237113_("§e你已在候选名单中"), true);
+         if (lobby.containsKey(player.getUUID())) {
+            player.displayClientMessage(Component.literal("§e你已在候选名单中"), true);
          } else if (!this.joinLobby(player, standbyLevel)) {
-            player.m_5661_(Component.m_237113_("§c该突破对局已满员"), true);
+            player.displayClientMessage(Component.literal("§c该突破对局已满员"), true);
          } else {
-            Faction faction = lobby.get(player.m_20148_());
-            player.m_5661_(Component.m_237113_("§a已加入候选名单 §7- " + namesOf(standbyLevel).colored(faction)), true);
+            Faction faction = lobby.get(player.getUUID());
+            player.displayClientMessage(Component.literal("§a已加入候选名单 §7- " + namesOf(standbyLevel).colored(faction)), true);
             Act0Battlefield.broadcastRoomList(server);
             this.tryAutoStart(standbyLevel);
          }
       } else {
-         player.m_5661_(Component.m_237113_("§c该突破对局不存在或已结束"), true);
+         player.displayClientMessage(Component.literal("§c该突破对局不存在或已结束"), true);
       }
    }
 
@@ -352,13 +352,13 @@ public final class BreakthroughManager {
          raw = raw.substring(3).trim();
       }
 
-      ResourceLocation loc = ResourceLocation.m_135820_(raw);
-      return loc == null ? null : server.m_129880_(ResourceKey.m_135785_(Registries.f_256858_, loc));
+      ResourceLocation loc = ResourceLocation.tryParse(raw);
+      return loc == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, loc));
    }
 
    private void tryAutoStart(ServerLevel level) {
       if (this.activeFor(level) == null) {
-         Map<UUID, Faction> lobby = this.lobbies.get(level.m_46472_());
+         Map<UUID, Faction> lobby = this.lobbies.get(level.dimension());
          if (lobby != null && BattlefieldData.get(level).isBreakthroughReady()) {
             if (lobby.size() >= this.minPlayersFor(level)) {
                this.start(level, BreakthroughRules.standard());
@@ -369,7 +369,7 @@ public final class BreakthroughManager {
 
    @Nullable
    public String start(ServerLevel level, BreakthroughRules rules) {
-      return this.start(level, rules, defaultBattleName(level.m_46472_()), null);
+      return this.start(level, rules, defaultBattleName(level.dimension()), null);
    }
 
    @Nullable
@@ -396,11 +396,11 @@ public final class BreakthroughManager {
 
       ServerLevel matchLevel = level;
       BreakthroughMatch active = new BreakthroughMatch(matchLevel, level, rules, defs, new LinkedHashMap<>(lobby), data);
-      ResourceKey<Level> key = matchLevel.m_46472_();
+      ResourceKey<Level> key = matchLevel.dimension();
       this.activeByWorld.put(key, active);
       this.battleNames.put(key, normalizeBattleName(battleName, key));
       this.lobbyWorlds.put(key, level);
-      this.matchStartedTick.put(key, (long)matchLevel.m_7654_().m_129921_());
+      this.matchStartedTick.put(key, (long)matchLevel.getServer().getTickCount());
       lobby.clear();
       active.begin();
       return null;
@@ -410,7 +410,7 @@ public final class BreakthroughManager {
       BreakthroughMatch active = this.activeFor(level);
       if (active != null) {
          active.abort();
-         ResourceKey<Level> key = level.m_46472_();
+         ResourceKey<Level> key = level.dimension();
          this.activeByWorld.remove(key);
          this.battleNames.remove(key);
          this.lobbyWorlds.remove(key);
@@ -441,8 +441,8 @@ public final class BreakthroughManager {
                int ma = 0;
                int mb = 0;
 
-               for (ServerPlayer p : server.m_6846_().m_11314_()) {
-                  Faction f = match.factionOf(p.m_20148_());
+               for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                  Faction f = match.factionOf(p.getUUID());
                   if (f == Faction.ALPHA) {
                      ma++;
                   } else if (f == Faction.BRAVO) {
@@ -450,10 +450,10 @@ public final class BreakthroughManager {
                   }
                }
 
-               for (ServerPlayer p : server.m_6846_().m_11314_()) {
-                  if (match.contains(p.m_20148_())) {
-                     p.m_213846_(
-                        Component.m_237113_(
+               for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                  if (match.contains(p.getUUID())) {
+                     p.sendSystemMessage(
+                        Component.literal(
                            "§7突破进行中 §e"
                               + match.attackerTickets()
                               + " §7票 §8| §9进攻 §f"
@@ -472,8 +472,8 @@ public final class BreakthroughManager {
          }
 
          if (alpha + bravo != 0) {
-            for (ServerPlayer p : server.m_6846_().m_11314_()) {
-               p.m_213846_(Component.m_237113_("§7突破候选 §9进攻 §f" + alpha + " §8/ §c防守 §f" + bravo));
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+               p.sendSystemMessage(Component.literal("§7突破候选 §9进攻 §f" + alpha + " §8/ §c防守 §f" + bravo));
             }
          }
       }
@@ -509,10 +509,10 @@ public final class BreakthroughManager {
    @SubscribeEvent
    public void onLivingDeath(LivingDeathEvent event) {
       if (event.getEntity() instanceof ServerPlayer victim) {
-         BreakthroughMatch active = this.activeContaining(victim.m_20148_());
+         BreakthroughMatch active = this.activeContaining(victim.getUUID());
          if (active != null) {
-            UUID attacker = this.resolveKiller(event.getSource().m_7639_(), event.getSource().m_7640_());
-            if (active.onDeath(victim.m_20148_(), attacker)) {
+            UUID attacker = this.resolveKiller(event.getSource().getEntity(), event.getSource().getDirectEntity());
+            if (active.onDeath(victim.getUUID(), attacker)) {
                event.setCanceled(true);
             }
          }
@@ -522,17 +522,17 @@ public final class BreakthroughManager {
    @SubscribeEvent
    public void onLivingHurt(LivingHurtEvent event) {
       if (event.getEntity() instanceof ServerPlayer victim) {
-         BreakthroughMatch active = this.activeContaining(victim.m_20148_());
+         BreakthroughMatch active = this.activeContaining(victim.getUUID());
          if (active != null) {
-            UUID attacker = this.resolveKiller(event.getSource().m_7639_(), event.getSource().m_7640_());
-            if (active.shouldCancelDamage(victim.m_20148_(), attacker)) {
+            UUID attacker = this.resolveKiller(event.getSource().getEntity(), event.getSource().getDirectEntity());
+            if (active.shouldCancelDamage(victim.getUUID(), attacker)) {
                event.setCanceled(true);
             } else {
-               if (active.isEnemyHit(victim.m_20148_(), attacker)) {
+               if (active.isEnemyHit(victim.getUUID(), attacker)) {
                   active.sendHitMarker(attacker);
                }
 
-               active.onHurt(victim.m_20148_(), attacker);
+               active.onHurt(victim.getUUID(), attacker);
             }
          }
       }
@@ -541,53 +541,53 @@ public final class BreakthroughManager {
    @SubscribeEvent
    public void onLivingJump(LivingJumpEvent event) {
       if (event.getEntity() instanceof ServerPlayer player) {
-         BreakthroughMatch active = this.activeContaining(player.m_20148_());
-         if (active != null && active.isDowned(player.m_20148_())) {
-            Vec3 v = player.m_20184_();
-            player.m_20334_(v.f_82479_, 0.0, v.f_82481_);
+         BreakthroughMatch active = this.activeContaining(player.getUUID());
+         if (active != null && active.isDowned(player.getUUID())) {
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x, 0.0, v.z);
          }
       }
    }
 
    private UUID resolveKiller(Entity attacker, Entity direct) {
       if (attacker instanceof ServerPlayer killer) {
-         return killer.m_20148_();
+         return killer.getUUID();
       } else {
-         return direct instanceof Projectile projectile && projectile.m_19749_() instanceof ServerPlayer shooter ? shooter.m_20148_() : null;
+         return direct instanceof Projectile projectile && projectile.getOwner() instanceof ServerPlayer shooter ? shooter.getUUID() : null;
       }
    }
 
    public void handleDownedAction(ServerPlayer player, DownedActionPacket.Action action) {
-      BreakthroughMatch match = this.activeContaining(player.m_20148_());
+      BreakthroughMatch match = this.activeContaining(player.getUUID());
       if (match != null) {
          match.handleDownedAction(player, action);
       }
    }
 
    public boolean handleDeployGadget(ServerPlayer player, DeployableKind kind, ItemStack display) {
-      BreakthroughMatch match = this.activeContaining(player.m_20148_());
+      BreakthroughMatch match = this.activeContaining(player.getUUID());
       return match != null && match.handleDeployGadget(player, kind, display);
    }
 
    public boolean handleSquadAction(ServerPlayer player, int kind, int targetSquadId) {
-      BreakthroughMatch match = this.activeContaining(player.m_20148_());
+      BreakthroughMatch match = this.activeContaining(player.getUUID());
       return match != null && match.handleSquadAction(player, kind, targetSquadId);
    }
 
    public boolean handleSyringeRevive(ServerPlayer reviver, ServerPlayer target) {
-      BreakthroughMatch match = this.activeContaining(reviver.m_20148_());
+      BreakthroughMatch match = this.activeContaining(reviver.getUUID());
       return match != null && match.handleSyringeRevive(reviver, target);
    }
 
    public void handleReviveHeartbeat(ServerPlayer reviver, int targetEntityId, boolean active) {
-      BreakthroughMatch match = this.activeContaining(reviver.m_20148_());
+      BreakthroughMatch match = this.activeContaining(reviver.getUUID());
       if (match != null) {
          match.handleReviveHeartbeat(reviver, targetEntityId, active);
       }
    }
 
    public void handleDeployClassChange(ServerPlayer player, String classId) {
-      BreakthroughMatch match = this.activeContaining(player.m_20148_());
+      BreakthroughMatch match = this.activeContaining(player.getUUID());
       if (match != null) {
          match.handleDeployClassChange(player, classId);
       }
@@ -595,7 +595,7 @@ public final class BreakthroughManager {
 
    @SubscribeEvent
    public void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
-      UUID id = event.getEntity().m_20148_();
+      UUID id = event.getEntity().getUUID();
       if (event.getEntity() instanceof ServerPlayer player) {
          this.leave(player);
       }
@@ -621,7 +621,7 @@ public final class BreakthroughManager {
    }
 
    private static String defaultBattleName(ResourceKey<Level> key) {
-      return key.m_135782_().m_135815_();
+      return key.location().getPath();
    }
 
    private static String normalizeBattleName(String name, ResourceKey<Level> key) {

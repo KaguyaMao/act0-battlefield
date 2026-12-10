@@ -20,12 +20,12 @@ public final class SyncOutOfBoundsPacket {
 
    public static void encode(SyncOutOfBoundsPacket msg, FriendlyByteBuf buf) {
       buf.writeBoolean(msg.active);
-      buf.m_130130_(msg.remainingSeconds);
-      buf.m_130130_(msg.totalSeconds);
+      buf.writeVarInt(msg.remainingSeconds);
+      buf.writeVarInt(msg.totalSeconds);
    }
 
    public static SyncOutOfBoundsPacket decode(FriendlyByteBuf buf) {
-      return new SyncOutOfBoundsPacket(buf.readBoolean(), buf.m_130242_(), buf.m_130242_());
+      return new SyncOutOfBoundsPacket(buf.readBoolean(), buf.readVarInt(), buf.readVarInt());
    }
 
    public static void handle(SyncOutOfBoundsPacket msg, Supplier<Context> ctx) {

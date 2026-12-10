@@ -151,8 +151,8 @@ public final class DeployPresetDropdown {
       DeployLoadoutDto loadout = ClientDeployLoadout.get();
       boolean hasSelection = loadout != null && !loadout.presetId().isEmpty();
       String name = hasSelection && !loadout.presetName().isBlank() ? loadout.presetName() : "未命名配装";
-      int textW = font.m_92895_(name);
-      int chevronW = font.m_92895_("▼");
+      int textW = font.width(name);
+      int chevronW = font.width("▼");
       int btnW = 12 + textW + 6 + chevronW + 12;
       int btnX = screenW / 2 - btnW / 2;
       int btnY = bottomY - 22;
@@ -168,11 +168,11 @@ public final class DeployPresetDropdown {
          int a = (int)(alpha * 255.0F);
          int bg = a << 24 | 658962;
          int border = (int)(alpha * 85.0F) << 24 | 16777215;
-         gg.m_280509_(popX, popY, popX + popW, popY + popupH, bg);
-         gg.m_280509_(popX, popY, popX + popW, popY + 1, border);
-         gg.m_280509_(popX, popY + popupH - 1, popX + popW, popY + popupH, border);
-         gg.m_280509_(popX, popY, popX + 1, popY + popupH, border);
-         gg.m_280509_(popX + popW - 1, popY, popX + popW, popY + popupH, border);
+         gg.fill(popX, popY, popX + popW, popY + popupH, bg);
+         gg.fill(popX, popY, popX + popW, popY + 1, border);
+         gg.fill(popX, popY + popupH - 1, popX + popW, popY + popupH, border);
+         gg.fill(popX, popY, popX + 1, popY + popupH, border);
+         gg.fill(popX + popW - 1, popY, popX + popW, popY + popupH, border);
          int visibleItems = popupH / 22;
          int endIdx = Math.min(presets.size(), scrollOffset + visibleItems);
          String selectedId = hasSelection ? loadout.presetId() : "";
@@ -183,24 +183,24 @@ public final class DeployPresetDropdown {
             boolean selected = p.id().equals(selectedId);
             boolean hovered = !selected && inRect(mouseX, mouseY, popX, rowY, popW, 22);
             if (selected) {
-               gg.m_280509_(popX + 1, rowY, popX + popW - 1, rowY + 22, (int)(alpha * 85.0F) << 24 | 5220607);
+               gg.fill(popX + 1, rowY, popX + popW - 1, rowY + 22, (int)(alpha * 85.0F) << 24 | 5220607);
             } else if (hovered) {
-               gg.m_280509_(popX + 1, rowY, popX + popW - 1, rowY + 22, (int)(alpha * 51.0F) << 24 | 16777215);
+               gg.fill(popX + 1, rowY, popX + popW - 1, rowY + 22, (int)(alpha * 51.0F) << 24 | 16777215);
             }
 
             String label = p.displayName().isBlank() ? "未命名配装" : p.displayName();
             int fg = selected ? -10390 : -1511950;
-            gg.m_280056_(font, label, popX + 12, rowY + 7 + 1, a << 24 | fg & 16777215, false);
+            gg.drawString(font, label, popX + 12, rowY + 7 + 1, a << 24 | fg & 16777215, false);
          }
 
          if (presets.size() > visibleItems) {
             int trackX = popX + popW - 4 - 1;
             int trackY = popY + 1;
             int trackH = popupH - 2;
-            gg.m_280509_(trackX, trackY, trackX + 4, trackY + trackH, (int)(alpha * 51.0F) << 24 | 16777215);
+            gg.fill(trackX, trackY, trackX + 4, trackY + trackH, (int)(alpha * 51.0F) << 24 | 16777215);
             int thumbH = Math.max(8, trackH * visibleItems / presets.size());
             int thumbY = trackY + (int)((long)scrollOffset * (trackH - thumbH) / Math.max(1, presets.size() - visibleItems));
-            gg.m_280509_(trackX, thumbY, trackX + 4, thumbY + thumbH, (int)(alpha * 136.0F) << 24 | 16777215);
+            gg.fill(trackX, thumbY, trackX + 4, thumbY + thumbH, (int)(alpha * 136.0F) << 24 | 16777215);
          }
 
          drawDetailCard(gg, font, presets, popX, popY, popW, popupH, mouseX, mouseY, alpha, screenW, selectedId);
@@ -209,16 +209,16 @@ public final class DeployPresetDropdown {
       int btnAlpha = Math.max(176, (int)(alpha * 204.0F + 51.0F));
       int btnBg = Math.min(255, btnAlpha) << 24 | 658962;
       int btnBorder = (int)((0.4F + alpha * 0.6F) * 68.0F) << 24 | 16777215;
-      gg.m_280509_(btnX, btnY, btnX + btnW, btnY + 22, btnBg);
-      gg.m_280509_(btnX, btnY, btnX + btnW, btnY + 1, btnBorder);
-      gg.m_280509_(btnX, btnY + 22 - 1, btnX + btnW, btnY + 22, btnBorder);
-      gg.m_280509_(btnX, btnY, btnX + 1, btnY + 22, btnBorder);
-      gg.m_280509_(btnX + btnW - 1, btnY, btnX + btnW, btnY + 22, btnBorder);
+      gg.fill(btnX, btnY, btnX + btnW, btnY + 22, btnBg);
+      gg.fill(btnX, btnY, btnX + btnW, btnY + 1, btnBorder);
+      gg.fill(btnX, btnY + 22 - 1, btnX + btnW, btnY + 22, btnBorder);
+      gg.fill(btnX, btnY, btnX + 1, btnY + 22, btnBorder);
+      gg.fill(btnX + btnW - 1, btnY, btnX + btnW, btnY + 22, btnBorder);
       int textColor = hasSelection ? -1511950 : -7696231;
       float textA = Math.min(1.0F, 0.6F + alpha * 0.4F);
-      gg.m_280056_(font, name, btnX + 12, btnY + 7 + 1, (int)(textA * 255.0F) << 24 | textColor & 16777215, false);
+      gg.drawString(font, name, btnX + 12, btnY + 7 + 1, (int)(textA * 255.0F) << 24 | textColor & 16777215, false);
       int chevronColor = open ? -10390 : -7696231;
-      gg.m_280056_(font, "▼", btnX + btnW - 12 - chevronW, btnY + 7 + 1, (int)(textA * 255.0F) << 24 | chevronColor & 16777215, false);
+      gg.drawString(font, "▼", btnX + btnW - 12 - chevronW, btnY + 7 + 1, (int)(textA * 255.0F) << 24 | chevronColor & 16777215, false);
    }
 
    private static void drawDetailCard(
@@ -272,13 +272,13 @@ public final class DeployPresetDropdown {
          }
 
          for (int i = 0; i < rows; i++) {
-            labelW = Math.max(labelW, font.m_92895_(labels[i]));
-            valueW = Math.max(valueW, font.m_92895_(values[i]));
+            labelW = Math.max(labelW, font.width(labels[i]));
+            valueW = Math.max(valueW, font.width(values[i]));
          }
 
          int labelColW = labelW + 8;
          String title = target.displayName().isBlank() ? "未命名配装" : target.displayName();
-         int cardW = Math.max(labelColW + valueW, font.m_92895_(title)) + 16;
+         int cardW = Math.max(labelColW + valueW, font.width(title)) + 16;
          int sepGap = 3;
          int cardH = 31 + slots.size() * 11 + sepGap * 2 + ARMOR_LABELS.length * 11;
          int cardX = popX + popW + 6;
@@ -293,31 +293,31 @@ public final class DeployPresetDropdown {
          int cardY = popY + popupH - cardH;
          int a = (int)(alpha * 255.0F);
          int dimA = (int)(alpha * 176.0F);
-         gg.m_280509_(cardX, cardY, cardX + cardW, cardY + cardH, a << 24 | 658962);
+         gg.fill(cardX, cardY, cardX + cardW, cardY + cardH, a << 24 | 658962);
          int border = (int)(alpha * 85.0F) << 24 | 16777215;
-         gg.m_280509_(cardX, cardY, cardX + cardW, cardY + 1, border);
-         gg.m_280509_(cardX, cardY + cardH - 1, cardX + cardW, cardY + cardH, border);
-         gg.m_280509_(cardX, cardY, cardX + 1, cardY + cardH, border);
-         gg.m_280509_(cardX + cardW - 1, cardY, cardX + cardW, cardY + cardH, border);
+         gg.fill(cardX, cardY, cardX + cardW, cardY + 1, border);
+         gg.fill(cardX, cardY + cardH - 1, cardX + cardW, cardY + cardH, border);
+         gg.fill(cardX, cardY, cardX + 1, cardY + cardH, border);
+         gg.fill(cardX + cardW - 1, cardY, cardX + cardW, cardY + cardH, border);
          int textX = cardX + 8;
          int y = cardY + 8;
-         gg.m_280056_(font, title, textX, y, a << 24 | 15265266, false);
+         gg.drawString(font, title, textX, y, a << 24 | 15265266, false);
          y += 15;
          int sep = (int)(alpha * 102.0F) << 24 | 3815994;
          int sepW = Math.max(40, cardW - 16);
 
          for (int i = 0; i < rows; i++) {
             if (i == slots.size()) {
-               gg.m_280509_(textX, y + 1, textX + sepW, y + 2, sep);
+               gg.fill(textX, y + 1, textX + sepW, y + 2, sep);
                y += sepGap * 2;
             }
 
-            gg.m_280056_(font, labels[i], textX, y, dimA << 24 | 9080985, false);
+            gg.drawString(font, labels[i], textX, y, dimA << 24 | 9080985, false);
             String value = values[i];
             if (value.isEmpty()) {
-               gg.m_280056_(font, "—", textX + labelColW, y, (int)(alpha * 136.0F) << 24 | 9080985, false);
+               gg.drawString(font, "—", textX + labelColW, y, (int)(alpha * 136.0F) << 24 | 9080985, false);
             } else {
-               gg.m_280056_(font, value, textX + labelColW, y, a << 24 | 15265266, false);
+               gg.drawString(font, value, textX + labelColW, y, a << 24 | 15265266, false);
             }
 
             y += 11;

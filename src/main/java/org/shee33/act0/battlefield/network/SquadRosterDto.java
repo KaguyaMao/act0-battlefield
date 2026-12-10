@@ -12,8 +12,8 @@ public record SquadRosterDto(int mySquadId, List<SquadRosterDto.Squad> squads) {
    }
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130130_(this.mySquadId);
-      buf.m_130130_(this.squads.size());
+      buf.writeVarInt(this.mySquadId);
+      buf.writeVarInt(this.squads.size());
 
       for (SquadRosterDto.Squad s : this.squads) {
          s.encode(buf);
@@ -21,8 +21,8 @@ public record SquadRosterDto(int mySquadId, List<SquadRosterDto.Squad> squads) {
    }
 
    public static SquadRosterDto decode(FriendlyByteBuf buf) {
-      int mine = buf.m_130242_();
-      int n = buf.m_130242_();
+      int mine = buf.readVarInt();
+      int n = buf.readVarInt();
       List<SquadRosterDto.Squad> squads = new ArrayList<>(Math.max(0, Math.min(n, 64)));
 
       for (int i = 0; i < n; i++) {
@@ -34,14 +34,14 @@ public record SquadRosterDto(int mySquadId, List<SquadRosterDto.Squad> squads) {
 
    public record Member(String name, boolean self, boolean leader, boolean downed) {
       void encode(FriendlyByteBuf buf) {
-         buf.m_130070_(this.name);
+         buf.writeUtf(this.name);
          buf.writeBoolean(this.self);
          buf.writeBoolean(this.leader);
          buf.writeBoolean(this.downed);
       }
 
       static SquadRosterDto.Member decode(FriendlyByteBuf buf) {
-         return new SquadRosterDto.Member(buf.m_130277_(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
+         return new SquadRosterDto.Member(buf.readUtf(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
       }
    }
 
@@ -51,9 +51,9 @@ public record SquadRosterDto(int mySquadId, List<SquadRosterDto.Squad> squads) {
       }
 
       void encode(FriendlyByteBuf buf) {
-         buf.m_130130_(this.squadId);
+         buf.writeVarInt(this.squadId);
          buf.writeBoolean(this.locked);
-         buf.m_130130_(this.members.size());
+         buf.writeVarInt(this.members.size());
 
          for (SquadRosterDto.Member m : this.members) {
             m.encode(buf);
@@ -61,9 +61,9 @@ public record SquadRosterDto(int mySquadId, List<SquadRosterDto.Squad> squads) {
       }
 
       static SquadRosterDto.Squad decode(FriendlyByteBuf buf) {
-         int id = buf.m_130242_();
+         int id = buf.readVarInt();
          boolean locked = buf.readBoolean();
-         int n = buf.m_130242_();
+         int n = buf.readVarInt();
          List<SquadRosterDto.Member> members = new ArrayList<>(Math.max(0, Math.min(n, 64)));
 
          for (int i = 0; i < n; i++) {

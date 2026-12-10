@@ -53,17 +53,17 @@ final class BotTactics {
 
    Vec3 separation(@Nullable BotMatchContext context) {
       if (context == null) {
-         return Vec3.f_82478_;
+         return Vec3.ZERO;
       }
 
       ServerPlayer nearest = null;
       double nearestDist = Double.MAX_VALUE;
 
       for (UUID mate : context.squadMates()) {
-         ServerPlayer other = this.bot.m_284548_().m_7654_().m_6846_().m_11259_(mate);
-         if (other != null && other.m_6084_() && !other.m_5833_() && !context.match().isDowned(mate)) {
-            double dx = this.bot.m_20185_() - other.m_20185_();
-            double dz = this.bot.m_20189_() - other.m_20189_();
+         ServerPlayer other = this.bot.serverLevel().getServer().getPlayerList().getPlayer(mate);
+         if (other != null && other.isAlive() && !other.isSpectator() && !context.match().isDowned(mate)) {
+            double dx = this.bot.getX() - other.getX();
+            double dz = this.bot.getZ() - other.getZ();
             double dist = Math.sqrt(dx * dx + dz * dz);
             if (dist < nearestDist) {
                nearestDist = dist;
@@ -73,20 +73,20 @@ final class BotTactics {
       }
 
       if (nearest == null) {
-         return Vec3.f_82478_;
+         return Vec3.ZERO;
       } else {
          double strength = SquadTactics.separationStrength(nearestDist);
          if (strength <= 0.0) {
-            return Vec3.f_82478_;
+            return Vec3.ZERO;
          } else {
-            double dx = this.bot.m_20185_() - nearest.m_20185_();
-            double dz = this.bot.m_20189_() - nearest.m_20189_();
+            double dx = this.bot.getX() - nearest.getX();
+            double dz = this.bot.getZ() - nearest.getZ();
             double len = Math.sqrt(dx * dx + dz * dz);
             if (len < 1.0E-4) {
-               double angle = this.bot.m_19879_() % 8 * (Math.PI / 4);
-               return new Vec3(Math.cos(angle), 0.0, Math.sin(angle)).m_82490_(4.0 * strength);
+               double angle = this.bot.getId() % 8 * (Math.PI / 4);
+               return new Vec3(Math.cos(angle), 0.0, Math.sin(angle)).scale(4.0 * strength);
             } else {
-               return new Vec3(dx / len, 0.0, dz / len).m_82490_(4.0 * strength);
+               return new Vec3(dx / len, 0.0, dz / len).scale(4.0 * strength);
             }
          }
       }

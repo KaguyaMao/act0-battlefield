@@ -32,16 +32,16 @@ public final class BattlefieldClientInput {
    }
 
    private static void sendPing(Minecraft mc) {
-      if (mc.f_91074_ != null) {
+      if (mc.player != null) {
          double x;
          double z;
-         if (mc.f_91077_ != null && mc.f_91077_.m_6662_() != Type.MISS) {
-            x = mc.f_91077_.m_82450_().f_82479_;
-            z = mc.f_91077_.m_82450_().f_82481_;
+         if (mc.hitResult != null && mc.hitResult.getType() != Type.MISS) {
+            x = mc.hitResult.getLocation().x;
+            z = mc.hitResult.getLocation().z;
          } else {
-            Vec3 look = mc.f_91074_.m_20154_();
-            x = mc.f_91074_.m_20185_() + look.f_82479_ * 64.0;
-            z = mc.f_91074_.m_20189_() + look.f_82481_ * 64.0;
+            Vec3 look = mc.player.getLookAngle();
+            x = mc.player.getX() + look.x * 64.0;
+            z = mc.player.getZ() + look.z * 64.0;
          }
 
          BattlefieldNetwork.CHANNEL.sendToServer(new MarkPingPacket(x, z));
@@ -51,27 +51,27 @@ public final class BattlefieldClientInput {
    @SubscribeEvent
    public static void onClientTick(ClientTickEvent event) {
       if (event.phase == Phase.END) {
-         Minecraft mc = Minecraft.m_91087_();
-         if (mc.f_91074_ != null && mc.f_91080_ == null) {
-            while (BattlefieldKeyMappings.OPEN_MENU.m_90859_()) {
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.player != null && mc.screen == null) {
+            while (BattlefieldKeyMappings.OPEN_MENU.consumeClick()) {
                BattlefieldNetwork.CHANNEL.sendToServer(new ActionPacket(ActionPacket.Action.OPEN));
             }
 
-            while (BattlefieldKeyMappings.SPOT_ENEMY.m_90859_()) {
-               if (mc.f_91077_ instanceof EntityHitResult hit && hit.m_82443_() instanceof Player) {
-                  BattlefieldNetwork.CHANNEL.sendToServer(new SpotEnemyPacket(hit.m_82443_().m_19879_()));
+            while (BattlefieldKeyMappings.SPOT_ENEMY.consumeClick()) {
+               if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player) {
+                  BattlefieldNetwork.CHANNEL.sendToServer(new SpotEnemyPacket(hit.getEntity().getId()));
                }
             }
 
-            while (BattlefieldKeyMappings.MARK_PING.m_90859_()) {
+            while (BattlefieldKeyMappings.MARK_PING.consumeClick()) {
                sendPing(mc);
             }
 
-            if (BattlefieldKeyMappings.REVIVE.m_90857_()
-               && mc.f_91077_ instanceof EntityHitResult reviveHit
-               && reviveHit.m_82443_() instanceof Player targetPlayer
-               && targetPlayer != mc.f_91074_) {
-               int targetId = reviveHit.m_82443_().m_19879_();
+            if (BattlefieldKeyMappings.REVIVE.isDown()
+               && mc.hitResult instanceof EntityHitResult reviveHit
+               && reviveHit.getEntity() instanceof Player targetPlayer
+               && targetPlayer != mc.player) {
+               int targetId = reviveHit.getEntity().getId();
                if (targetId == lastReviveTargetId && reviveHeartbeatCooldown > 0) {
                   reviveHeartbeatCooldown--;
                } else {
@@ -89,7 +89,7 @@ public final class BattlefieldClientInput {
                reviveHeartbeatCooldown = 0;
             }
 
-            long win = mc.m_91268_().m_85439_();
+            long win = mc.getWindow().getWindow();
             boolean spaceDown = GLFW.glfwGetKey(win, 32) == 1;
             if (spaceDown) {
                spaceHeldMs += 50L;
@@ -110,11 +110,11 @@ public final class BattlefieldClientInput {
 
    @SubscribeEvent
    public static void onLivingJump(LivingJumpEvent event) {
-      Minecraft mc = Minecraft.m_91087_();
-      Player self = mc.f_91074_;
+      Minecraft mc = Minecraft.getInstance();
+      Player self = mc.player;
       if (self != null && event.getEntity() == self && ClientDownedFeedback.isDowned()) {
-         Vec3 v = self.m_20184_();
-         self.m_20334_(v.f_82479_, 0.0, v.f_82481_);
+         Vec3 v = self.getDeltaMovement();
+         self.setDeltaMovement(v.x, 0.0, v.z);
       }
    }
 

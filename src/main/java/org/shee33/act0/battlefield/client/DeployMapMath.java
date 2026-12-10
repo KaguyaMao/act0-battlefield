@@ -56,7 +56,7 @@ final class DeployMapMath {
    }
 
    static float edgeFadeAlpha(float t) {
-      float c = Mth.m_14036_(t, 0.0F, 1.0F);
+      float c = Mth.clamp(t, 0.0F, 1.0F);
       return c <= 0.5F ? 0.65F * (c / 0.5F) : 0.65F * (1.0F - (c - 0.5F) / 0.5F);
    }
 }

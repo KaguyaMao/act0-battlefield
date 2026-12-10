@@ -13,13 +13,13 @@ public record DeploySlotDto(int slotIndex, String itemId, int ammo, String displ
    }
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130130_(this.slotIndex);
-      buf.m_130070_(this.itemId);
-      buf.m_130130_(this.ammo);
-      buf.m_130070_(this.displayKey);
+      buf.writeVarInt(this.slotIndex);
+      buf.writeUtf(this.itemId);
+      buf.writeVarInt(this.ammo);
+      buf.writeUtf(this.displayKey);
    }
 
    public static DeploySlotDto decode(FriendlyByteBuf buf) {
-      return new DeploySlotDto(buf.m_130242_(), buf.m_130277_(), buf.m_130242_(), buf.m_130277_());
+      return new DeploySlotDto(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readUtf());
    }
 }

@@ -60,12 +60,12 @@ public final class ClientDeployPan {
    }
 
    static ClientDeployPan.Pose currentPose() {
-      float t = Tween.Ease.OUT_CUBIC.apply(Mth.m_14036_((float)(Tween.now() - startAtMs) / (float)durationMs, 0.0F, 1.0F));
-      double x = Mth.m_14139_(t, startX, endX);
-      double y = Mth.m_14139_(t, startY, endY);
-      double z = Mth.m_14139_(t, startZ, endZ);
-      float yaw = startYaw + Mth.m_14177_(endYaw - startYaw) * t;
-      float pitch = Mth.m_14179_(t, startPitch, endPitch);
+      float t = Tween.Ease.OUT_CUBIC.apply(Mth.clamp((float)(Tween.now() - startAtMs) / (float)durationMs, 0.0F, 1.0F));
+      double x = Mth.lerp(t, startX, endX);
+      double y = Mth.lerp(t, startY, endY);
+      double z = Mth.lerp(t, startZ, endZ);
+      float yaw = startYaw + Mth.wrapDegrees(endYaw - startYaw) * t;
+      float pitch = Mth.lerp(t, startPitch, endPitch);
       return new ClientDeployPan.Pose(x, y, z, yaw, pitch);
    }
 

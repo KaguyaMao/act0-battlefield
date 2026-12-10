@@ -19,21 +19,21 @@ public final class ClientSquadSpectate {
    }
 
    public static void focus(int entityId) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && mc.f_91074_ != null) {
-         Entity target = mc.f_91073_.m_6815_(entityId);
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null) {
+         Entity target = mc.level.getEntity(entityId);
          if (target == null) {
             clear();
-         } else if (currentEntityId != entityId || mc.m_91288_() != target) {
+         } else if (currentEntityId != entityId || mc.getCameraEntity() != target) {
             if (currentEntityId == -1) {
-               previousCamera = mc.m_91288_();
-               previousCameraType = mc.f_91066_.m_92176_();
+               previousCamera = mc.getCameraEntity();
+               previousCameraType = mc.options.getCameraType();
             }
 
             currentEntityId = entityId;
             transitionStartedMs = System.currentTimeMillis();
-            mc.m_91118_(target);
-            mc.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
+            mc.setCameraEntity(target);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
          }
       }
    }
@@ -71,16 +71,16 @@ public final class ClientSquadSpectate {
    }
 
    public static void clear() {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       if (currentEntityId != -1) {
          if (previousCamera != null) {
-            mc.m_91118_(previousCamera);
-         } else if (mc.f_91074_ != null) {
-            mc.m_91118_(mc.f_91074_);
+            mc.setCameraEntity(previousCamera);
+         } else if (mc.player != null) {
+            mc.setCameraEntity(mc.player);
          }
 
          if (previousCameraType != null) {
-            mc.f_91066_.m_92157_(previousCameraType);
+            mc.options.setCameraType(previousCameraType);
          }
 
          currentEntityId = -1;
@@ -104,18 +104,18 @@ public final class ClientSquadSpectate {
    }
 
    public static void focusLocation(String key, double x, double y, double z) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91074_ != null && !key.equals(locationFocusKey)) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null && !key.equals(locationFocusKey)) {
          locationFocusKey = key;
-         Vec3 from = mc.f_91074_.m_146892_();
-         double dx = x - from.f_82479_;
-         double dy = y - from.f_82480_;
-         double dz = z - from.f_82481_;
+         Vec3 from = mc.player.getEyePosition();
+         double dx = x - from.x;
+         double dy = y - from.y;
+         double dz = z - from.z;
          double horiz = Math.sqrt(dx * dx + dz * dz);
          float yaw = (float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
          float pitch = (float)(-Math.toDegrees(Math.atan2(dy, horiz)));
-         mc.f_91074_.m_146922_(yaw);
-         mc.f_91074_.m_146926_(Mth.m_14036_(pitch, -90.0F, 90.0F));
+         mc.player.setYRot(yaw);
+         mc.player.setXRot(Mth.clamp(pitch, -90.0F, 90.0F));
       }
    }
 

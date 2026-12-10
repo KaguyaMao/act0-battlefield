@@ -23,14 +23,14 @@ public final class LoadoutSelectPresetPacket {
    }
 
    public static void encode(LoadoutSelectPresetPacket msg, FriendlyByteBuf buf) {
-      buf.m_130070_(msg.mapName);
-      buf.m_130070_(msg.factionId);
-      buf.m_130070_(msg.classId);
-      buf.m_130070_(msg.presetId);
+      buf.writeUtf(msg.mapName);
+      buf.writeUtf(msg.factionId);
+      buf.writeUtf(msg.classId);
+      buf.writeUtf(msg.presetId);
    }
 
    public static LoadoutSelectPresetPacket decode(FriendlyByteBuf buf) {
-      return new LoadoutSelectPresetPacket(buf.m_130277_(), buf.m_130277_(), buf.m_130277_(), buf.m_130277_());
+      return new LoadoutSelectPresetPacket(buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readUtf());
    }
 
    public static void handle(LoadoutSelectPresetPacket msg, Supplier<Context> ctx) {
@@ -41,7 +41,7 @@ public final class LoadoutSelectPresetPacket {
             try {
                LoadoutConfigService.selectPreset(player, msg.mapName, msg.factionId, msg.classId, msg.presetId);
             } catch (Throwable t) {
-               LOGGER.warn("LoadoutSelectPresetPacket handler failed for {}", player.m_36316_().getName(), t);
+               LOGGER.warn("LoadoutSelectPresetPacket handler failed for {}", player.getGameProfile().getName(), t);
             }
          }
       });

@@ -25,52 +25,52 @@ public record BattleResultDto(
    private static final int MAX_LIST_ENTRIES = 256;
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130130_(this.winnerFaction);
-      buf.m_130130_(this.myFaction);
-      buf.m_130130_(this.alphaTickets);
-      buf.m_130130_(this.bravoTickets);
-      buf.m_130070_(this.alphaName);
-      buf.m_130070_(this.bravoName);
-      buf.m_130130_(this.myKills);
-      buf.m_130130_(this.myDeaths);
-      buf.m_130130_(this.leaderboard.size());
+      buf.writeVarInt(this.winnerFaction);
+      buf.writeVarInt(this.myFaction);
+      buf.writeVarInt(this.alphaTickets);
+      buf.writeVarInt(this.bravoTickets);
+      buf.writeUtf(this.alphaName);
+      buf.writeUtf(this.bravoName);
+      buf.writeVarInt(this.myKills);
+      buf.writeVarInt(this.myDeaths);
+      buf.writeVarInt(this.leaderboard.size());
 
       for (TabEntryDto entry : this.leaderboard) {
          entry.encode(buf);
       }
 
-      buf.m_130070_(this.topCapturer);
-      buf.m_130130_(this.topCapturerTime);
-      buf.m_130070_(this.bestSquad);
-      buf.m_130130_(this.bestSquadKills);
-      buf.m_130130_(this.matchSeconds);
-      buf.m_130130_(this.sectorsCaptured);
-      buf.m_130130_(this.totalSectors);
+      buf.writeUtf(this.topCapturer);
+      buf.writeVarInt(this.topCapturerTime);
+      buf.writeUtf(this.bestSquad);
+      buf.writeVarInt(this.bestSquadKills);
+      buf.writeVarInt(this.matchSeconds);
+      buf.writeVarInt(this.sectorsCaptured);
+      buf.writeVarInt(this.totalSectors);
    }
 
    public static BattleResultDto decode(FriendlyByteBuf buf) {
-      int winner = buf.m_130242_();
-      int mine = buf.m_130242_();
-      int alpha = buf.m_130242_();
-      int bravo = buf.m_130242_();
-      String alphaName = buf.m_130277_();
-      String bravoName = buf.m_130277_();
-      int myKills = buf.m_130242_();
-      int myDeaths = buf.m_130242_();
-      int n = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int winner = buf.readVarInt();
+      int mine = buf.readVarInt();
+      int alpha = buf.readVarInt();
+      int bravo = buf.readVarInt();
+      String alphaName = buf.readUtf();
+      String bravoName = buf.readUtf();
+      int myKills = buf.readVarInt();
+      int myDeaths = buf.readVarInt();
+      int n = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<TabEntryDto> entries = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {
          entries.add(TabEntryDto.decode(buf));
       }
 
-      String tc = buf.m_130277_();
-      int tct = buf.m_130242_();
-      String bs = buf.m_130277_();
-      int bsk = buf.m_130242_();
-      int matchSeconds = buf.m_130242_();
-      int sectorsCaptured = buf.m_130242_();
-      int totalSectors = buf.m_130242_();
+      String tc = buf.readUtf();
+      int tct = buf.readVarInt();
+      String bs = buf.readUtf();
+      int bsk = buf.readVarInt();
+      int matchSeconds = buf.readVarInt();
+      int sectorsCaptured = buf.readVarInt();
+      int totalSectors = buf.readVarInt();
       return new BattleResultDto(
          winner, mine, alpha, bravo, alphaName, bravoName, myKills, myDeaths, entries, tc, tct, bs, bsk, matchSeconds, sectorsCaptured, totalSectors
       );

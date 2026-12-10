@@ -26,7 +26,7 @@ public final class BattlefieldDeployScreen extends Screen {
    private static final int WEAPON_BAR_MARGIN = 6;
 
    public BattlefieldDeployScreen() {
-      super(Component.m_237113_("部署"));
+      super(Component.literal("部署"));
       DeployMapPanel.onOpened();
       DeployPresetDropdown.onOpened();
       DeployModeLabel.onOpened();
@@ -35,30 +35,30 @@ public final class BattlefieldDeployScreen extends Screen {
    public void onDeployUpdated() {
    }
 
-   public void m_88315_(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+   public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
       DeployStatusDto st = ClientDeployStatus.status();
-      gg.m_280509_(0, 0, this.f_96543_, 28, -2013265920);
-      gg.m_280509_(0, 28, this.f_96543_, 30, -11890471);
-      DeployModeLabel.render(gg, this.f_96547_, st, 8, 4);
+      gg.fill(0, 0, this.width, 28, -2013265920);
+      gg.fill(0, 28, this.width, 30, -11890471);
+      DeployModeLabel.render(gg, this.font, st, 8, 4);
       int ready = st == null ? 0 : Math.max(0, st.readyInTicks());
       String timer = ready > 0 ? "§7可部署倒计时 §f" + (ready + 19) / 20 + " 秒" : "§a可以部署";
-      gg.m_280056_(this.f_96547_, timer, this.f_96543_ - 8 - this.f_96547_.m_92895_(timer), 10, -1, false);
+      gg.drawString(this.font, timer, this.width - 8 - this.font.width(timer), 10, -1, false);
       this.updateSquadSpectate(st);
-      int barTopY = this.f_96544_ - 26 - 6 - DeployPresetDropdown.barHeight();
+      int barTopY = this.height - 26 - 6 - DeployPresetDropdown.barHeight();
       int classBarTopY = barTopY - DeployClassBar.barHeight();
       int mapX = 10;
       int mapY = 36;
-      int mapW = Math.max(160, this.f_96543_ - 208 - mapX - 8);
+      int mapW = Math.max(160, this.width - 208 - mapX - 8);
       int mapH = Math.max(120, classBarTopY - mapY - 6);
-      DeployMapPanel.render(gg, this.f_96547_, st, mapX, mapY, mapW, mapH, mouseX, mouseY);
-      int sideX = this.f_96543_ - 208;
-      DeployMapPanel.renderCard(gg, this.f_96547_, sideX, mapY, 200);
+      DeployMapPanel.render(gg, this.font, st, mapX, mapY, mapW, mapH, mouseX, mouseY);
+      int sideX = this.width - 208;
+      DeployMapPanel.renderCard(gg, this.font, sideX, mapY, 200);
       String hint = ready > 0 ? "§7点击/悬停地图选点，倒计时结束后部署 · R 刷新" : "§f点击地图标记或按 Enter 部署 · R 刷新";
-      gg.m_280509_(0, this.f_96544_ - 26, this.f_96543_, this.f_96544_, -2013265920);
-      gg.m_280056_(this.f_96547_, hint, this.f_96543_ / 2 - this.f_96547_.m_92895_(hint) / 2, this.f_96544_ - 18, -1, false);
+      gg.fill(0, this.height - 26, this.width, this.height, -2013265920);
+      gg.drawString(this.font, hint, this.width / 2 - this.font.width(hint) / 2, this.height - 18, -1, false);
       this.renderSpectateFade(gg);
-      DeployClassBar.render(gg, this.f_96547_, this.f_96543_, classBarTopY, mouseX, mouseY);
-      DeployPresetDropdown.render(gg, this.f_96547_, this.f_96543_, barTopY + DeployPresetDropdown.barHeight(), mouseX, mouseY);
+      DeployClassBar.render(gg, this.font, this.width, classBarTopY, mouseX, mouseY);
+      DeployPresetDropdown.render(gg, this.font, this.width, barTopY + DeployPresetDropdown.barHeight(), mouseX, mouseY);
    }
 
    private void updateSquadSpectate(DeployStatusDto st) {
@@ -104,11 +104,11 @@ public final class BattlefieldDeployScreen extends Screen {
    private void renderSpectateFade(GuiGraphics gg) {
       int alpha = ClientSquadSpectate.fadeAlpha();
       if (alpha > 0) {
-         gg.m_280509_(0, 0, this.f_96543_, this.f_96544_, alpha << 24);
+         gg.fill(0, 0, this.width, this.height, alpha << 24);
       }
    }
 
-   public boolean m_6375_(double mouseX, double mouseY, int button) {
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
       if (button == 0) {
          if (DeployClassBar.handleClick(mouseX, mouseY)) {
             DeployPresetDropdown.close();
@@ -132,19 +132,19 @@ public final class BattlefieldDeployScreen extends Screen {
          }
       }
 
-      return super.m_6375_(mouseX, mouseY, button);
+      return super.mouseClicked(mouseX, mouseY, button);
    }
 
-   public boolean m_6050_(double mouseX, double mouseY, double scrollDelta) {
-      return DeployPresetDropdown.handleScroll(scrollDelta) ? true : super.m_6050_(mouseX, mouseY, scrollDelta);
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
+      return DeployPresetDropdown.handleScroll(scrollDelta) ? true : super.mouseScrolled(mouseX, mouseY, scrollDelta);
    }
 
-   public boolean m_7933_(int keyCode, int scanCode, int modifiers) {
+   public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (keyCode == 256 && DeployPresetDropdown.handleEscape()) {
          return true;
       }
 
-      if (BattlefieldKeyMappings.SPECTATE_NEXT.m_90832_(keyCode, scanCode)) {
+      if (BattlefieldKeyMappings.SPECTATE_NEXT.matches(keyCode, scanCode)) {
          DeployStatusDto current = ClientDeployStatus.status();
          if (current != null) {
             List<DeploySquadMateDto> deployable = current.squadMates().stream().filter(DeploySquadMateDto::deployable).toList();
@@ -171,7 +171,7 @@ public final class BattlefieldDeployScreen extends Screen {
             }
          }
 
-         return super.m_7933_(keyCode, scanCode, modifiers);
+         return super.keyPressed(keyCode, scanCode, modifiers);
       }
    }
 
@@ -194,19 +194,19 @@ public final class BattlefieldDeployScreen extends Screen {
       }
    }
 
-   public void m_7861_() {
+   public void removed() {
       ClientSquadSpectate.clear();
       DeployMapPanel.onClosed();
       DeployPresetDropdown.onClosed();
       DeployModeLabel.onClosed();
-      super.m_7861_();
+      super.removed();
    }
 
-   public boolean m_6913_() {
+   public boolean shouldCloseOnEsc() {
       return false;
    }
 
-   public boolean m_7043_() {
+   public boolean isPauseScreen() {
       return false;
    }
 }

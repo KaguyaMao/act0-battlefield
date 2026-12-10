@@ -22,12 +22,12 @@ public final class SquadActionPacket {
    }
 
    public static void encode(SquadActionPacket msg, FriendlyByteBuf buf) {
-      buf.m_130130_(msg.kind);
-      buf.m_130130_(msg.targetSquadId);
+      buf.writeVarInt(msg.kind);
+      buf.writeVarInt(msg.targetSquadId);
    }
 
    public static SquadActionPacket decode(FriendlyByteBuf buf) {
-      return new SquadActionPacket(buf.m_130242_(), buf.m_130242_());
+      return new SquadActionPacket(buf.readVarInt(), buf.readVarInt());
    }
 
    public static void handle(SquadActionPacket msg, Supplier<Context> ctx) {

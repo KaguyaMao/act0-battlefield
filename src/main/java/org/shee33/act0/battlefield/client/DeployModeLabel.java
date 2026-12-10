@@ -44,21 +44,21 @@ public final class DeployModeLabel {
 
    static float slideInProgress(long nowMs, long openedAtMs, long delayMs, long durationMs) {
       float raw = (float)(nowMs - openedAtMs - delayMs) / (float)durationMs;
-      return Tween.Ease.OUT_EXPO.apply(Mth.m_14036_(raw, 0.0F, 1.0F));
+      return Tween.Ease.OUT_EXPO.apply(Mth.clamp(raw, 0.0F, 1.0F));
    }
 
    private static void drawMaskedLine(GuiGraphics gg, Font font, String text, int x, int y, int lineH, float t, int color) {
       if (!(t <= 0.0F)) {
-         gg.m_280588_(x, y, x + 140, y + lineH);
+         gg.enableScissor(x, y, x + 140, y + lineH);
          int ty = y + Math.round(lineH * (1.0F - t));
-         gg.m_280056_(font, text, x, ty, withAlpha(color, t), false);
-         gg.m_280618_();
+         gg.drawString(font, text, x, ty, withAlpha(color, t), false);
+         gg.disableScissor();
       }
    }
 
    private static int withAlpha(int argb, float alphaMul) {
       int baseA = argb >>> 24 & 0xFF;
-      int a = Math.round(baseA * Mth.m_14036_(alphaMul, 0.0F, 1.0F));
+      int a = Math.round(baseA * Mth.clamp(alphaMul, 0.0F, 1.0F));
       return argb & 16777215 | a << 24;
    }
 }

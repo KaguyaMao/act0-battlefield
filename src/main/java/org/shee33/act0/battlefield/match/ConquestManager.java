@@ -69,20 +69,20 @@ public final class ConquestManager {
 
    @Nullable
    public Faction join(ServerPlayer player) {
-      ServerLevel level = player.m_284548_();
+      ServerLevel level = player.serverLevel();
       if (!this.joinLobby(player, level)) {
          return null;
       }
 
-      Act0Battlefield.broadcastRoomList(player.m_20194_());
+      Act0Battlefield.broadcastRoomList(player.getServer());
       this.tryAutoStart(level);
-      return this.lobbyFor(level).get(player.m_20148_());
+      return this.lobbyFor(level).get(player.getUUID());
    }
 
    public int joinAllInWorld(ServerPlayer operator) {
-      ServerLevel level = operator.m_284548_();
+      ServerLevel level = operator.serverLevel();
       if (this.activeFor(level) != null) {
-         operator.m_213846_(Component.m_237113_("§c该世界已有进行中的大战场，不能批量加入候选。"));
+         operator.sendSystemMessage(Component.literal("§c该世界已有进行中的大战场，不能批量加入候选。"));
          return 0;
       }
 
@@ -101,28 +101,28 @@ public final class ConquestManager {
       int added = 0;
       int max = this.maxPlayersFor(level);
 
-      for (ServerPlayer player : level.m_6907_()) {
-         this.leaveLobby(player.m_20148_());
+      for (ServerPlayer player : level.players()) {
+         this.leaveLobby(player.getUUID());
          if (!MatchCapacity.hasRoom(lobby.size(), max)) {
-            operator.m_213846_(Component.m_237113_("§e已达该地图人数上限 " + max + "，其余玩家未加入。"));
+            operator.sendSystemMessage(Component.literal("§e已达该地图人数上限 " + max + "，其余玩家未加入。"));
             break;
          }
 
          Faction target = alpha <= bravo ? Faction.ALPHA : Faction.BRAVO;
-         lobby.put(player.m_20148_(), target);
+         lobby.put(player.getUUID(), target);
          if (target == Faction.ALPHA) {
             alpha++;
          } else {
             bravo++;
          }
 
-         player.m_213846_(Component.m_237113_("§6你已被加入大战场候选名单：" + namesOf(level).colored(target)));
+         player.sendSystemMessage(Component.literal("§6你已被加入大战场候选名单：" + namesOf(level).colored(target)));
          added++;
       }
 
-      Act0Battlefield.broadcastRoomList(operator.m_20194_());
-      operator.m_213846_(
-         Component.m_237113_(
+      Act0Battlefield.broadcastRoomList(operator.getServer());
+      operator.sendSystemMessage(
+         Component.literal(
             "§a已将当前世界 §e" + added + " §a名玩家加入候选名单 §7(" + namesOf(level).alpha() + " " + alpha + " / " + namesOf(level).bravo() + " " + bravo + ")"
          )
       );
@@ -137,7 +137,7 @@ public final class ConquestManager {
    }
 
    public boolean leaveMatch(ServerPlayer player) {
-      ConquestMatch match = this.activeContaining(player.m_20148_());
+      ConquestMatch match = this.activeContaining(player.getUUID());
       if (match == null) {
          return false;
       }
@@ -148,7 +148,7 @@ public final class ConquestManager {
          this.lobbyWorlds.keySet().removeIf(key -> !this.activeByWorld.containsKey(key) || this.activeByWorld.get(key).isEnded());
       }
 
-      Act0Battlefield.broadcastRoomList(player.m_20194_());
+      Act0Battlefield.broadcastRoomList(player.getServer());
       return ok;
    }
 
@@ -173,7 +173,7 @@ public final class ConquestManager {
 
    @Nullable
    public ConquestMatch activeFor(ServerLevel level) {
-      ConquestMatch match = this.activeByWorld.get(level.m_46472_());
+      ConquestMatch match = this.activeByWorld.get(level.dimension());
       return match != null && !match.isEnded() ? match : null;
    }
 
@@ -191,15 +191,15 @@ public final class ConquestManager {
    public List<BattlefieldRoomDto> snapshotRooms(MinecraftServer server, UUID viewerId) {
       List<BattlefieldRoomDto> rows = new ArrayList<>();
 
-      for (ServerLevel level : server.m_129785_()) {
+      for (ServerLevel level : server.getAllLevels()) {
          int minPlayers = this.minPlayersFor(level);
          int maxPlayers = this.maxPlayersFor(level);
-         ResourceKey<Level> key = level.m_46472_();
+         ResourceKey<Level> key = level.dimension();
          ConquestMatch match = this.activeByWorld.get(key);
          if (match != null && !match.isEnded()) {
             rows.add(
                new BattlefieldRoomDto(
-                  "bf@" + key.m_135782_(),
+                  "bf@" + key.location(),
                   this.battleNames.getOrDefault(key, defaultBattleName(key)),
                   false,
                   mapNameOrFallback(level, key),
@@ -224,7 +224,7 @@ public final class ConquestManager {
                boolean viewerIn = lobby != null && lobby.containsKey(viewerId);
                rows.add(
                   new BattlefieldRoomDto(
-                     "bf@" + key.m_135782_(),
+                     "bf@" + key.location(),
                      defaultBattleName(key),
                      false,
                      mapNameOrFallback(level, key),
@@ -254,31 +254,31 @@ public final class ConquestManager {
 
    private static String mapNameOrFallback(ServerLevel level, ResourceKey<Level> key) {
       String name = BattlefieldData.get(level).mapName();
-      return name.isBlank() ? key.m_135782_().toString() : name;
+      return name.isBlank() ? key.location().toString() : name;
    }
 
    public void quickJoin(ServerPlayer player, String key) {
       ResourceKey<Level> levelKey = this.resolveQuickJoinKey(key);
-      ConquestMatch match = levelKey != null ? this.activeByWorld.get(levelKey) : this.activeFor(player.m_284548_());
+      ConquestMatch match = levelKey != null ? this.activeByWorld.get(levelKey) : this.activeFor(player.serverLevel());
       if (match == null || match.isEnded()) {
          this.quickJoinStandby(player, key);
-      } else if (match.contains(player.m_20148_())) {
-         player.m_5661_(Component.m_237113_("§e你已在该大战场中"), true);
+      } else if (match.contains(player.getUUID())) {
+         player.displayClientMessage(Component.literal("§e你已在该大战场中"), true);
       } else {
          Faction faction = this.assignFactionForMatch(match.level(), match);
          if (faction == null) {
-            player.m_5661_(Component.m_237113_("§c该大战场已满员"), true);
+            player.displayClientMessage(Component.literal("§c该大战场已满员"), true);
          } else {
             if (match.addLatecomer(player, faction)) {
-               ResourceKey<Level> battleKey = levelKey != null ? levelKey : player.m_284548_().m_46472_();
-               player.m_5661_(
-                  Component.m_237113_(
+               ResourceKey<Level> battleKey = levelKey != null ? levelKey : player.serverLevel().dimension();
+               player.displayClientMessage(
+                  Component.literal(
                      "§a已加入 " + this.battleNames.getOrDefault(battleKey, defaultBattleName(battleKey)) + " §7- " + namesOf(match.level()).colored(faction)
                   ),
                   true
                );
             } else {
-               player.m_5661_(Component.m_237113_("§c无法加入该大战场"), true);
+               player.displayClientMessage(Component.literal("§c无法加入该大战场"), true);
             }
          }
       }
@@ -296,7 +296,7 @@ public final class ConquestManager {
       }
 
       for (Entry<ResourceKey<Level>, ConquestMatch> e : this.activeByWorld.entrySet()) {
-         if (!e.getValue().isEnded() && e.getKey().m_135782_().toString().equals(raw)) {
+         if (!e.getValue().isEnded() && e.getKey().location().toString().equals(raw)) {
             return e.getKey();
          }
       }
@@ -319,22 +319,22 @@ public final class ConquestManager {
    }
 
    private void quickJoinStandby(ServerPlayer player, String key) {
-      MinecraftServer server = player.m_20194_();
-      ServerLevel standbyLevel = this.resolveStandbyLevel(server, key, player.m_284548_());
+      MinecraftServer server = player.getServer();
+      ServerLevel standbyLevel = this.resolveStandbyLevel(server, key, player.serverLevel());
       if (standbyLevel != null && BattlefieldData.get(standbyLevel).isConquestReady()) {
          Map<UUID, Faction> lobby = this.lobbyFor(standbyLevel);
-         if (lobby.containsKey(player.m_20148_())) {
-            player.m_5661_(Component.m_237113_("§e你已在候选名单中"), true);
+         if (lobby.containsKey(player.getUUID())) {
+            player.displayClientMessage(Component.literal("§e你已在候选名单中"), true);
          } else if (!this.joinLobby(player, standbyLevel)) {
-            player.m_5661_(Component.m_237113_("§c该大战场已满员"), true);
+            player.displayClientMessage(Component.literal("§c该大战场已满员"), true);
          } else {
-            Faction faction = lobby.get(player.m_20148_());
-            player.m_5661_(Component.m_237113_("§a已加入候选名单 §7- " + namesOf(standbyLevel).colored(faction)), true);
+            Faction faction = lobby.get(player.getUUID());
+            player.displayClientMessage(Component.literal("§a已加入候选名单 §7- " + namesOf(standbyLevel).colored(faction)), true);
             Act0Battlefield.broadcastRoomList(server);
             this.tryAutoStart(standbyLevel);
          }
       } else {
-         player.m_5661_(Component.m_237113_("§c该大战场不存在或已结束"), true);
+         player.displayClientMessage(Component.literal("§c该大战场不存在或已结束"), true);
       }
    }
 
@@ -349,13 +349,13 @@ public final class ConquestManager {
          raw = raw.substring(3).trim();
       }
 
-      ResourceLocation loc = ResourceLocation.m_135820_(raw);
-      return loc == null ? null : server.m_129880_(ResourceKey.m_135785_(Registries.f_256858_, loc));
+      ResourceLocation loc = ResourceLocation.tryParse(raw);
+      return loc == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, loc));
    }
 
    private void tryAutoStart(ServerLevel level) {
       if (this.activeFor(level) == null) {
-         Map<UUID, Faction> lobby = this.lobbies.get(level.m_46472_());
+         Map<UUID, Faction> lobby = this.lobbies.get(level.dimension());
          if (lobby != null && BattlefieldData.get(level).isConquestReady()) {
             if (lobby.size() >= this.minPlayersFor(level)) {
                this.start(level, ConquestRules.builder().startingTickets(BattlefieldData.get(level).ticketsRaw()).build());
@@ -385,7 +385,7 @@ public final class ConquestManager {
 
    private boolean joinLobby(ServerPlayer player, ServerLevel level) {
       Map<UUID, Faction> lobby = this.lobbyFor(level);
-      if (lobby.containsKey(player.m_20148_())) {
+      if (lobby.containsKey(player.getUUID())) {
          return true;
       }
 
@@ -402,17 +402,17 @@ public final class ConquestManager {
          return false;
       }
 
-      lobby.put(player.m_20148_(), faction);
+      lobby.put(player.getUUID(), faction);
       return true;
    }
 
    private Map<UUID, Faction> lobbyFor(ServerLevel level) {
-      return this.lobbies.computeIfAbsent(level.m_46472_(), ignored -> new LinkedHashMap<>());
+      return this.lobbies.computeIfAbsent(level.dimension(), ignored -> new LinkedHashMap<>());
    }
 
    @Nullable
    public String start(ServerLevel level, ConquestRules rules) {
-      return this.start(level, rules, defaultBattleName(level.m_46472_()), null);
+      return this.start(level, rules, defaultBattleName(level.dimension()), null);
    }
 
    @Nullable
@@ -446,12 +446,12 @@ public final class ConquestManager {
          Path regionDir = MapTemplateManager.templateRegionPath(templateName, this.templateBasePath);
 
          try {
-            MatchDimensionHelper.prepareMatchDimension(level.m_7654_(), regionDir);
+            MatchDimensionHelper.prepareMatchDimension(level.getServer(), regionDir);
          } catch (IOException e) {
             return "§c模板加载失败：" + e.getMessage();
          }
 
-         matchLevel = MatchDimensionHelper.getMatchLevel(level.m_7654_());
+         matchLevel = MatchDimensionHelper.getMatchLevel(level.getServer());
          if (matchLevel == null) {
             return "§c战场维度尚未创建，请先进入一次该维度。";
          }
@@ -462,9 +462,9 @@ public final class ConquestManager {
       }
 
       ConquestMatch active = new ConquestMatch(matchLevel, level, rules, defs, new LinkedHashMap<>(lobby), data);
-      this.activeByWorld.put(matchLevel.m_46472_(), active);
-      this.battleNames.put(matchLevel.m_46472_(), normalizeBattleName(battleName, matchLevel.m_46472_()));
-      this.lobbyWorlds.put(matchLevel.m_46472_(), level);
+      this.activeByWorld.put(matchLevel.dimension(), active);
+      this.battleNames.put(matchLevel.dimension(), normalizeBattleName(battleName, matchLevel.dimension()));
+      this.lobbyWorlds.put(matchLevel.dimension(), level);
       lobby.clear();
       active.begin();
       return null;
@@ -474,9 +474,9 @@ public final class ConquestManager {
       ConquestMatch active = this.activeFor(level);
       if (active != null) {
          active.abort();
-         this.activeByWorld.remove(level.m_46472_());
-         this.battleNames.remove(level.m_46472_());
-         this.lobbyWorlds.remove(level.m_46472_());
+         this.activeByWorld.remove(level.dimension());
+         this.battleNames.remove(level.dimension());
+         this.lobbyWorlds.remove(level.dimension());
          return true;
       } else {
          return false;
@@ -486,28 +486,28 @@ public final class ConquestManager {
    public void handleAction(ServerPlayer player, ActionPacket.Action action) {
       switch (action) {
          case JOIN:
-            ConquestMatch active = this.activeFor(player.m_284548_());
+            ConquestMatch active = this.activeFor(player.serverLevel());
             if (active == null) {
                long now = System.currentTimeMillis();
-               Long last = this.lastLobbyJoinMs.get(player.m_20148_());
+               Long last = this.lastLobbyJoinMs.get(player.getUUID());
                if (last != null && now - last < 200L) {
                   return;
                }
 
-               this.lastLobbyJoinMs.put(player.m_20148_(), now);
-               if (!this.joinLobby(player, player.m_284548_())) {
-                  player.m_213846_(Component.m_237113_("§c该大战场候选名单已满。"));
+               this.lastLobbyJoinMs.put(player.getUUID(), now);
+               if (!this.joinLobby(player, player.serverLevel())) {
+                  player.sendSystemMessage(Component.literal("§c该大战场候选名单已满。"));
                   return;
                }
 
-               Act0Battlefield.broadcastRoomList(player.m_20194_());
-               this.tryAutoStart(player.m_284548_());
+               Act0Battlefield.broadcastRoomList(player.getServer());
+               this.tryAutoStart(player.serverLevel());
                return;
             }
 
-            Faction faction = this.assignFactionForMatch(player.m_284548_(), active);
+            Faction faction = this.assignFactionForMatch(player.serverLevel(), active);
             if (faction == null) {
-               player.m_213846_(Component.m_237113_("§c该对局已满员。"));
+               player.sendSystemMessage(Component.literal("§c该对局已满员。"));
                return;
             }
 
@@ -515,34 +515,34 @@ public final class ConquestManager {
                return;
             }
 
-            player.m_213846_(Component.m_237113_("§c该世界对局进行中，无法加入。"));
+            player.sendSystemMessage(Component.literal("§c该世界对局进行中，无法加入。"));
             break;
          case LEAVE:
-            this.leaveLobby(player.m_20148_());
+            this.leaveLobby(player.getUUID());
             break;
          case START:
-            if (!player.m_20310_(2)) {
-               player.m_213846_(Component.m_237113_("§c只有管理员可以开局。"));
+            if (!player.hasPermissions(2)) {
+               player.sendSystemMessage(Component.literal("§c只有管理员可以开局。"));
             } else {
                String err = this.start(
-                  player.m_284548_(), ConquestRules.builder().startingTickets(BattlefieldData.get(player.m_284548_()).ticketsRaw()).build()
+                  player.serverLevel(), ConquestRules.builder().startingTickets(BattlefieldData.get(player.serverLevel()).ticketsRaw()).build()
                );
                if (err == null) {
-                  Act0Battlefield.broadcastRoomList(player.m_20194_());
+                  Act0Battlefield.broadcastRoomList(player.getServer());
                   return;
                }
 
-               player.m_213846_(Component.m_237113_(err));
+               player.sendSystemMessage(Component.literal(err));
             }
             break;
          case STOP:
-            if (player.m_20310_(2)) {
-               this.stop(player.m_284548_());
-               Act0Battlefield.broadcastRoomList(player.m_20194_());
+            if (player.hasPermissions(2)) {
+               this.stop(player.serverLevel());
+               Act0Battlefield.broadcastRoomList(player.getServer());
                return;
             }
 
-            player.m_213846_(Component.m_237113_("§c只有管理员可以停止。"));
+            player.sendSystemMessage(Component.literal("§c只有管理员可以停止。"));
             break;
          case OPEN:
             this.openFor(player);
@@ -550,7 +550,7 @@ public final class ConquestManager {
          case REFRESH:
       }
 
-      Act0Battlefield.broadcastRoomList(player.m_20194_());
+      Act0Battlefield.broadcastRoomList(player.getServer());
    }
 
    public void openFor(ServerPlayer player) {
@@ -559,11 +559,11 @@ public final class ConquestManager {
 
    @SubscribeEvent
    public void onCommand(CommandEvent event) {
-      if (((CommandSourceStack)event.getParseResults().getContext().getSource()).m_81373_() instanceof ServerPlayer player) {
-         if (!player.m_20310_(2) && this.activeContaining(player.m_20148_()) != null) {
+      if (((CommandSourceStack)event.getParseResults().getContext().getSource()).getEntity() instanceof ServerPlayer player) {
+         if (!player.hasPermissions(2) && this.activeContaining(player.getUUID()) != null) {
             if (!ALLOWED_COMMANDS_IN_MATCH.contains(commandPath(event))) {
                event.setCanceled(true);
-               player.m_213846_(Component.m_237113_("§c大战场中无法使用该指令，使用退出按钮可离开。"));
+               player.sendSystemMessage(Component.literal("§c大战场中无法使用该指令，使用退出按钮可离开。"));
             }
          }
       }
@@ -606,10 +606,10 @@ public final class ConquestManager {
             for (ResourceKey<Level> key : ended) {
                ServerLevel lobbyLevel = this.lobbyWorlds.get(key);
                if (lobbyLevel != null) {
-                  for (ServerPlayer player : server.m_6846_().m_11314_()) {
+                  for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                      ConquestMatch match = this.activeByWorld.get(key);
-                     if (match != null && match.contains(player.m_20148_())) {
-                        player.m_8999_(lobbyLevel, player.m_20185_(), player.m_20186_(), player.m_20189_(), player.m_146908_(), player.m_146909_());
+                     if (match != null && match.contains(player.getUUID())) {
+                        player.teleportTo(lobbyLevel, player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
                      }
                   }
                }
@@ -632,9 +632,9 @@ public final class ConquestManager {
    @SubscribeEvent
    public void onLivingDeath(LivingDeathEvent event) {
       if (event.getEntity() instanceof ServerPlayer victim) {
-         ConquestMatch active = this.activeContaining(victim.m_20148_());
+         ConquestMatch active = this.activeContaining(victim.getUUID());
          if (active != null) {
-            if (active.onDeath(victim.m_20148_(), this.resolveKiller(event.getSource().m_7639_(), event.getSource().m_7640_()))) {
+            if (active.onDeath(victim.getUUID(), this.resolveKiller(event.getSource().getEntity(), event.getSource().getDirectEntity()))) {
                event.setCanceled(true);
             }
          }
@@ -644,17 +644,17 @@ public final class ConquestManager {
    @SubscribeEvent
    public void onLivingHurt(LivingHurtEvent event) {
       if (event.getEntity() instanceof ServerPlayer victim) {
-         ConquestMatch active = this.activeContaining(victim.m_20148_());
+         ConquestMatch active = this.activeContaining(victim.getUUID());
          if (active != null) {
-            UUID attacker = this.resolveKiller(event.getSource().m_7639_(), event.getSource().m_7640_());
-            if (active.shouldCancelDamage(victim.m_20148_(), attacker)) {
+            UUID attacker = this.resolveKiller(event.getSource().getEntity(), event.getSource().getDirectEntity());
+            if (active.shouldCancelDamage(victim.getUUID(), attacker)) {
                event.setCanceled(true);
             } else {
-               if (active.isEnemyHit(victim.m_20148_(), attacker)) {
+               if (active.isEnemyHit(victim.getUUID(), attacker)) {
                   active.sendHitMarker(attacker);
                }
 
-               active.onHurt(victim.m_20148_(), attacker);
+               active.onHurt(victim.getUUID(), attacker);
             }
          }
       }
@@ -663,35 +663,35 @@ public final class ConquestManager {
    @SubscribeEvent
    public void onLivingJump(LivingJumpEvent event) {
       if (event.getEntity() instanceof ServerPlayer player) {
-         ConquestMatch active = this.activeContaining(player.m_20148_());
-         if (active != null && active.isDowned(player.m_20148_())) {
-            Vec3 v = player.m_20184_();
-            player.m_20334_(v.f_82479_, 0.0, v.f_82481_);
+         ConquestMatch active = this.activeContaining(player.getUUID());
+         if (active != null && active.isDowned(player.getUUID())) {
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x, 0.0, v.z);
          }
       }
    }
 
    private UUID resolveKiller(Entity attacker, Entity direct) {
       if (attacker instanceof ServerPlayer killer) {
-         return killer.m_20148_();
+         return killer.getUUID();
       } else {
-         return direct instanceof Projectile projectile && projectile.m_19749_() instanceof ServerPlayer shooter ? shooter.m_20148_() : null;
+         return direct instanceof Projectile projectile && projectile.getOwner() instanceof ServerPlayer shooter ? shooter.getUUID() : null;
       }
    }
 
    public void spotEnemy(ServerPlayer spotter, int targetId) {
-      ConquestMatch match = this.activeContaining(spotter.m_20148_());
+      ConquestMatch match = this.activeContaining(spotter.getUUID());
       if (match != null) {
          match.spotEnemy(spotter, targetId);
       }
    }
 
    public void markPing(ServerPlayer player, double x, double z) {
-      ConquestMatch match = this.activeContaining(player.m_20148_());
+      ConquestMatch match = this.activeContaining(player.getUUID());
       if (match != null) {
          match.broadcastPing(player, x, z);
       } else {
-         BreakthroughMatch breakthrough = Act0Battlefield.BREAKTHROUGH_MANAGER.activeContaining(player.m_20148_());
+         BreakthroughMatch breakthrough = Act0Battlefield.BREAKTHROUGH_MANAGER.activeContaining(player.getUUID());
          if (breakthrough != null) {
             breakthrough.broadcastPing(player, x, z);
          }
@@ -699,36 +699,36 @@ public final class ConquestManager {
    }
 
    public void handleDownedAction(ServerPlayer player, DownedActionPacket.Action action) {
-      ConquestMatch match = this.activeContaining(player.m_20148_());
+      ConquestMatch match = this.activeContaining(player.getUUID());
       if (match != null) {
          match.handleDownedAction(player, action);
       }
    }
 
    public boolean handleDeployGadget(ServerPlayer player, DeployableKind kind, ItemStack display) {
-      ConquestMatch match = this.activeContaining(player.m_20148_());
+      ConquestMatch match = this.activeContaining(player.getUUID());
       return match != null && match.handleDeployGadget(player, kind, display);
    }
 
    public boolean handleSquadAction(ServerPlayer player, int kind, int targetSquadId) {
-      ConquestMatch match = this.activeContaining(player.m_20148_());
+      ConquestMatch match = this.activeContaining(player.getUUID());
       return match != null && match.handleSquadAction(player, kind, targetSquadId);
    }
 
    public boolean handleSyringeRevive(ServerPlayer reviver, ServerPlayer target) {
-      ConquestMatch match = this.activeContaining(reviver.m_20148_());
+      ConquestMatch match = this.activeContaining(reviver.getUUID());
       return match != null && match.handleSyringeRevive(reviver, target);
    }
 
    public void handleReviveHeartbeat(ServerPlayer reviver, int targetEntityId, boolean active) {
-      ConquestMatch match = this.activeContaining(reviver.m_20148_());
+      ConquestMatch match = this.activeContaining(reviver.getUUID());
       if (match != null) {
          match.handleReviveHeartbeat(reviver, targetEntityId, active);
       }
    }
 
    public void handleDeployClassChange(ServerPlayer player, String classId) {
-      ConquestMatch match = this.activeContaining(player.m_20148_());
+      ConquestMatch match = this.activeContaining(player.getUUID());
       if (match != null) {
          match.handleDeployClassChange(player, classId);
       }
@@ -736,7 +736,7 @@ public final class ConquestManager {
 
    @SubscribeEvent
    public void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
-      UUID id = event.getEntity().m_20148_();
+      UUID id = event.getEntity().getUUID();
       if (event.getEntity() instanceof ServerPlayer player) {
          this.leaveMatch(player);
       }
@@ -762,7 +762,7 @@ public final class ConquestManager {
    }
 
    private static String defaultBattleName(ResourceKey<Level> key) {
-      return key.m_135782_().m_135815_();
+      return key.location().getPath();
    }
 
    private static String normalizeBattleName(String name, ResourceKey<Level> key) {
@@ -790,11 +790,11 @@ public final class ConquestManager {
          } else {
             try {
                MapTemplateManager.saveTemplate("default", level, area, this.templateBasePath);
-               Component feedback = Component.m_237113_("§e首次使用，已自动将当前世界战斗区域保存为默认模板。");
+               Component feedback = Component.literal("§e首次使用，已自动将当前世界战斗区域保存为默认模板。");
 
-               for (ServerPlayer player : level.m_6907_()) {
-                  if (player.m_20310_(2)) {
-                     player.m_213846_(feedback);
+               for (ServerPlayer player : level.players()) {
+                  if (player.hasPermissions(2)) {
+                     player.sendSystemMessage(feedback);
                   }
                }
             } catch (IOException e) {

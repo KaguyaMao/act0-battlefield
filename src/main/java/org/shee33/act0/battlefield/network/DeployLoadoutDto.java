@@ -8,10 +8,10 @@ public record DeployLoadoutDto(String classId, String presetId, String presetNam
    private static final int MAX_SLOTS = 16;
 
    public void encode(FriendlyByteBuf buf) {
-      buf.m_130070_(this.classId);
-      buf.m_130070_(this.presetId);
-      buf.m_130070_(this.presetName);
-      buf.m_130130_(this.slots.size());
+      buf.writeUtf(this.classId);
+      buf.writeUtf(this.presetId);
+      buf.writeUtf(this.presetName);
+      buf.writeVarInt(this.slots.size());
 
       for (DeploySlotDto slot : this.slots) {
          slot.encode(buf);
@@ -19,10 +19,10 @@ public record DeployLoadoutDto(String classId, String presetId, String presetNam
    }
 
    public static DeployLoadoutDto decode(FriendlyByteBuf buf) {
-      String classId = buf.m_130277_();
-      String presetId = buf.m_130277_();
-      String presetName = buf.m_130277_();
-      int n = Math.max(0, Math.min(buf.m_130242_(), 16));
+      String classId = buf.readUtf();
+      String presetId = buf.readUtf();
+      String presetName = buf.readUtf();
+      int n = Math.max(0, Math.min(buf.readVarInt(), 16));
       List<DeploySlotDto> slots = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {

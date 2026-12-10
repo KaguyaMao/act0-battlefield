@@ -15,8 +15,8 @@ public final class BotTabListMarker {
    public void onTabListNameFormat(TabListNameFormat event) {
       if (event.getEntity() instanceof BotPlayer bot) {
          Component current = event.getDisplayName();
-         Component base = (Component)(current != null ? current : Component.m_237113_(bot.m_36316_().getName()));
-         event.setDisplayName(Component.m_237119_().m_7220_(base).m_7220_(Component.m_237113_(" [BOT]").m_130940_(ChatFormatting.DARK_GRAY)));
+         Component base = (Component)(current != null ? current : Component.literal(bot.getGameProfile().getName()));
+         event.setDisplayName(Component.empty().append(base).append(Component.literal(" [BOT]").withStyle(ChatFormatting.DARK_GRAY)));
       }
    }
 }

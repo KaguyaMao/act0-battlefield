@@ -138,7 +138,7 @@ public final class TaczGunBridge {
    }
 
    private static Object iGun(ItemStack stack) {
-      if (AVAILABLE && stack != null && !stack.m_41619_()) {
+      if (AVAILABLE && stack != null && !stack.isEmpty()) {
          try {
             return getIGunOrNull.invoke(null, stack);
          } catch (Throwable e) {
@@ -166,21 +166,21 @@ public final class TaczGunBridge {
 
    public static ItemStack createGun(@Nullable String gunId) {
       if (AVAILABLE && builderCreate != null && gunId != null && !gunId.isBlank()) {
-         ResourceLocation id = ResourceLocation.m_135820_(gunId);
+         ResourceLocation id = ResourceLocation.tryParse(gunId);
          if (id == null) {
-            return ItemStack.f_41583_;
+            return ItemStack.EMPTY;
          }
 
          try {
             Object builder = builderCreate.invoke(null);
             builderSetId.invoke(builder, id);
             applyGunDefaults(builder, id);
-            return builderBuild.invoke(builder) instanceof ItemStack stack ? stack : ItemStack.f_41583_;
+            return builderBuild.invoke(builder) instanceof ItemStack stack ? stack : ItemStack.EMPTY;
          } catch (Throwable e) {
-            return ItemStack.f_41583_;
+            return ItemStack.EMPTY;
          }
       } else {
-         return ItemStack.f_41583_;
+         return ItemStack.EMPTY;
       }
    }
 
@@ -207,15 +207,15 @@ public final class TaczGunBridge {
 
    @Nullable
    public static String snapshotGunNbt(ItemStack stack) {
-      if (isGun(stack) && stack.m_41783_() != null) {
+      if (isGun(stack) && stack.getTag() != null) {
          try {
-            CompoundTag copy = stack.m_41783_().m_6426_();
+            CompoundTag copy = stack.getTag().copy();
 
             for (String key : GUN_DYNAMIC_NBT_KEYS) {
-               copy.m_128473_(key);
+               copy.remove(key);
             }
 
-            return copy.m_128456_() ? null : copy.toString();
+            return copy.isEmpty() ? null : copy.toString();
          } catch (Throwable e) {
             return null;
          }
@@ -225,11 +225,11 @@ public final class TaczGunBridge {
    }
 
    public static void applyGunSnapshot(ItemStack gun, @Nullable String snbt) {
-      if (gun != null && !gun.m_41619_() && snbt != null && !snbt.isBlank()) {
+      if (gun != null && !gun.isEmpty() && snbt != null && !snbt.isBlank()) {
          try {
-            CompoundTag parsed = TagParser.m_129359_(snbt);
-            if (!parsed.m_128456_()) {
-               gun.m_41784_().m_128391_(parsed);
+            CompoundTag parsed = TagParser.parseTag(snbt);
+            if (!parsed.isEmpty()) {
+               gun.getOrCreateTag().merge(parsed);
             }
          } catch (Throwable var3) {
          }
@@ -238,7 +238,7 @@ public final class TaczGunBridge {
 
    public static int magazineSize(@Nullable String gunId) {
       if (AVAILABLE && gunDataGetAmmoAmount != null && gunId != null) {
-         ResourceLocation id = ResourceLocation.m_135820_(gunId);
+         ResourceLocation id = ResourceLocation.tryParse(gunId);
          if (id == null) {
             return -1;
          }
@@ -331,7 +331,7 @@ public final class TaczGunBridge {
    @Nullable
    public static String clientGunDisplayName(@Nullable String gunId) {
       if (gunId != null && !gunId.isBlank() && timelessGetClientGunIndex != null && clientIndexGetName != null) {
-         ResourceLocation id = ResourceLocation.m_135820_(gunId);
+         ResourceLocation id = ResourceLocation.tryParse(gunId);
          if (id == null) {
             return null;
          }
@@ -339,7 +339,7 @@ public final class TaczGunBridge {
          try {
             if (timelessGetClientGunIndex.invoke(null, id) instanceof Optional<?> opt && !opt.isEmpty()) {
                Object name = clientIndexGetName.invoke(opt.get());
-               return name == null ? null : Component.m_237115_(name.toString()).getString();
+               return name == null ? null : Component.translatable(name.toString()).getString();
             } else {
                return null;
             }
@@ -365,7 +365,7 @@ public final class TaczGunBridge {
    }
 
    public static boolean isClientRenderable(ItemStack stack) {
-      if (AVAILABLE && timelessGetGunDisplay != null && stack != null && !stack.m_41619_()) {
+      if (AVAILABLE && timelessGetGunDisplay != null && stack != null && !stack.isEmpty()) {
          try {
             return timelessGetGunDisplay.invoke(null, stack) instanceof Optional<?> opt && opt.isPresent();
          } catch (Throwable e) {
@@ -395,7 +395,7 @@ public final class TaczGunBridge {
             return -1;
          }
 
-         return countInventoryAmmo(player.m_150109_(), gunStack);
+         return countInventoryAmmo(player.getInventory(), gunStack);
       } else {
          return -1;
       }
@@ -404,14 +404,14 @@ public final class TaczGunBridge {
    private static int countInventoryAmmo(Inventory inventory, ItemStack gunStack) {
       int total = 0;
 
-      for (int i = 0; i < inventory.m_6643_(); i++) {
-         ItemStack slot = inventory.m_8020_(i);
-         if (!slot.m_41619_()) {
-            Object item = slot.m_41720_();
+      for (int i = 0; i < inventory.getContainerSize(); i++) {
+         ItemStack slot = inventory.getItem(i);
+         if (!slot.isEmpty()) {
+            Object item = slot.getItem();
 
             try {
                if (iAmmoClass != null && iAmmoClass.isInstance(item) && Boolean.TRUE.equals(ammoIsAmmoOfGun.invoke(item, gunStack, slot))) {
-                  total += slot.m_41613_();
+                  total += slot.getCount();
                } else if (iAmmoBoxClass != null && iAmmoBoxClass.isInstance(item) && Boolean.TRUE.equals(boxIsAmmoBoxOfGun.invoke(item, gunStack, slot))) {
                   if (isCreativeBox(item, slot)) {
                      return 9999;

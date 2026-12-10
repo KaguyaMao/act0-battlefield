@@ -214,7 +214,7 @@ final class BreakthroughSectorAnimator {
          }
 
          float t = Tween.Ease.OUT_BACK.apply((float)age / 420.0F);
-         return Mth.m_14036_(t, 0.0F, 1.0F);
+         return Mth.clamp(t, 0.0F, 1.0F);
       } else {
          return 1.0F;
       }
@@ -301,7 +301,7 @@ final class BreakthroughSectorAnimator {
       if (t < 350L) {
          return 0.0F;
       } else if (t < 2100L) {
-         return Tween.Ease.OUT_EXPO.apply(Mth.m_14036_((float)(t - 350L) / 400.0F, 0.0F, 1.0F));
+         return Tween.Ease.OUT_EXPO.apply(Mth.clamp((float)(t - 350L) / 400.0F, 0.0F, 1.0F));
       } else if (t < 2400L) {
          float p = Tween.Ease.IN_CUBIC.apply((float)(t - 2100L) / 300.0F);
          return 1.0F - p;
@@ -384,7 +384,7 @@ final class BreakthroughSectorAnimator {
       }
 
       float x = finalRawX(now);
-      return Mth.m_14036_(x, 0.0F, 1.0F);
+      return Mth.clamp(x, 0.0F, 1.0F);
    }
 
    static float finalBannerScale(long now) {
@@ -392,7 +392,7 @@ final class BreakthroughSectorAnimator {
    }
 
    private static float finalRawX(long now) {
-      float t = Mth.m_14036_((float)(now - finalStartMs) / 500.0F, 0.0F, 1.0F);
+      float t = Mth.clamp((float)(now - finalStartMs) / 500.0F, 0.0F, 1.0F);
       return Tween.Ease.OUT_BACK.apply(t);
    }
 

@@ -42,25 +42,25 @@ public final class BattlefieldWorldPointOverlay {
       if (event.getStage() == Stage.AFTER_PARTICLES) {
          BattleHudDto hud = ClientBattleHud.hud();
          if (ClientBattleHud.isShown() && hud != null && !hud.points().isEmpty()) {
-            Minecraft mc = Minecraft.m_91087_();
-            if (mc.f_91074_ != null && !mc.f_91066_.f_92062_) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && !mc.options.hideGui) {
                PoseStack pose = event.getPoseStack();
                Camera camera = event.getCamera();
-               Vec3 cam = camera.m_90583_();
-               Font font = mc.f_91062_;
-               BufferSource buffer = mc.m_91269_().m_110104_();
+               Vec3 cam = camera.getPosition();
+               Font font = mc.font;
+               BufferSource buffer = mc.renderBuffers().bufferSource();
 
                for (ControlPointHudDto point : hud.points()) {
-                  double dx = point.x() - cam.f_82479_;
-                  double dy = point.y() - cam.f_82480_;
-                  double dz = point.z() - cam.f_82481_;
+                  double dx = point.x() - cam.x;
+                  double dy = point.y() - cam.y;
+                  double dz = point.z() - cam.z;
                   double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
                   if (!(dist > point.markerDistance())) {
                      renderPoint(pose, buffer, font, camera, point, hud.myFaction(), dx, dy, dz, dist);
                   }
                }
 
-               buffer.m_109911_();
+               buffer.endBatch();
             }
          }
       }
@@ -89,11 +89,11 @@ public final class BattlefieldWorldPointOverlay {
       String line2 = (int)Math.round(distance) + "m";
       String line3 = progressText(point.progress(), point.pressure() != 0);
       float scale = (float)(Math.max(0.03, Math.min(0.095, distance * 0.00165)) * point.markerScale());
-      pose.m_85836_();
-      pose.m_85837_(dx, dy, dz);
-      pose.m_252781_(camera.m_253121_());
-      pose.m_85841_(-scale, -scale, scale);
-      Matrix4f mat = pose.m_85850_().m_252922_();
+      pose.pushPose();
+      pose.translate(dx, dy, dz);
+      pose.mulPose(camera.rotation());
+      pose.scale(-scale, -scale, scale);
+      Matrix4f mat = pose.last().pose();
       drawIcon(mat, buffer, pointTexture(point, myFaction), -8.0F, -24.0F, 16.0F, 16.0F, 220);
       drawCentered(font, name, 0, -19, -1510152, mat, buffer, 1711276032);
       drawCentered(font, line2, 0, -6, -5194043, mat, buffer, 1140850688);
@@ -101,21 +101,21 @@ public final class BattlefieldWorldPointOverlay {
          drawCentered(font, line3, 0, 5, mainColor, mat, buffer, 1140850688);
       }
 
-      pose.m_85849_();
+      pose.popPose();
    }
 
    private static void drawCentered(Font font, String text, int x, int y, int color, Matrix4f matrix, MultiBufferSource buffer, int bg) {
-      float px = x - font.m_92895_(text) / 2.0F;
-      font.m_271703_(text, px, y, color, false, matrix, buffer, DisplayMode.SEE_THROUGH, bg, 15728880);
+      float px = x - font.width(text) / 2.0F;
+      font.drawInBatch(text, px, y, color, false, matrix, buffer, DisplayMode.SEE_THROUGH, bg, 15728880);
    }
 
    private static void drawIcon(Matrix4f matrix, MultiBufferSource buffer, ResourceLocation texture, float x, float y, float w, float h, int alpha) {
-      VertexConsumer vc = buffer.m_6299_(RenderType.m_110497_(texture));
+      VertexConsumer vc = buffer.getBuffer(RenderType.text(texture));
       int a = Math.max(0, Math.min(255, alpha));
-      vc.m_252986_(matrix, x, y + h, 0.0F).m_6122_(255, 255, 255, a).m_7421_(0.0F, 1.0F).m_85969_(15728880).m_5752_();
-      vc.m_252986_(matrix, x + w, y + h, 0.0F).m_6122_(255, 255, 255, a).m_7421_(1.0F, 1.0F).m_85969_(15728880).m_5752_();
-      vc.m_252986_(matrix, x + w, y, 0.0F).m_6122_(255, 255, 255, a).m_7421_(1.0F, 0.0F).m_85969_(15728880).m_5752_();
-      vc.m_252986_(matrix, x, y, 0.0F).m_6122_(255, 255, 255, a).m_7421_(0.0F, 0.0F).m_85969_(15728880).m_5752_();
+      vc.vertex(matrix, x, y + h, 0.0F).color(255, 255, 255, a).uv(0.0F, 1.0F).uv2(15728880).endVertex();
+      vc.vertex(matrix, x + w, y + h, 0.0F).color(255, 255, 255, a).uv(1.0F, 1.0F).uv2(15728880).endVertex();
+      vc.vertex(matrix, x + w, y, 0.0F).color(255, 255, 255, a).uv(1.0F, 0.0F).uv2(15728880).endVertex();
+      vc.vertex(matrix, x, y, 0.0F).color(255, 255, 255, a).uv(0.0F, 0.0F).uv2(15728880).endVertex();
    }
 
    private static String progressText(int progress, boolean active) {

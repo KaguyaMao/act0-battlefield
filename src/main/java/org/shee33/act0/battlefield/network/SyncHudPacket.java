@@ -23,22 +23,22 @@ public final class SyncHudPacket {
 
    public static void encode(SyncHudPacket msg, FriendlyByteBuf buf) {
       buf.writeBoolean(msg.show);
-      buf.m_130070_(msg.title);
-      buf.m_130130_(msg.lines.size());
+      buf.writeUtf(msg.title);
+      buf.writeVarInt(msg.lines.size());
 
       for (String line : msg.lines) {
-         buf.m_130070_(line);
+         buf.writeUtf(line);
       }
    }
 
    public static SyncHudPacket decode(FriendlyByteBuf buf) {
       boolean show = buf.readBoolean();
-      String title = buf.m_130277_();
-      int n = Math.max(0, Math.min(buf.m_130242_(), 256));
+      String title = buf.readUtf();
+      int n = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<String> lines = new ArrayList<>(n);
 
       for (int i = 0; i < n; i++) {
-         lines.add(buf.m_130277_());
+         lines.add(buf.readUtf());
       }
 
       return new SyncHudPacket(show, title, lines);

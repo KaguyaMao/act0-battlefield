@@ -50,14 +50,14 @@ final class PauseSquadPanel {
       int x = baseX + Math.round(xOffset);
       PauseSquadPanel.Layout lay = this.buildLayout(baseX);
       this.layout = lay;
-      gg.m_280588_(Math.max(0, x), 0, screenW, screenH);
-      gg.m_280509_(x, 0, x + 340, screenH, -183824877);
-      gg.m_280509_(x, 0, x + 1, screenH, 536870911);
+      gg.enableScissor(Math.max(0, x), 0, screenW, screenH);
+      gg.fill(x, 0, x + 340, screenH, -183824877);
+      gg.fill(x, 0, x + 1, screenH, 536870911);
       int dx = x - baseX;
       this.drawHeader(gg, font, lay, dx, mouseX, mouseY);
-      gg.m_280509_(lay.dividerX1 + dx, 42, lay.dividerX2 + dx, 43, 452984831);
+      gg.fill(lay.dividerX1 + dx, 42, lay.dividerX2 + dx, 43, 452984831);
       this.drawBody(gg, font, lay, dx, mouseX, mouseY, sinceOpenedMs);
-      gg.m_280618_();
+      gg.disableScissor();
    }
 
    @Nullable
@@ -148,13 +148,13 @@ final class PauseSquadPanel {
 
    private void drawHeader(GuiGraphics gg, Font font, PauseSquadPanel.Layout lay, int dx, int mouseX, int mouseY) {
       boolean backHot = hit(mouseX, mouseY, lay.backX, lay.backY, 14, 14);
-      gg.m_280056_(font, "‹", lay.backX + dx + 4, lay.backY + 3, backHot ? -1 : -1712787982, false);
-      gg.m_280056_(font, "小队管理", lay.titleX + dx, 18, -1, false);
+      gg.drawString(font, "‹", lay.backX + dx + 4, lay.backY + 3, backHot ? -1 : -1712787982, false);
+      gg.drawString(font, "小队管理", lay.titleX + dx, 18, -1, false);
    }
 
    private void drawBody(GuiGraphics gg, Font font, PauseSquadPanel.Layout lay, int dx, int mouseX, int mouseY, long sinceOpenedMs) {
       String tag = lay.mySquadId > 0 ? squadName(lay.mySquadId) : "未加入";
-      gg.m_280056_(font, "我的小队 · " + tag, lay.bodyX + dx, lay.mineHeaderY, 1508437490, false);
+      gg.drawString(font, "我的小队 · " + tag, lay.bodyX + dx, lay.mineHeaderY, 1508437490, false);
       if (lay.hasLock) {
          this.drawLockToggle(gg, font, lay, dx, mouseX, mouseY);
       }
@@ -169,14 +169,14 @@ final class PauseSquadPanel {
       }
 
       if (lay.mySquadId <= 0) {
-         gg.m_280056_(font, "你当前未加入任何小队", lay.bodyX + dx, lay.hintY, 1508437490, false);
+         gg.drawString(font, "你当前未加入任何小队", lay.bodyX + dx, lay.hintY, 1508437490, false);
       }
 
       if (lay.hasLeave) {
          this.drawLeaveButton(gg, font, lay, dx, mouseX, mouseY);
       }
 
-      gg.m_280056_(font, "其他小队", lay.bodyX + dx, lay.otherLabelY, 1508437490, false);
+      gg.drawString(font, "其他小队", lay.bodyX + dx, lay.otherLabelY, 1508437490, false);
 
       for (PauseSquadPanel.OtherRow row : lay.others) {
          float v = rowProgress(sinceOpenedMs, rowIndex++);
@@ -194,14 +194,14 @@ final class PauseSquadPanel {
       boolean hot = lay.lockEnabled && hit(mouseX, mouseY, lay.lockX, lay.lockY, 26, 13);
       float labelAlpha = lay.lockEnabled ? 0.5F : 0.25F;
       String label = "锁定小队";
-      gg.m_280056_(font, label, lay.lockX + dx - font.m_92895_(label) - 7, lay.lockY + 3, withAlpha(-1511950, hot ? 0.8F : labelAlpha), false);
+      gg.drawString(font, label, lay.lockX + dx - font.width(label) - 7, lay.lockY + 3, withAlpha(-1511950, hot ? 0.8F : labelAlpha), false);
       int x = lay.lockX + dx;
       int y = lay.lockY;
       int frame = withAlpha(-1, lay.lockEnabled ? 0.3F : 0.15F);
-      gg.m_280509_(x, y, x + 26, y + 1, frame);
-      gg.m_280509_(x, y + 13 - 1, x + 26, y + 13, frame);
-      gg.m_280509_(x, y, x + 1, y + 13, frame);
-      gg.m_280509_(x + 26 - 1, y, x + 26, y + 13, frame);
+      gg.fill(x, y, x + 26, y + 1, frame);
+      gg.fill(x, y + 13 - 1, x + 26, y + 13, frame);
+      gg.fill(x, y, x + 1, y + 13, frame);
+      gg.fill(x + 26 - 1, y, x + 26, y + 13, frame);
       if (this.lockShown == null) {
          this.lockShown = lay.locked;
       } else if (this.lockShown != lay.locked) {
@@ -215,34 +215,34 @@ final class PauseSquadPanel {
       float to = target ? 14.0F : 2.0F;
       int kx = x + Math.round(from + (to - from) * v);
       int ky = y + 2;
-      gg.m_280509_(kx, ky, kx + 9, ky + 9, target ? -10390 : 1728053247);
+      gg.fill(kx, ky, kx + 9, ky + 9, target ? -10390 : 1728053247);
    }
 
    private void drawMemberRow(GuiGraphics gg, Font font, PauseSquadPanel.Layout lay, PauseSquadPanel.MemberRow row, int dx, float v) {
       int slide = Math.round(12.0F * (1.0F - v));
       int x = lay.bodyX + dx + slide;
       int y = row.y;
-      gg.m_280509_(x, y, x + lay.bodyW, y + 20, withAlpha(150994943, v));
+      gg.fill(x, y, x + lay.bodyW, y + 20, withAlpha(150994943, v));
       int dotY = y + 6;
       SquadRosterDto.Member m = row.member;
       if (m == null) {
          drawHollowDot(gg, x + 10, dotY, v);
-         gg.m_280056_(font, "空位", x + 24, y + 6, withAlpha(-1511950, 0.3F * v), false);
+         gg.drawString(font, "空位", x + 24, y + 6, withAlpha(-1511950, 0.3F * v), false);
       } else {
-         gg.m_280509_(x + 10, dotY, x + 18, dotY + 8, withAlpha(m.downed() ? -18865 : -9510274, v));
+         gg.fill(x + 10, dotY, x + 18, dotY + 8, withAlpha(m.downed() ? -18865 : -9510274, v));
          String name = m.name() + (m.self() ? " (你)" : "");
-         gg.m_280056_(font, name, x + 24, y + 6, withAlpha(-1511950, (m.self() ? 0.95F : 0.72F) * v), false);
+         gg.drawString(font, name, x + 24, y + 6, withAlpha(-1511950, (m.self() ? 0.95F : 0.72F) * v), false);
          int right = x + lay.bodyW - 8;
          if (m.downed()) {
             String s = "倒地";
-            right -= font.m_92895_(s);
-            gg.m_280056_(font, s, right, y + 6, withAlpha(-18865, v), false);
+            right -= font.width(s);
+            gg.drawString(font, s, right, y + 6, withAlpha(-18865, v), false);
             right -= 6;
          }
 
          if (m.leader()) {
             String s = "★ 队长";
-            gg.m_280056_(font, s, right - font.m_92895_(s), y + 6, withAlpha(-10390, v), false);
+            gg.drawString(font, s, right - font.width(s), y + 6, withAlpha(-10390, v), false);
          }
       }
    }
@@ -252,22 +252,22 @@ final class PauseSquadPanel {
       int y = lay.leaveY;
       boolean hot = hit(mouseX, mouseY, lay.leaveX, y, lay.bodyW, 18);
       int border = withAlpha(-38306, hot ? 0.85F : 0.5F);
-      gg.m_280509_(x, y, x + lay.bodyW, y + 1, border);
-      gg.m_280509_(x, y + 18 - 1, x + lay.bodyW, y + 18, border);
-      gg.m_280509_(x, y, x + 1, y + 18, border);
-      gg.m_280509_(x + lay.bodyW - 1, y, x + lay.bodyW, y + 18, border);
+      gg.fill(x, y, x + lay.bodyW, y + 1, border);
+      gg.fill(x, y + 18 - 1, x + lay.bodyW, y + 18, border);
+      gg.fill(x, y, x + 1, y + 18, border);
+      gg.fill(x + lay.bodyW - 1, y, x + lay.bodyW, y + 18, border);
       String s = "离开小队";
-      gg.m_280056_(font, s, x + (lay.bodyW - font.m_92895_(s)) / 2, y + 5, -38306, false);
+      gg.drawString(font, s, x + (lay.bodyW - font.width(s)) / 2, y + 5, -38306, false);
    }
 
    private void drawOtherRow(GuiGraphics gg, Font font, PauseSquadPanel.Layout lay, PauseSquadPanel.OtherRow row, int dx, int mouseX, int mouseY, float v) {
       int slide = Math.round(12.0F * (1.0F - v));
       int x = lay.bodyX + dx + slide;
       int y = row.y;
-      gg.m_280509_(x, y, x + lay.bodyW, y + 22, withAlpha(150994943, v));
-      gg.m_280056_(font, squadName(row.squadId()), x + 10, y + 7, withAlpha(-1511950, 0.8F * v), false);
+      gg.fill(x, y, x + lay.bodyW, y + 22, withAlpha(150994943, v));
+      gg.drawString(font, squadName(row.squadId()), x + 10, y + 7, withAlpha(-1511950, 0.8F * v), false);
       String count = row.squad.size() + " / 4" + (row.squad.locked() ? " · 已锁定" : "");
-      gg.m_280056_(font, count, x + lay.bodyW - 56 - 12 - font.m_92895_(count), y + 7, withAlpha(-1511950, 0.4F * v), false);
+      gg.drawString(font, count, x + lay.bodyW - 56 - 12 - font.width(count), y + 7, withAlpha(-1511950, 0.4F * v), false);
       int bx = row.btnX + dx + slide;
       int by = row.btnY;
 
@@ -278,24 +278,24 @@ final class PauseSquadPanel {
       };
       boolean hot = row.joinable && hit(mouseX, mouseY, row.btnX, by, 56, 14);
       if (row.joinable) {
-         gg.m_280509_(bx, by, bx + 56, by + 14, withAlpha(-10390, v));
+         gg.fill(bx, by, bx + 56, by + 14, withAlpha(-10390, v));
          if (hot) {
-            gg.m_280509_(bx, by, bx + 56, by + 1, withAlpha(-1, 0.5F * v));
+            gg.fill(bx, by, bx + 56, by + 1, withAlpha(-1, 0.5F * v));
          }
 
-         gg.m_280056_(font, label, bx + (56 - font.m_92895_(label)) / 2, by + 3, withAlpha(-15460323, v), false);
+         gg.drawString(font, label, bx + (56 - font.width(label)) / 2, by + 3, withAlpha(-15460323, v), false);
       } else {
-         gg.m_280509_(bx, by, bx + 56, by + 14, withAlpha(352321535, v));
-         gg.m_280056_(font, label, bx + (56 - font.m_92895_(label)) / 2, by + 3, withAlpha(-1511950, 0.35F * v), false);
+         gg.fill(bx, by, bx + 56, by + 14, withAlpha(352321535, v));
+         gg.drawString(font, label, bx + (56 - font.width(label)) / 2, by + 3, withAlpha(-1511950, 0.35F * v), false);
       }
    }
 
    private static void drawHollowDot(GuiGraphics gg, int x, int y, float v) {
       int c = withAlpha(1090519039, v);
-      gg.m_280509_(x, y, x + 8, y + 1, c);
-      gg.m_280509_(x, y + 7, x + 8, y + 8, c);
-      gg.m_280509_(x, y, x + 1, y + 8, c);
-      gg.m_280509_(x + 7, y, x + 8, y + 8, c);
+      gg.fill(x, y, x + 8, y + 1, c);
+      gg.fill(x, y + 7, x + 8, y + 8, c);
+      gg.fill(x, y, x + 1, y + 8, c);
+      gg.fill(x + 7, y, x + 8, y + 8, c);
    }
 
    static String squadName(int squadId) {

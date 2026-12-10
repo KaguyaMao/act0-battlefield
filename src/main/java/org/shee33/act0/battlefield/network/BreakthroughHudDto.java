@@ -25,29 +25,29 @@ public record BreakthroughHudDto(
 
    public void encode(FriendlyByteBuf buf) {
       buf.writeBoolean(this.show);
-      buf.m_130130_(this.attackerTickets);
-      buf.m_130130_(this.maxTickets);
-      buf.m_130130_(this.currentSectorId);
-      buf.m_130130_(this.totalSectors);
-      buf.m_130130_(this.points.size());
+      buf.writeVarInt(this.attackerTickets);
+      buf.writeVarInt(this.maxTickets);
+      buf.writeVarInt(this.currentSectorId);
+      buf.writeVarInt(this.totalSectors);
+      buf.writeVarInt(this.points.size());
 
       for (BreakthroughPointDto p : this.points) {
          p.encode(buf);
       }
 
-      buf.m_130130_(this.squad.size());
+      buf.writeVarInt(this.squad.size());
 
       for (SquadMateHudDto s : this.squad) {
          s.encode(buf);
       }
 
-      buf.m_130130_(this.phase);
-      buf.m_130130_(this.winner);
-      buf.m_130070_(this.focusName);
-      buf.m_130130_(this.focusState);
-      buf.m_130130_(this.focusProgress);
-      buf.m_130070_(this.beingRevivedByName);
-      buf.m_130130_(this.beingRevivedProgress);
+      buf.writeVarInt(this.phase);
+      buf.writeVarInt(this.winner);
+      buf.writeUtf(this.focusName);
+      buf.writeVarInt(this.focusState);
+      buf.writeVarInt(this.focusProgress);
+      buf.writeUtf(this.beingRevivedByName);
+      buf.writeVarInt(this.beingRevivedProgress);
    }
 
    public static BreakthroughHudDto decode(FriendlyByteBuf buf) {
@@ -56,19 +56,19 @@ public record BreakthroughHudDto(
          return new BreakthroughHudDto(false, 0, 0, 0, 0, List.of(), List.of(), 0, 0, "", 0, 0, "", 0);
       }
 
-      int attackerTickets = buf.m_130242_();
-      int maxTickets = buf.m_130242_();
-      int currentSectorId = buf.m_130242_();
-      int totalSectors = buf.m_130242_();
+      int attackerTickets = buf.readVarInt();
+      int maxTickets = buf.readVarInt();
+      int currentSectorId = buf.readVarInt();
+      int totalSectors = buf.readVarInt();
       List<BreakthroughPointDto> points = readList(buf, BreakthroughPointDto::decode);
       List<SquadMateHudDto> squad = readList(buf, SquadMateHudDto::decode);
-      int phase = buf.m_130242_();
-      int winner = buf.m_130242_();
-      String focusName = buf.m_130277_();
-      int focusState = buf.m_130242_();
-      int focusProgress = buf.m_130242_();
-      String beingRevivedByName = buf.m_130277_();
-      int beingRevivedProgress = buf.m_130242_();
+      int phase = buf.readVarInt();
+      int winner = buf.readVarInt();
+      String focusName = buf.readUtf();
+      int focusState = buf.readVarInt();
+      int focusProgress = buf.readVarInt();
+      String beingRevivedByName = buf.readUtf();
+      int beingRevivedProgress = buf.readVarInt();
       return new BreakthroughHudDto(
          true,
          attackerTickets,
@@ -88,7 +88,7 @@ public record BreakthroughHudDto(
    }
 
    private static <T> List<T> readList(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
-      int size = Math.max(0, Math.min(buf.m_130242_(), 256));
+      int size = Math.max(0, Math.min(buf.readVarInt(), 256));
       List<T> list = new ArrayList<>(size);
 
       for (int i = 0; i < size; i++) {

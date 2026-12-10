@@ -34,7 +34,7 @@ public final class BotWeaponController {
    }
 
    public static Vec3 aimPointOf(Entity target) {
-      return target.m_20182_().m_82520_(0.0, target.m_20206_() * 0.85, 0.0);
+      return target.position().add(0.0, target.getBbHeight() * 0.85, 0.0);
    }
 
    public void setTarget(@Nullable Entity target) {
@@ -60,11 +60,11 @@ public final class BotWeaponController {
       if (!this.isTargetAlive()) {
          this.releaseTarget();
       } else {
-         Vec3 eye = this.bot.m_146892_();
+         Vec3 eye = this.bot.getEyePosition();
          Vec3 livePoint = aimPointOf(this.target);
          AimModel model = this.aim.model();
          boolean inFov = model.withinFov(
-            Steering.angleBetween(this.bot.m_6080_(), Steering.yawToward(livePoint.f_82479_ - eye.f_82479_, livePoint.f_82481_ - eye.f_82481_))
+            Steering.angleBetween(this.bot.getYHeadRot(), Steering.yawToward(livePoint.x - eye.x, livePoint.z - eye.z))
          );
          boolean visible = inFov && BotPerception.hasClearLineOfSight(this.bot, eye, livePoint);
          this.aim.tick(visible);
@@ -77,15 +77,15 @@ public final class BotWeaponController {
 
          Vec3 aimAt = visible ? livePoint : this.lastKnownAimPoint;
          if (aimAt != null) {
-            double dx = aimAt.f_82479_ - eye.f_82479_;
-            double dy = aimAt.f_82480_ - eye.f_82480_;
-            double dz = aimAt.f_82481_ - eye.f_82481_;
+            double dx = aimAt.x - eye.x;
+            double dy = aimAt.y - eye.y;
+            double dz = aimAt.z - eye.z;
             float idealYaw = Steering.yawToward(dx, dz);
             float idealPitch = Steering.pitchToward(dy, Math.sqrt(dx * dx + dz * dz));
             float rate = model.turnRateDegPerTick();
             this.applyRotation(
-               Steering.turnToward(this.bot.m_146908_(), idealYaw + this.offset.yawDegrees(), rate),
-               Steering.turnToward(this.bot.m_146909_(), idealPitch + this.offset.pitchDegrees(), rate)
+               Steering.turnToward(this.bot.getYRot(), idealYaw + this.offset.yawDegrees(), rate),
+               Steering.turnToward(this.bot.getXRot(), idealPitch + this.offset.pitchDegrees(), rate)
             );
             BotGunBridge.aim(this.bot, true);
             if (visible) {
@@ -103,7 +103,7 @@ public final class BotWeaponController {
 
    private void tryFire() {
       if (this.aim.canFire() && this.weaponReady()) {
-         String result = BotGunBridge.shoot(this.bot, this.bot.m_146909_(), this.bot.m_146908_());
+         String result = BotGunBridge.shoot(this.bot, this.bot.getXRot(), this.bot.getYRot());
          if ("SUCCESS".equals(result)) {
             this.aim.onShotFired();
             this.offset = this.aim.rollAimOffset();
@@ -130,11 +130,11 @@ public final class BotWeaponController {
    }
 
    private void reportFailure(String reason) {
-      long now = this.bot.m_284548_().m_46467_();
+      long now = this.bot.serverLevel().getGameTime();
       if (!reason.equals(this.lastReportedFailure) || now - this.lastReportTick >= 1200L) {
          this.lastReportedFailure = reason;
          this.lastReportTick = now;
-         LOGGER.warn("[ACT0] bot {} 开火被 TaCZ 拒绝：{}", this.bot.m_36316_().getName(), reason);
+         LOGGER.warn("[ACT0] bot {} 开火被 TaCZ 拒绝：{}", this.bot.getGameProfile().getName(), reason);
       }
    }
 
@@ -144,16 +144,16 @@ public final class BotWeaponController {
 
    private boolean isTargetAlive() {
       return this.target != null
-         && this.target.m_6084_()
-         && !this.target.m_213877_()
-         && this.target.m_9236_() == this.bot.m_9236_()
-         && this.target.m_20280_(this.bot) <= 5184.0;
+         && this.target.isAlive()
+         && !this.target.isRemoved()
+         && this.target.level() == this.bot.level()
+         && this.target.distanceToSqr(this.bot) <= 5184.0;
    }
 
    private void applyRotation(float yaw, float pitch) {
-      this.bot.m_146922_(yaw);
-      this.bot.m_5616_(yaw);
-      this.bot.m_5618_(yaw);
-      this.bot.m_146926_(pitch);
+      this.bot.setYRot(yaw);
+      this.bot.setYHeadRot(yaw);
+      this.bot.setYBodyRot(yaw);
+      this.bot.setXRot(pitch);
    }
 }
