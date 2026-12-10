@@ -68,4 +68,8 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "768m"
+    // Forge's log4j config on the test classpath writes logs/ into the working directory.
+    val testWorkDir = layout.buildDirectory.dir("test-work").get().asFile
+    workingDir = testWorkDir
+    doFirst { testWorkDir.mkdirs() }
 }
