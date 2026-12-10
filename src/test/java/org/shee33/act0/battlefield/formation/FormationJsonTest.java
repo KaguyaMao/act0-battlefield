@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.shee33.act0.battlefield.core.SoldierClass;
+import org.shee33.act0.battlefield.core.arena.LoadoutPresetDef;
 import org.shee33.act0.battlefield.core.arena.LoadoutSlot;
 
 class FormationJsonTest {
@@ -150,5 +153,39 @@ class FormationJsonTest {
       assertEquals(16, def.shortName().length());
       assertNull(def.classDef("missing"));
       assertFalse(def.allowsMap(null) && !def.maps().isEmpty());
+   }
+   @Test
+   void rejectsOverlongOptionLabelAndNbt() {
+      SlotOption longLabel = new SlotOption("long_label", "tacz:ak47", "x".repeat(FormationJson.MAX_OPTION_LABEL_LENGTH + 1), 0, 1, null);
+      SlotOption longNbt = new SlotOption("long_nbt", "tacz:ak47", "", 0, 1, "{d:\"" + "x".repeat(FormationJson.MAX_OPTION_NBT_CHARS) + "\"}");
+      Map<LoadoutSlot, SlotPool> slots = new EnumMap<>(LoadoutSlot.class);
+      slots.put(LoadoutSlot.PRIMARY, new SlotPool(List.of(longLabel, longNbt), "", false));
+      FormationClassDef classDef = new FormationClassDef("rifleman", "步枪兵", "", "", SoldierClass.ASSAULT, 0, 0, slots, LoadoutPresetDef.ArmorSet.EMPTY);
+      FormationDef def = FormationTestData.formation("limits", "LIMITS").withClasses(List.of(classDef));
+
+      List<String> problems = FormationJson.validate(def);
+
+      assertTrue(problems.stream().anyMatch(p -> p.contains("(long_label).label")), problems.toString());
+      assertTrue(problems.stream().anyMatch(p -> p.contains("(long_nbt).nbt")), problems.toString());
+      assertEquals(2, problems.size(), problems.toString());
+   }
+
+   /** Largest shape the per-field limits allow, with plain options: must stay accepted. */
+   @Test
+   void acceptsMaximalFormationWithPlainOptions() {
+      FormationDef def = FormationTestData.largeFormation(FormationJson.MAX_CLASSES, FormationJson.MAX_OPTIONS_PER_SLOT, "九五式自动步枪", 0);
+
+      assertEquals(List.of(), FormationJson.validate(def));
+   }
+
+   /** Each option is within its own limits, but together they cannot be synced to clients. */
+   @Test
+   void rejectsFormationOverSyncBudget() {
+      FormationDef def = FormationTestData.largeFormation(FormationJson.MAX_CLASSES, FormationJson.MAX_OPTIONS_PER_SLOT, "步枪", 2_000);
+
+      List<String> problems = FormationJson.validate(def);
+
+      assertEquals(1, problems.size(), problems.toString());
+      assertTrue(problems.get(0).contains("同步上限"), problems.toString());
    }
 }

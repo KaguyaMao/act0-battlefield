@@ -30,6 +30,10 @@ legacyForge {
         }
     }
 
+    // Puts the game classes on the unit-test classpath (no FML bootstrap): network codec tests
+    // encode real FriendlyByteBufs.
+    addModdingDependenciesTo(sourceSets.test.get())
+
     runs {
         configureEach {
             gameDirectory = project.file("run")

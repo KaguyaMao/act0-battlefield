@@ -44,6 +44,13 @@ public final class FormationJson {
    public static final int MAX_DESCRIPTION_LENGTH = 200;
    public static final int MAX_CLASSES = 16;
    public static final int MAX_OPTIONS_PER_SLOT = 64;
+   /** Option label shown in lists; longer text would not fit a BF4 row anyway. */
+   public static final int MAX_OPTION_LABEL_LENGTH = 32;
+   /**
+    * Per-option SNBT. Gun snapshots with attachments are typically a few hundred characters;
+    * the limit keeps one option from eating the whole sync budget.
+    */
+   public static final int MAX_OPTION_NBT_CHARS = 32_768;
    /** Upper bounds for limits: matches are capped at 128 players, squads at 16 by config. */
    public static final int MAX_SIDE_LIMIT = 128;
    public static final int MAX_SQUAD_LIMIT = 16;
@@ -143,6 +150,13 @@ public final class FormationJson {
       }
 
       validateClasses(def.classes(), problems);
+      long payload = FormationPayloadBudget.estimateLoadoutBytes(def);
+      if (payload > FormationPayloadBudget.MAX_LOADOUT_BYTES) {
+         problems.add(
+            "编制配装数据约 " + payload / 1024 + " KB，超过同步上限 " + FormationPayloadBudget.MAX_LOADOUT_BYTES / 1024 + " KB：请减少选项或缩短 nbt"
+         );
+      }
+
       return problems;
    }
 
@@ -247,6 +261,14 @@ public final class FormationJson {
 
          if (option.count() < 1 || option.count() > SlotOption.MAX_COUNT) {
             problems.add(optionPath + ".count: 需在 1-" + SlotOption.MAX_COUNT + " 之间");
+         }
+
+         if (option.label().length() > MAX_OPTION_LABEL_LENGTH) {
+            problems.add(optionPath + ".label: 超过 " + MAX_OPTION_LABEL_LENGTH + " 字");
+         }
+
+         if (option.nbt() != null && option.nbt().length() > MAX_OPTION_NBT_CHARS) {
+            problems.add(optionPath + ".nbt: 超过 " + MAX_OPTION_NBT_CHARS + " 字符");
          }
       }
 
