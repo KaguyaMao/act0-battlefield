@@ -10,8 +10,8 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class BattlefieldNetwork {
-   /** 29: formation flow, formation loadout, vote and customize packets added. */
-   private static final String PROTOCOL = "29";
+   /** 29: formation flow, formation loadout, vote and customize packets. 30: formation editor packets. */
+   private static final String PROTOCOL = "30";
    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
       new ResourceLocation("act0_battlefield", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
    );
@@ -299,6 +299,47 @@ public final class BattlefieldNetwork {
          FormationCustomizePacket::handle,
          Optional.of(NetworkDirection.PLAY_TO_SERVER)
       );
+      // Formation editor (protocol 30).
+      CHANNEL.registerMessage(
+         id++,
+         FormationEditorActionPacket.class,
+         FormationEditorActionPacket::encode,
+         FormationEditorActionPacket::decode,
+         FormationEditorActionPacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_SERVER)
+      );
+      CHANNEL.registerMessage(
+         id++,
+         FormationEditorUploadPacket.class,
+         FormationEditorUploadPacket::encode,
+         FormationEditorUploadPacket::decode,
+         FormationEditorUploadPacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_SERVER)
+      );
+      CHANNEL.registerMessage(
+         id++,
+         FormationEditorDocPacket.class,
+         FormationEditorDocPacket::encode,
+         FormationEditorDocPacket::decode,
+         FormationEditorDocPacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+      );
+      CHANNEL.registerMessage(
+         id++,
+         FormationEditorStatePacket.class,
+         FormationEditorStatePacket::encode,
+         FormationEditorStatePacket::decode,
+         FormationEditorStatePacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+      );
+   }
+
+   public static void sendFormationEditorState(ServerPlayer player, FormationEditorStateDto state) {
+      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FormationEditorStatePacket(state));
+   }
+
+   public static void sendFormationEditorDoc(ServerPlayer player, FormationEditorChunk chunk) {
+      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FormationEditorDocPacket(chunk));
    }
 
    public static void sendFormationFlow(ServerPlayer player, FormationFlowDto flow) {

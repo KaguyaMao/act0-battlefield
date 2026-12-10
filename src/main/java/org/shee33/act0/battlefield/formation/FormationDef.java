@@ -98,7 +98,7 @@ public record FormationDef(
       return new FormationDef(this.id, this.name, this.shortName, this.description, this.factionId, this.color, this.icon, this.image, this.maps, this.sides, newClasses);
    }
 
-   static String cut(String text, int maxLength) {
+   public static String cut(String text, int maxLength) {
       if (text == null) {
          return "";
       }

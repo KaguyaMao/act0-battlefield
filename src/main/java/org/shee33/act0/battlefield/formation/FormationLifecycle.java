@@ -7,10 +7,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.loading.FMLPaths;
+import org.shee33.act0.battlefield.editor.FormationEditorService;
 import org.shee33.act0.battlefield.match.MatchFormationSession;
 import org.slf4j.Logger;
 
@@ -46,6 +48,12 @@ public final class FormationLifecycle {
    public void onServerStopped(ServerStoppedEvent event) {
       MatchFormationSession.forgetAll();
       FormationRegistry.uninstall();
+   }
+
+   /** Drops a half-finished editor upload when its sender leaves. */
+   @SubscribeEvent
+   public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+      FormationEditorService.forget(event.getEntity().getUUID());
    }
 
    /** One line per loaded formation and per rejected file, so admins see load results in the log. */

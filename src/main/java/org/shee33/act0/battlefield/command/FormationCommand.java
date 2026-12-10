@@ -5,10 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import java.io.IOException;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -16,22 +13,18 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.shee33.act0.battlefield.core.Faction;
-import org.shee33.act0.battlefield.core.SoldierClass;
-import org.shee33.act0.battlefield.core.arena.LoadoutPresetDef;
-import org.shee33.act0.battlefield.data.ArenaKey;
-import org.shee33.act0.battlefield.data.BattlefieldData;
 import org.shee33.act0.battlefield.formation.FormationClassDef;
 import org.shee33.act0.battlefield.formation.FormationDef;
-import org.shee33.act0.battlefield.formation.FormationException;
 import org.shee33.act0.battlefield.formation.FormationLifecycle;
 import org.shee33.act0.battlefield.formation.FormationRegistry;
-import org.shee33.act0.battlefield.formation.LegacyPresetMigration;
+import org.shee33.act0.battlefield.editor.FormationEditorService;
 import org.shee33.act0.battlefield.match.MatchFormationSession;
 
 /**
  * {@code /aew1 formation ...}: admin commands for the formation registry and running votes.
- * Editing every field is done in the graphical editor; these commands cover listing, reloading
- * the JSON directory, deleting, migrating a map's legacy presets and skipping a vote stage.
+ * {@code editor} opens the graphical editor for every field; the other commands cover listing,
+ * reloading the JSON directory, deleting, migrating a map's legacy presets and skipping a vote
+ * stage. Delete and import share their implementation with the editor.
  */
 public final class FormationCommand {
    private static final SuggestionProvider<CommandSourceStack> FACTIONS = (c, b) -> SharedSuggestionProvider.suggest(new String[]{"ALPHA", "BRAVO"}, b);
@@ -53,6 +46,7 @@ public final class FormationCommand {
       formation.then(Commands.literal("list").executes(FormationCommand::list));
       formation.then(Commands.literal("reload").executes(FormationCommand::reload));
       formation.then(Commands.literal("skip").executes(FormationCommand::skip));
+      formation.then(Commands.literal("editor").executes(FormationCommand::editor));
       formation.then(
          Commands.literal("delete").then(Commands.argument("id", StringArgumentType.word()).suggests(FORMATION_IDS).executes(FormationCommand::delete))
       );
@@ -131,19 +125,22 @@ public final class FormationCommand {
          return 0;
       }
 
-      String id = StringArgumentType.getString(c, "id");
-      try {
-         if (!registry.delete(id)) {
-            BattlefieldCommand.feedback(c, "§c没有编制 " + id + "。");
-            return 0;
-         }
-      } catch (IOException | IllegalArgumentException e) {
-         BattlefieldCommand.feedback(c, "§c删除失败：" + e.getMessage());
-         return 0;
+      return report(c, FormationEditorService.delete(registry, StringArgumentType.getString(c, "id")));
+   }
+
+   /** Opens the graphical editor for the executing operator. */
+   private static int editor(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+      FormationEditorService.open(c.getSource().getPlayerOrException());
+      return 1;
+   }
+
+   private static int report(CommandContext<CommandSourceStack> c, FormationEditorService.Outcome outcome) {
+      BattlefieldCommand.feedback(c, (outcome.ok() ? "§a" : "§c") + outcome.message());
+      for (String problem : outcome.problems()) {
+         BattlefieldCommand.feedback(c, "§c- " + problem);
       }
 
-      BattlefieldCommand.feedback(c, "§a已删除编制 " + id + "（文件移入 .trash）。");
-      return 1;
+      return outcome.ok() ? 1 : 0;
    }
 
    /** Skips the current vote/reveal stage of the match the executing player is in. */
@@ -160,54 +157,11 @@ public final class FormationCommand {
       return 1;
    }
 
-   /**
-    * Converts the current map's presets of one side into a formation file (one class per legacy
-    * class, every preset's items offered as options). Refuses to overwrite an existing id.
-    */
+   /** Converts the current map's presets of one side into a new formation (see the editor service). */
    private static int importLegacy(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-      FormationRegistry registry = registryOrFail(c);
-      if (registry == null) {
-         return 0;
-      }
-
-      Faction faction;
-      try {
-         faction = Faction.valueOf(StringArgumentType.getString(c, "faction").toUpperCase(Locale.ROOT));
-      } catch (IllegalArgumentException e) {
-         BattlefieldCommand.feedback(c, "§c阵营无效，应为 ALPHA 或 BRAVO。");
-         return 0;
-      }
-
-      String id = StringArgumentType.getString(c, "id").toLowerCase(Locale.ROOT);
-      if (registry.byId(id) != null) {
-         BattlefieldCommand.feedback(c, "§c编制 " + id + " 已存在，请换一个 id。");
-         return 0;
-      }
-
       ServerLevel level = c.getSource().getPlayerOrException().serverLevel();
-      BattlefieldData data = BattlefieldData.get(level);
-      Map<SoldierClass, List<LoadoutPresetDef>> presets = new EnumMap<>(SoldierClass.class);
-      for (SoldierClass soldierClass : SoldierClass.values()) {
-         presets.put(soldierClass, data.presetsFor(faction, soldierClass));
-      }
-
-      FormationDef def = LegacyPresetMigration.migrate(id, data.factionNames().name(faction), faction, ArenaKey.of(level), presets);
-      if (def == null) {
-         BattlefieldCommand.feedback(c, "§c本地图该阵营没有任何旧配装可导入。");
-         return 0;
-      }
-
-      try {
-         registry.save(def);
-      } catch (FormationException e) {
-         BattlefieldCommand.feedback(c, "§c" + e.getMessage());
-         return 0;
-      } catch (IOException e) {
-         BattlefieldCommand.feedback(c, "§c写入失败：" + e.getMessage());
-         return 0;
-      }
-
-      BattlefieldCommand.feedback(c, "§a已导入为编制 " + id + "（" + def.classes().size() + " 个兵种），可在编辑器中继续调整。");
-      return 1;
+      String side = StringArgumentType.getString(c, "faction");
+      String id = StringArgumentType.getString(c, "id");
+      return report(c, FormationEditorService.importLegacy(level, side, id));
    }
 }

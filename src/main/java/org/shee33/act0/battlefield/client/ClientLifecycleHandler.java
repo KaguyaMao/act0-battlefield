@@ -30,6 +30,7 @@ public final class ClientLifecycleHandler {
       ClientFormationFlow.clear();
       ClientFormationLoadout.clear();
       ClientItemIcons.clear();
+      ClientFormationEditor.clear();
       ClientDeployables.clear();
       ClientTabFocus.reset();
       ClientSquadRoster.clear();
