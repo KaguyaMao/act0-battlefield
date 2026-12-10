@@ -154,7 +154,7 @@ public final class MapTemplateManager {
             try {
                Files.delete(path);
             } catch (IOException e) {
-               throw new UncheckedIOException(ex);
+               throw new UncheckedIOException(e);
             }
          });
       } catch (UncheckedIOException e) {
