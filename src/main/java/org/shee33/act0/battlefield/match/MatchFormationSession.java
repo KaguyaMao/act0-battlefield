@@ -19,7 +19,6 @@ import org.shee33.act0.battlefield.BattlefieldConfig;
 import org.shee33.act0.battlefield.bot.mc.BotSpawner;
 import org.shee33.act0.battlefield.core.Faction;
 import org.shee33.act0.battlefield.core.FactionNames;
-import org.shee33.act0.battlefield.core.arena.LoadoutPresetDef;
 import org.shee33.act0.battlefield.core.arena.LoadoutSlot;
 import org.shee33.act0.battlefield.data.PlayerFormationStore;
 import org.shee33.act0.battlefield.formation.ClassLimits;
@@ -632,61 +631,8 @@ public final class MatchFormationSession {
       }
 
       FormationPicks picks = PlayerFormationStore.get(this.server).picks(id, formation.id());
-      List<FormationLoadoutDto.ClassView> classes = new ArrayList<>();
-      for (FormationClassDef def : formation.classes()) {
-         ClassLimits.Availability availability = this.availability(id, side, def);
-         boolean mine = def == current;
-         // Counts shown include the viewer when they are in this class.
-         int sideCount = availability.sideCount() + (mine ? 1 : 0);
-         int squadCount = availability.squadCount() + (mine && this.squadIdOf.applyAsInt(id) > 0 ? 1 : 0);
-         classes.add(new FormationLoadoutDto.ClassView(
-            def.id(),
-            def.name(),
-            def.description(),
-            def.role().id(),
-            def.effectiveIcon(),
-            def.maxPlayers(),
-            def.maxPerSquad(),
-            sideCount,
-            squadCount,
-            mine || availability.selectable(),
-            mine ? "" : availability.reason(),
-            armorIds(def.armor()),
-            this.slotViews(def, picks.picksOf(def.id()))
-         ));
-      }
-
-      return new FormationLoadoutDto(true, formation.id(), formation.name(), formation.color(), current.id(), classes);
-   }
-
-   private List<FormationLoadoutDto.SlotView> slotViews(FormationClassDef def, Map<LoadoutSlot, String> picks) {
-      Map<LoadoutSlot, SlotOption> resolved = FormationPicks.resolve(def, picks);
-      List<FormationLoadoutDto.SlotView> slots = new ArrayList<>();
-      for (LoadoutSlot slot : LoadoutPresetDef.PRESET_SLOTS) {
-         SlotPool pool = def.pool(slot);
-         if (pool.isEmpty()) {
-            continue;
-         }
-
-         List<FormationLoadoutDto.OptionView> options = new ArrayList<>();
-         for (SlotOption option : pool.options()) {
-            String nbt = option.nbt() == null ? "" : option.nbt();
-            options.add(new FormationLoadoutDto.OptionView(option.id(), option.itemId(), option.label(), option.ammo(), option.count(), nbt));
-         }
-
-         SlotOption picked = resolved.get(slot);
-         slots.add(new FormationLoadoutDto.SlotView(slot.id(), pool.optional(), picked == null ? "" : picked.id(), options));
-      }
-
-      return slots;
-   }
-
-   private static List<String> armorIds(LoadoutPresetDef.ArmorSet armor) {
-      return List.of(nz(armor.helmet()), nz(armor.chest()), nz(armor.legs()), nz(armor.boots()));
-   }
-
-   private static String nz(@Nullable String value) {
-      return value == null ? "" : value;
+      boolean inSquad = this.squadIdOf.applyAsInt(id) > 0;
+      return FormationLoadoutDto.build(formation, current, picks, def -> this.availability(id, side, def), inSquad);
    }
 
    private List<ServerPlayer> members() {
