@@ -1,0 +1,9 @@
+Manifest-Version: 1.0
+Specification-Title: act0_battlefield
+Specification-Vendor: ACT0 Team
+Specification-Version: 1
+Implementation-Title: ACT0-Battlefield
+Implementation-Version: 0.2.48
+Implementation-Vendor: ACT0 Team
+Implementation-Timestamp: 2026-09-20T06:21:20+0800
+

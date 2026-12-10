@@ -1,0 +1,23 @@
+{
+  "block.act0_battlefield.control_point": "Control Point Marker",
+  "item.act0_battlefield.battlefield_terminal": "Battlefield Terminal",
+  "item.act0_battlefield.ammo_box": "Ammo Crate",
+  "item.act0_battlefield.medic_box": "Medic Crate",
+  "item.act0_battlefield.medic_syringe": "Medic Syringe",
+  "itemGroup.act0_battlefield.main": "ACT0 Battlefield",
+  "key.categories.act0_battlefield": "ACT0 Battlefield",
+  "key.act0_battlefield.open_menu": "Open Battlefield",
+  "key.act0_battlefield.spectate_next": "Spectate Next Squadmate",
+  "key.act0_battlefield.revive": "Revive Teammate",
+  "death.attack.desertion": "%1$s deserted the battlefield",
+  "tooltip.act0_battlefield.battlefield_terminal.desc": "§7Battlefield Terminal: right-click to open the battlefield screen and join a match.",
+  "tooltip.act0_battlefield.battlefield_terminal.use": "§8No command needed. Admins still use /aew1 to set up maps.",
+  "tooltip.act0_battlefield.control_point.desc": "§7Control Point Marker: admins place it to define a §fcapture point§7 on the map.",
+  "tooltip.act0_battlefield.control_point.use": "§8Tune radius / height / name with /aew1 point; unbreakable in survival.",
+  "tooltip.act0_battlefield.ammo_box.desc": "§7Ammo Crate: right-click to throw it forward, resupplying ammo for §ffriendly players within 3 blocks§7.",
+  "tooltip.act0_battlefield.ammo_box.use": "§8Deployable in-match only; the item is not consumed and its cooldown equals the crate's lifetime (§e30 s§8). Each resupply adds §e60 rounds§8, capped by your loadout.",
+  "tooltip.act0_battlefield.medic_box.desc": "§7Medic Crate: right-click to throw it forward, healing §ffriendly players within 3 blocks§7.",
+  "tooltip.act0_battlefield.medic_box.use": "§8Deployable in-match only; not consumed. Heals to full over §e3 s§8 after a §e1.5 s§8 delay; interrupted by taking damage.",
+  "tooltip.act0_battlefield.medic_syringe.desc": "§7Medic Syringe: use on a §fdowned teammate§7 to revive them at §e3x speed§7.",
+  "tooltip.act0_battlefield.medic_syringe.use": "§8Left- or right-click the teammate to start (no need to hold); stay within §e4 blocks§8 and keep facing them. §e2 s§8 cooldown after each revive."
+}

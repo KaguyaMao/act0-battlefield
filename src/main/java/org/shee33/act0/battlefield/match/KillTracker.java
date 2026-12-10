@@ -1,0 +1,177 @@
+package org.shee33.act0.battlefield.match;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.Map.Entry;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import org.shee33.act0.battlefield.core.CapturePoint;
+import org.shee33.act0.battlefield.core.Faction;
+import org.shee33.act0.battlefield.data.ControlPointDef;
+import org.shee33.act0.battlefield.network.BattlefieldNetwork;
+
+public final class KillTracker {
+   private final Map<UUID, Faction> factionOf;
+   private final MinecraftServer server;
+   private final List<CapturePoint> points;
+   private final List<ControlPointDef> defs;
+   private final Map<UUID, Integer> kills = new LinkedHashMap<>();
+   private final Map<UUID, Integer> deaths = new LinkedHashMap<>();
+   private final Map<UUID, Integer> killStreak = new LinkedHashMap<>();
+   private final Map<UUID, UUID> lastKilledBy = new LinkedHashMap<>();
+   private final Map<UUID, Map<UUID, Long>> recentHits = new LinkedHashMap<>();
+   private boolean firstBlood;
+
+   public KillTracker(Map<UUID, Faction> factionOf, MinecraftServer server, List<CapturePoint> points, List<ControlPointDef> defs) {
+      this.factionOf = factionOf;
+      this.server = server;
+      this.points = points;
+      this.defs = defs;
+   }
+
+   public void initPlayer(UUID id) {
+      this.kills.put(id, 0);
+      this.deaths.put(id, 0);
+   }
+
+   public void removePlayer(UUID id) {
+      this.kills.remove(id);
+      this.deaths.remove(id);
+      this.killStreak.remove(id);
+      this.lastKilledBy.remove(id);
+      this.recentHits.remove(id);
+   }
+
+   public void recordDeath(UUID victimId) {
+      this.deaths.merge(victimId, 1, Integer::sum);
+   }
+
+   public void onDowned(UUID victimId, @Nullable UUID killerId) {
+      this.killStreak.put(victimId, 0);
+      this.lastKilledBy.put(victimId, killerId);
+   }
+
+   public void recordHit(UUID victimId, UUID attackerId, long tick) {
+      this.recentHits.computeIfAbsent(victimId, k -> new LinkedHashMap<>()).put(attackerId, tick);
+   }
+
+   public void clearTransient() {
+      this.recentHits.clear();
+      this.killStreak.clear();
+      this.lastKilledBy.clear();
+      this.firstBlood = false;
+   }
+
+   public void handleKillCredit(UUID victimId, @Nullable UUID killerId) {
+      if (killerId != null && !killerId.equals(victimId)) {
+         Faction victimFaction = this.factionOf.get(victimId);
+         Faction killerFaction = this.factionOf.get(killerId);
+         if (victimFaction != null && killerFaction != null && victimFaction != killerFaction) {
+            this.kills.merge(killerId, 1, Integer::sum);
+            ServerPlayer killer = this.server.m_6846_().m_11259_(killerId);
+            ServerPlayer victim = this.server.m_6846_().m_11259_(victimId);
+            String killerName = killer != null ? killer.m_36316_().getName() : "未知";
+            String victimName = victim != null ? victim.m_36316_().getName() : "未知";
+            String weapon = "";
+            if (killer != null) {
+               ItemStack item = killer.m_21205_();
+               if (!item.m_41619_()) {
+                  weapon = item.m_41786_().getString();
+               }
+            }
+
+            for (UUID id : this.factionOf.keySet()) {
+               ServerPlayer viewer = this.server.m_6846_().m_11259_(id);
+               if (viewer != null) {
+                  BattlefieldNetwork.sendKillFeed(
+                     viewer, killerName, victimName, ConquestMatch.factionCode(killerFaction), ConquestMatch.factionCode(victimFaction), weapon
+                  );
+               }
+            }
+
+            if (killer != null) {
+               BattlefieldNetwork.sendHitFeedback(killer, true);
+               killer.m_6330_(SoundEvents.f_11871_, SoundSource.MASTER, 0.6F, 1.35F);
+               this.killStreak.merge(killerId, 1, Integer::sum);
+               int streak = this.killStreak.get(killerId);
+               if (streak == 3 || streak == 5 || streak == 10 || streak == 15) {
+                  killer.m_5661_(Component.m_237113_("§7" + streak + " 连杀"), true);
+               }
+
+               if (!this.firstBlood) {
+                  this.firstBlood = true;
+                  killer.m_5661_(Component.m_237113_("§e首杀"), true);
+               }
+
+               UUID prev = this.lastKilledBy.remove(killerId);
+               if (prev != null && prev.equals(victimId)) {
+                  killer.m_5661_(Component.m_237113_("§7复仇"), true);
+               }
+
+               for (int i = 0; i < this.points.size(); i++) {
+                  if (this.points.get(i).owner() == killerFaction && this.defs.get(i).contains(killer.m_20185_(), killer.m_20186_(), killer.m_20189_())) {
+                     killer.m_5661_(Component.m_237113_("§b守点击杀 §e" + this.defs.get(i).name()), true);
+                     break;
+                  }
+               }
+            }
+
+            this.killStreak.put(victimId, 0);
+            this.lastKilledBy.put(victimId, killerId);
+            Map<UUID, Long> hitsOnVictim = this.recentHits.remove(victimId);
+            if (hitsOnVictim != null) {
+               long now = this.server.m_129921_();
+
+               for (Entry<UUID, Long> e : hitsOnVictim.entrySet()) {
+                  if (!e.getKey().equals(killerId) && now - e.getValue() <= 200L) {
+                     ServerPlayer assister = this.server.m_6846_().m_11259_(e.getKey());
+                     if (assister != null) {
+                        assister.m_5661_(Component.m_237113_("§e助攻 " + victimName), true);
+                        assister.m_6330_(SoundEvents.f_11871_, SoundSource.MASTER, 0.4F, 1.1F);
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   public int killsOf(UUID id) {
+      return this.kills.getOrDefault(id, 0);
+   }
+
+   public int deathsOf(UUID id) {
+      return this.deaths.getOrDefault(id, 0);
+   }
+
+   public int killStreakOf(UUID id) {
+      return this.killStreak.getOrDefault(id, 0);
+   }
+
+   public Map<UUID, Integer> getKills() {
+      return this.kills;
+   }
+
+   public Map<UUID, Integer> getDeaths() {
+      return this.deaths;
+   }
+
+   public Map<UUID, Integer> getKillStreak() {
+      return this.killStreak;
+   }
+
+   public Map<UUID, UUID> getLastKilledBy() {
+      return this.lastKilledBy;
+   }
+
+   public Map<UUID, Map<UUID, Long>> getRecentHits() {
+      return this.recentHits;
+   }
+}

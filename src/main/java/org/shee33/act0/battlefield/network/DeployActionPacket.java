@@ -1,0 +1,74 @@
+package org.shee33.act0.battlefield.network;
+
+import com.mojang.logging.LogUtils;
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkEvent.Context;
+import org.shee33.act0.battlefield.Act0Battlefield;
+import org.shee33.act0.battlefield.match.ConquestMatch;
+import org.slf4j.Logger;
+
+public final class DeployActionPacket {
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private final DeployActionPacket.DeployKind kind;
+   private final String targetId;
+
+   public DeployActionPacket(DeployActionPacket.DeployKind kind) {
+      this(kind, "");
+   }
+
+   public DeployActionPacket(DeployActionPacket.DeployKind kind, String targetId) {
+      this.kind = kind;
+      this.targetId = targetId != null ? targetId : "";
+   }
+
+   public static void encode(DeployActionPacket msg, FriendlyByteBuf buf) {
+      buf.m_130068_(msg.kind);
+      buf.m_130070_(msg.targetId);
+   }
+
+   public static DeployActionPacket decode(FriendlyByteBuf buf) {
+      int ordinal = buf.m_130242_();
+      DeployActionPacket.DeployKind[] kinds = DeployActionPacket.DeployKind.values();
+      DeployActionPacket.DeployKind kind = ordinal >= 0 && ordinal < kinds.length ? kinds[ordinal] : DeployActionPacket.DeployKind.REFRESH;
+      return new DeployActionPacket(kind, buf.m_130277_());
+   }
+
+   public static void handle(DeployActionPacket msg, Supplier<Context> ctx) {
+      Context context = ctx.get();
+      context.enqueueWork(() -> {
+         ServerPlayer player = context.getSender();
+         ConquestMatch match = player != null ? Act0Battlefield.manager().activeContaining(player.m_20148_()) : null;
+         if (player != null && match != null) {
+            try {
+               if (msg.kind == DeployActionPacket.DeployKind.REFRESH) {
+                  match.refreshDeployStatus(player);
+               } else {
+                  match.handleDeployAction(player, msg.kind.id(), msg.targetId);
+               }
+            } catch (Throwable t) {
+               LOGGER.warn("DeployActionPacket handler failed for {}", player.m_36316_().getName(), t);
+            }
+         }
+      });
+      context.setPacketHandled(true);
+   }
+
+   public enum DeployKind {
+      SQUAD("squad"),
+      POINT("point"),
+      BASE("base"),
+      REFRESH("");
+
+      private final String id;
+
+      DeployKind(String id) {
+         this.id = id;
+      }
+
+      public String id() {
+         return this.id;
+      }
+   }
+}

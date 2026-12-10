@@ -1,0 +1,23 @@
+{
+  "block.act0_battlefield.control_point": "据点标记",
+  "item.act0_battlefield.battlefield_terminal": "战地终端",
+  "item.act0_battlefield.ammo_box": "弹药箱",
+  "item.act0_battlefield.medic_box": "医疗箱",
+  "item.act0_battlefield.medic_syringe": "医疗针",
+  "itemGroup.act0_battlefield.main": "ACT0 大战场",
+  "key.categories.act0_battlefield": "ACT0 大战场",
+  "key.act0_battlefield.open_menu": "打开大战场",
+  "key.act0_battlefield.spectate_next": "切换观战队友",
+  "key.act0_battlefield.revive": "救援队友",
+  "death.attack.desertion": "%1$s 逃离了战场",
+  "tooltip.act0_battlefield.battlefield_terminal.desc": "§7战地终端：右键打开大战场界面，加入对局、查看当前战况。",
+  "tooltip.act0_battlefield.battlefield_terminal.use": "§8无需输入命令。管理员布场仍使用 /aew1。",
+  "tooltip.act0_battlefield.control_point.desc": "§7据点标记：管理员用它在一张地图上界定一个§f据点§7的位置。",
+  "tooltip.act0_battlefield.control_point.use": "§8放置后用 /aew1 point 调整半径、高度与名称；生存模式不可破坏。",
+  "tooltip.act0_battlefield.ammo_box.desc": "§7弹药箱：右键朝视线前方部署，为§f3 格内§7的同阵营玩家补给备弹。",
+  "tooltip.act0_battlefield.ammo_box.use": "§8只能在对局中部署；物品不消耗，冷却与箱子存活期等长（§e30 秒§8）。每次补给 §e60 发§8，不超过配装记录的携弹上限。",
+  "tooltip.act0_battlefield.medic_box.desc": "§7医疗箱：右键朝视线前方部署，为§f3 格内§7的同阵营玩家回血。",
+  "tooltip.act0_battlefield.medic_box.use": "§8只能在对局中部署；延迟 §e1.5 秒§8后 §e3 秒§8内回满，治疗中受伤即中断。物品不消耗。",
+  "tooltip.act0_battlefield.medic_syringe.desc": "§7医疗针：对§f倒地的同阵营队友§7使用，以 §e3 倍速§7将其救起。",
+  "tooltip.act0_battlefield.medic_syringe.use": "§8左键或右键点一下队友即可开始，不必按住；需在 §e4 格内§8且朝向对方，完成后冷却 §e2 秒§8。"
+}
