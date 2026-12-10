@@ -8,8 +8,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +26,6 @@ import org.shee33.act0.battlefield.data.BattlefieldData;
 import org.shee33.act0.battlefield.data.PlayerLoadoutStore;
 import org.shee33.act0.battlefield.formation.FormationClassDef;
 import org.shee33.act0.battlefield.formation.SlotOption;
-import org.shee33.act0.battlefield.integration.TaczGunBridge;
 import org.shee33.act0.battlefield.match.MatchFormationSession;
 import org.shee33.act0.battlefield.network.DeployLoadoutDto;
 import org.shee33.act0.battlefield.network.DeploySlotDto;
@@ -243,47 +240,12 @@ public final class BattlefieldLoadoutService {
    }
 
    private static ItemStack stackFor(LoadoutSlot slot, String itemId, int ammo, @Nullable String gunNbt) {
-      if (LoadoutPresetDef.isWeaponSlot(slot)) {
-         ItemStack gun = TaczGunBridge.createGun(itemId);
-         if (gun.isEmpty()) {
-            reportBadEntry(itemId, TaczGunBridge.isAvailable() ? "TaCZ 里没有这把枪，可能是资源包变更后配装未更新" : "服务器未安装 TaCZ，无法发放枪械");
-            return ItemStack.EMPTY;
-         }
-
-         TaczGunBridge.applyGunSnapshot(gun, gunNbt);
-         if (ammo > 0) {
-            TaczGunBridge.setDummyAmmo(gun, ammo);
-         }
-
-         return gun;
-      } else {
-         ItemStack fromSnapshot = restoreFromSnapshot(gunNbt);
-         if (!fromSnapshot.isEmpty()) {
-            return fromSnapshot;
-         } else {
-            ResourceLocation id = ResourceLocation.tryParse(itemId);
-            Item item = id == null ? null : (Item)ForgeRegistries.ITEMS.getValue(id);
-            if (item == null) {
-               reportBadEntry(itemId, "物品注册表里没有这个 ID");
-               return ItemStack.EMPTY;
-            } else {
-               return new ItemStack(item);
-            }
-         }
+      LoadoutStacks.Built built = LoadoutStacks.build(slot, itemId, ammo, gunNbt);
+      if (built.failure() != null) {
+         reportBadEntry(itemId, built.failure());
       }
-   }
 
-   private static ItemStack restoreFromSnapshot(@Nullable String snbt) {
-      if (snbt != null && !snbt.isBlank()) {
-         try {
-            CompoundTag tag = TagParser.parseTag(snbt);
-            return ItemStack.of(tag);
-         } catch (Throwable e) {
-            return ItemStack.EMPTY;
-         }
-      } else {
-         return ItemStack.EMPTY;
-      }
+      return built.stack();
    }
 
    private static void reportNoPreset(ServerPlayer player, @Nullable String arenaKey, Faction faction, SoldierClass soldierClass) {
