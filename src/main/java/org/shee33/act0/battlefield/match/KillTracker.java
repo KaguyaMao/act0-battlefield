@@ -28,6 +28,7 @@ public final class KillTracker {
    private final Map<UUID, UUID> lastKilledBy = new LinkedHashMap<>();
    private final Map<UUID, Map<UUID, Long>> recentHits = new LinkedHashMap<>();
    private boolean firstBlood;
+   private final MatchScore score = new MatchScore();
 
    public KillTracker(Map<UUID, Faction> factionOf, MinecraftServer server, List<CapturePoint> points, List<ControlPointDef> defs) {
       this.factionOf = factionOf;
@@ -47,6 +48,39 @@ public final class KillTracker {
       this.killStreak.remove(id);
       this.lastKilledBy.remove(id);
       this.recentHits.remove(id);
+      this.score.remove(id);
+   }
+
+   public MatchScore score() {
+      return this.score;
+   }
+
+   /** Awards points and shows "+N label" next to the player's crosshair. */
+   public void award(UUID id, MatchScore.Award award) {
+      int total = this.score.award(id, award);
+      ServerPlayer player = this.server.getPlayerList().getPlayer(id);
+      if (player != null) {
+         BattlefieldNetwork.sendScoreEvent(player, award.label(), award.points(), total);
+      }
+   }
+
+   /**
+    * Awards everyone of {@code faction} standing in the zone, e.g. the players present when a
+    * point is captured.
+    *
+    * @param active the match's "on the field" test (online, alive, not downed or redeploying)
+    */
+   public void awardZone(ControlPointDef def, Faction faction, java.util.function.Predicate<UUID> active, MatchScore.Award award) {
+      for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
+         if (e.getValue() != faction || !active.test(e.getKey())) {
+            continue;
+         }
+
+         ServerPlayer player = this.server.getPlayerList().getPlayer(e.getKey());
+         if (player != null && def.contains(player.getX(), player.getY(), player.getZ())) {
+            this.award(e.getKey(), award);
+         }
+      }
    }
 
    public void recordDeath(UUID victimId) {
@@ -75,6 +109,7 @@ public final class KillTracker {
          Faction killerFaction = this.factionOf.get(killerId);
          if (victimFaction != null && killerFaction != null && victimFaction != killerFaction) {
             this.kills.merge(killerId, 1, Integer::sum);
+            this.award(killerId, MatchScore.Award.KILL);
             ServerPlayer killer = this.server.getPlayerList().getPlayer(killerId);
             ServerPlayer victim = this.server.getPlayerList().getPlayer(victimId);
             String killerName = killer != null ? killer.getGameProfile().getName() : "未知";
@@ -130,7 +165,9 @@ public final class KillTracker {
                long now = this.server.getTickCount();
 
                for (Entry<UUID, Long> e : hitsOnVictim.entrySet()) {
-                  if (!e.getKey().equals(killerId) && now - e.getValue() <= 200L) {
+                  // Assist: an enemy of the victim (not the killer) hit it within the last 10 s.
+                  if (!e.getKey().equals(killerId) && now - e.getValue() <= 200L && this.factionOf.get(e.getKey()) == killerFaction) {
+                     this.award(e.getKey(), MatchScore.Award.ASSIST);
                      ServerPlayer assister = this.server.getPlayerList().getPlayer(e.getKey());
                      if (assister != null) {
                         assister.displayClientMessage(Component.literal("§e助攻 " + victimName), true);

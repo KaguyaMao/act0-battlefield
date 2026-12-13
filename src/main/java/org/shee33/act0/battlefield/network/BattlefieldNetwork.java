@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class BattlefieldNetwork {
    /** 29: formation flow, formation loadout, vote and customize packets. 30: formation editor packets. */
-   private static final String PROTOCOL = "30";
+   private static final String PROTOCOL = "31";
    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
       new ResourceLocation("act0_battlefield", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
    );
@@ -332,10 +332,17 @@ public final class BattlefieldNetwork {
          FormationEditorStatePacket::handle,
          Optional.of(NetworkDirection.PLAY_TO_CLIENT)
       );
+      CHANNEL.registerMessage(
+         id++, ScoreEventPacket.class, ScoreEventPacket::encode, ScoreEventPacket::decode, ScoreEventPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+      );
    }
 
    public static void sendFormationEditorState(ServerPlayer player, FormationEditorStateDto state) {
       CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FormationEditorStatePacket(state));
+   }
+
+   public static void sendScoreEvent(ServerPlayer player, String label, int points, int total) {
+      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ScoreEventPacket(label, points, total));
    }
 
    public static void sendFormationEditorDoc(ServerPlayer player, FormationEditorChunk chunk) {

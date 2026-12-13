@@ -49,6 +49,7 @@ import org.shee33.act0.battlefield.data.ControlPointDef;
 import org.shee33.act0.battlefield.deployable.DeployableKind;
 import org.shee33.act0.battlefield.deployable.DeployableService;
 import org.shee33.act0.battlefield.network.BattleResultDto;
+import org.shee33.act0.battlefield.network.BattleTabDto;
 import org.shee33.act0.battlefield.network.BattlefieldNetwork;
 import org.shee33.act0.battlefield.network.BreakthroughHudDto;
 import org.shee33.act0.battlefield.network.BreakthroughPointDto;
@@ -115,6 +116,7 @@ public final class BreakthroughMatch {
    private final Map<UUID, Long> callHelpCooldownUntil = new LinkedHashMap<>();
    private static final int CALL_HELP_COOLDOWN_TICKS = 60;
    private final Map<UUID, Integer> lastHudHash = new LinkedHashMap<>();
+   private final Map<UUID, Integer> lastTabHash = new LinkedHashMap<>();
    private double attackerTickets;
    private int currentSectorIndex;
    private int startCountdownTicks;
@@ -329,6 +331,7 @@ public final class BreakthroughMatch {
       this.pendingDeaths.remove(id);
       this.cancelRevive(id);
       this.lastHudHash.remove(id);
+      this.lastTabHash.remove(id);
       this.callHelpCooldownUntil.remove(id);
       this.squadManager.removeMember(id);
       this.setupNameTagTeams();
@@ -444,6 +447,14 @@ public final class BreakthroughMatch {
                BattlefieldNetwork.sendBreakthroughHud(p, hud);
                this.lastHudHash.put(id, hudHash);
             }
+
+            BattleTabDto tab = this.buildTabFor(p);
+            int tabHash = Objects.hash(tab.alphaTickets(), tab.myFaction(), tab.alpha().hashCode(), tab.bravo().hashCode(), tab.alphaName(), tab.bravoName());
+            Integer prevTabHash = this.lastTabHash.get(id);
+            if (prevTabHash == null || prevTabHash != tabHash) {
+               BattlefieldNetwork.sendBattleTab(p, tab);
+               this.lastTabHash.put(id, tabHash);
+            }
          }
       }
    }
@@ -510,6 +521,7 @@ public final class BreakthroughMatch {
                   if (owner != null) {
                      this.sendCapturePointEvent(pointId, CapturePointEventPacket.Kind.CAPTURED_NEW, factionCode(owner));
                      this.rewardAttackOrder(pointId, owner);
+                     this.killTracker.awardZone(def, owner, this::isOnField, MatchScore.Award.CAPTURE);
                      Vec3 fxPos = def.zone().getCenter();
                      BattlefieldFx.captureBurst(this.level, fxPos.x, fxPos.y, fxPos.z, owner);
                   }
@@ -1187,6 +1199,7 @@ public final class BreakthroughMatch {
                target.displayClientMessage(Component.literal("§a已被救起"), true);
                BattlefieldNetwork.sendRevivedFeedback(target, reviver.getGameProfile().getName());
                reviver.sendSystemMessage(Component.literal("§a你救起了 " + target.getGameProfile().getName()));
+               this.killTracker.award(reviverId, MatchScore.Award.REVIVE);
                reviver.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.8F, 1.2F);
                target.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.8F, 1.2F);
                if (holdsSyringe(reviver)) {
@@ -1610,6 +1623,48 @@ public final class BreakthroughMatch {
       );
    }
 
+   /** True for members on the field: online here, alive, not spectating (redeploying) and not downed. */
+   private boolean isOnField(UUID id) {
+      ServerPlayer p = this.player(id);
+      return p != null && p.level() == this.level && p.isAlive() && !p.isSpectator() && !this.downedUntil.containsKey(id);
+   }
+
+   /** Scoreboard for one viewer; the defenders have no tickets in Breakthrough (sent as -1). */
+   private BattleTabDto buildTabFor(ServerPlayer viewer) {
+      List<TabEntryDto> alpha = new ArrayList<>();
+      List<TabEntryDto> bravo = new ArrayList<>();
+      for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
+         UUID id = e.getKey();
+         ServerPlayer p = this.player(id);
+         String name = p != null ? p.getGameProfile().getName() : id.toString().substring(0, 8);
+         int state = p == null ? 2 : (this.downedUntil.containsKey(id) ? 3 : (p.isSpectator() ? 1 : 0));
+         int ping = p != null ? p.latency : -1;
+         int squad = displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0));
+         TabEntryDto dto = new TabEntryDto(
+            name, factionCode(e.getValue()), this.killTracker.killsOf(id), this.killTracker.deathsOf(id), ping, state, squad, this.killTracker.score().scoreOf(id), this.killTracker.score().assistsOf(id)
+         );
+         if (e.getValue() == Faction.ALPHA) {
+            alpha.add(dto);
+         } else {
+            bravo.add(dto);
+         }
+      }
+
+      alpha.sort(TabEntryDto.BY_SCORE);
+      bravo.sort(TabEntryDto.BY_SCORE);
+      return new BattleTabDto(
+         factionCode(this.factionOf.get(viewer.getUUID())),
+         this.displayTickets(Faction.ALPHA),
+         -1,
+         this.factionName(Faction.ALPHA),
+         this.factionName(Faction.BRAVO),
+         alpha,
+         bravo,
+         "突破",
+         this.arenaKey
+      );
+   }
+
    private BattleResultDto buildResultFor(ServerPlayer viewer, Faction winner) {
       List<TabEntryDto> entries = new ArrayList<>();
 
@@ -1626,12 +1681,14 @@ public final class BreakthroughMatch {
                this.killTracker.deathsOf(id),
                ping,
                p == null ? 2 : (this.downedUntil.containsKey(id) ? 3 : 0),
-               displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0))
+               displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0)),
+               this.killTracker.score().scoreOf(id),
+               this.killTracker.score().assistsOf(id)
             )
          );
       }
 
-      entries.sort(Comparator.comparingInt(TabEntryDto::kills).reversed().thenComparingInt(TabEntryDto::deaths).thenComparing(TabEntryDto::name));
+      entries.sort(TabEntryDto.BY_SCORE);
       UUID viewerId = viewer.getUUID();
       return new BattleResultDto(
          factionCode(winner),

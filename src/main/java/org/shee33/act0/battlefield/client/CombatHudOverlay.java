@@ -64,6 +64,7 @@ public final class CombatHudOverlay {
             }
 
             renderHitMarker(gg, now);
+            ClientScoreTicker.render(gg, font);
             float[] shake = CombatFeedbackAnimator.shakeOffset(now);
             gg.pose().pushPose();
             gg.pose().translate(shake[0], shake[1], 0.0F);

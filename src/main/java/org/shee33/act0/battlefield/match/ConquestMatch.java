@@ -472,6 +472,7 @@ public final class ConquestMatch {
                this.playToAll((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value(), 1.0F);
                this.actionBarNear(point.displayName(), def, this.coloredFaction(owner) + " §a已控制 " + point.displayName());
                this.rewardAttackOrder(this.defs.get(i).pointId(), owner);
+               this.killTracker.awardZone(def, owner, id -> this.holdingPlayer(id) != null, MatchScore.Award.CAPTURE);
                CapturePointEventPacket.Kind kind = ownerBeforeTick == null
                   ? CapturePointEventPacket.Kind.CAPTURED_NEW
                   : CapturePointEventPacket.Kind.CAPTURED_RECOVERED;
@@ -1011,12 +1012,14 @@ public final class ConquestMatch {
                this.killTracker.deathsOf(id),
                ping,
                p == null ? 2 : (this.downedUntil.containsKey(id) ? 3 : 0),
-               displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0))
+               displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0)),
+               this.killTracker.score().scoreOf(id),
+               this.killTracker.score().assistsOf(id)
             )
          );
       }
 
-      entries.sort(Comparator.comparingInt(TabEntryDto::kills).reversed().thenComparingInt(TabEntryDto::deaths).thenComparing(TabEntryDto::name));
+      entries.sort(TabEntryDto.BY_SCORE);
       UUID viewerId = viewer.getUUID();
       String topCapturer = "";
       int topCapturerTime = 0;
@@ -1375,7 +1378,9 @@ public final class ConquestMatch {
          int state = p == null ? 2 : (this.downedUntil.containsKey(id) ? 3 : (!p.isSpectator() && !this.redeployService.isRedeploying(id) ? 0 : 1));
          int ping = p != null ? p.latency : -1;
          int sq = displaySquad(this.squadManager.getSquadOf().getOrDefault(id, 0));
-         TabEntryDto dto = new TabEntryDto(name, factionCode(e.getValue()), this.killTracker.killsOf(id), this.killTracker.deathsOf(id), ping, state, sq);
+         TabEntryDto dto = new TabEntryDto(
+            name, factionCode(e.getValue()), this.killTracker.killsOf(id), this.killTracker.deathsOf(id), ping, state, sq, this.killTracker.score().scoreOf(id), this.killTracker.score().assistsOf(id)
+         );
          if (e.getValue() == Faction.ALPHA) {
             alpha.add(dto);
          } else {
@@ -1383,12 +1388,8 @@ public final class ConquestMatch {
          }
       }
 
-      Comparator<TabEntryDto> order = Comparator.comparingInt(TabEntryDto::kills)
-         .reversed()
-         .thenComparingInt(TabEntryDto::deaths)
-         .thenComparing(TabEntryDto::name);
-      alpha.sort(order);
-      bravo.sort(order);
+      alpha.sort(TabEntryDto.BY_SCORE);
+      bravo.sort(TabEntryDto.BY_SCORE);
       return new BattleTabDto(
          factionCode(this.factionOf.get(viewer.getUUID())),
          this.tickets.displayTickets(Faction.ALPHA),
@@ -1396,7 +1397,9 @@ public final class ConquestMatch {
          this.factionName(Faction.ALPHA),
          this.factionName(Faction.BRAVO),
          alpha,
-         bravo
+         bravo,
+         "征服",
+         this.arenaKey
       );
    }
 
@@ -1810,6 +1813,7 @@ public final class ConquestMatch {
                target.displayClientMessage(Component.literal("§a已被救起"), true);
                BattlefieldNetwork.sendRevivedFeedback(target, reviver.getGameProfile().getName());
                reviver.sendSystemMessage(Component.literal("§a你救起了 " + target.getGameProfile().getName()));
+               this.killTracker.award(reviverId, MatchScore.Award.REVIVE);
                reviver.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.8F, 1.2F);
                target.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.8F, 1.2F);
                if (holdsSyringe(reviver)) {
