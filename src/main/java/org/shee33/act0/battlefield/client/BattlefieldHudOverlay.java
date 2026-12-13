@@ -307,7 +307,8 @@ public final class BattlefieldHudOverlay {
    private static final int POINT_DIAMETER = 18;
    private static final int POINT_GAP = 8;
 
-   private static void renderKillFeed(GuiGraphics gg, Font font, int myFaction) {
+   /** Kill feed, top-right (BF4); also drawn by the Breakthrough HUD. */
+   static void renderKillFeed(GuiGraphics gg, Font font, int myFaction) {
       int xRight = gg.guiWidth() - 12;
       int y = 34;
 

@@ -47,6 +47,8 @@ public final class BreakthroughHudOverlay {
             renderFrontSweep(gg, now);
             renderFinalBanner(gg, font, now);
             renderCapturePointBanner(gg, font, hud);
+            // The server sends the kill feed in Breakthrough too, but only the Conquest HUD drew it.
+            BattlefieldHudOverlay.renderKillFeed(gg, font, ClientPlayerFaction.code());
             BattlefieldHudOverlay.renderDeployConfirmFx(gg, font);
             BattlefieldHudOverlay.renderDeploySpawnFx(gg, font);
             BattlefieldHudOverlay.renderMatchStartFx(gg);
