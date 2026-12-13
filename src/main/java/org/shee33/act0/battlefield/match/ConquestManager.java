@@ -683,6 +683,12 @@ public final class ConquestManager {
       ConquestMatch match = this.activeContaining(spotter.getUUID());
       if (match != null) {
          match.spotEnemy(spotter, targetId);
+         return;
+      }
+
+      BreakthroughMatch breakthrough = Act0Battlefield.BREAKTHROUGH_MANAGER.activeContaining(spotter.getUUID());
+      if (breakthrough != null) {
+         breakthrough.spotEnemy(spotter, targetId);
       }
    }
 

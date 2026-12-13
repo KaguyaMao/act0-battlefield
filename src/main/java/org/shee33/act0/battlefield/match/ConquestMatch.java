@@ -83,6 +83,7 @@ public final class ConquestMatch {
    private final List<CapturePoint> points;
    private static final double PING_MAX_RANGE = 256.0;
    private final Map<UUID, Faction> factionOf = new LinkedHashMap<>();
+   private final PingGate pings = new PingGate();
    private final SquadManager squadManager;
    private final KillTracker killTracker;
    private final RedeployService redeployService;
@@ -670,9 +671,7 @@ public final class ConquestMatch {
    public void broadcastPing(ServerPlayer from, double x, double z) {
       UUID id = from.getUUID();
       if (this.factionOf.containsKey(id)) {
-         double dx = x - from.getX();
-         double dz = z - from.getZ();
-         if (!(dx * dx + dz * dz > 65536.0)) {
+         if (this.pings.allow(from, x, z, this.server.getTickCount())) {
             for (UUID mateId : this.factionOf.keySet()) {
                if (mateId.equals(id) || this.squadManager.isSameSquad(id, mateId)) {
                   ServerPlayer mate = this.player(mateId);
@@ -1175,7 +1174,8 @@ public final class ConquestMatch {
                      ServerPlayer target = this.player(targetId);
                      if (this.shouldShowFriendlyGlow(viewer, target)) {
                         shouldKeep.add(targetId);
-                        if (active.add(targetId)) {
+                        // Also re-show when the shown entity was replaced (respawn) or the glow was dropped.
+                        if (active.add(targetId) || !GlowSync.isShown(viewer, target)) {
                            GlowSync.showGlowTo(viewer, target);
                         }
                      } else if (active.remove(targetId) && target != null) {

@@ -84,6 +84,8 @@ public final class BreakthroughMatch {
    private final Map<Integer, Integer> pointSectorIndex = new LinkedHashMap<>();
    private static final double PING_MAX_RANGE = 256.0;
    private final Map<UUID, Faction> factionOf = new LinkedHashMap<>();
+   private final PingGate pings = new PingGate();
+   private final SpotTracker spots = new SpotTracker(this.factionOf, this::player);
    private final SquadManager squadManager;
    private final KillTracker killTracker;
    private final RedeployService redeployService;
@@ -406,6 +408,7 @@ public final class BreakthroughMatch {
                this.tickEscapeBoundary();
                this.tickDownedPlayers();
                this.tickRevives();
+               this.spots.tick(this.server.getTickCount());
                this.deployables.tick(this.level, this.server.getTickCount(), this::sameFaction, this.downedUntil::containsKey);
                if (!this.ended) {
                   if (++this.hudAccum >= this.hudInterval) {
@@ -744,7 +747,8 @@ public final class BreakthroughMatch {
                      ServerPlayer target = this.player(targetId);
                      if (this.shouldShowFriendlyGlow(viewer, target)) {
                         shouldKeep.add(targetId);
-                        if (active.add(targetId)) {
+                        // Also re-show when the shown entity was replaced (respawn) or the glow was dropped.
+                        if (active.add(targetId) || !GlowSync.isShown(viewer, target)) {
                            GlowSync.showGlowTo(viewer, target);
                         }
                      } else if (active.remove(targetId) && target != null) {
@@ -939,12 +943,14 @@ public final class BreakthroughMatch {
       }
    }
 
+   public void spotEnemy(ServerPlayer spotter, int targetEntityId) {
+      this.spots.spot(spotter, targetEntityId, this.level, this.server.getTickCount());
+   }
+
    public void broadcastPing(ServerPlayer from, double x, double z) {
       UUID id = from.getUUID();
       if (this.factionOf.containsKey(id)) {
-         double dx = x - from.getX();
-         double dz = z - from.getZ();
-         if (!(dx * dx + dz * dz > 65536.0)) {
+         if (this.pings.allow(from, x, z, this.server.getTickCount())) {
             for (UUID mateId : this.factionOf.keySet()) {
                if (mateId.equals(id) || this.squadManager.isSameSquad(id, mateId)) {
                   ServerPlayer mate = this.player(mateId);
@@ -1525,6 +1531,7 @@ public final class BreakthroughMatch {
          this.revivingHeartbeat.clear();
          this.callHelpCooldownUntil.clear();
          this.killTracker.clearTransient();
+         this.spots.clear();
          this.defendNotificationCooldown.clear();
          this.lastCaptureStatus.clear();
          this.lastHudHash.clear();
@@ -1571,6 +1578,7 @@ public final class BreakthroughMatch {
          this.revivingHeartbeat.clear();
          this.callHelpCooldownUntil.clear();
          this.killTracker.clearTransient();
+         this.spots.clear();
          this.defendNotificationCooldown.clear();
          this.lastCaptureStatus.clear();
          this.lastHudHash.clear();

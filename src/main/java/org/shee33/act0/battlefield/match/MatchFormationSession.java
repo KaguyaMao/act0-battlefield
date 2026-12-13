@@ -65,6 +65,8 @@ public final class MatchFormationSession {
    private final long seed;
    private final Map<UUID, String> classOf = new LinkedHashMap<>();
    private FlowStep step;
+   /** A vote changed the tallies since the last broadcast. */
+   private boolean flowDirty;
    private int lastBroadcastSecond = -1;
    private boolean decisionHandled;
    private boolean closed;
@@ -230,8 +232,9 @@ public final class MatchFormationSession {
       }
 
       int second = this.flow.remainingSeconds();
-      if (stageChanged || second != this.lastBroadcastSecond) {
+      if (stageChanged || second != this.lastBroadcastSecond || this.flowDirty) {
          this.lastBroadcastSecond = second;
+         this.flowDirty = false;
          this.broadcastFlow();
       }
 
@@ -274,7 +277,8 @@ public final class MatchFormationSession {
          return;
       }
 
-      this.broadcastFlow();
+      // Broadcast from tick(): one flow update per tick however many votes arrive.
+      this.flowDirty = true;
    }
 
    private void checkEveryoneVoted() {
