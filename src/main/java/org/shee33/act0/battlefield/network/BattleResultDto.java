@@ -17,10 +17,12 @@ public record BattleResultDto(
    String topCapturer,
    int topCapturerTime,
    String bestSquad,
-   int bestSquadKills,
+   int bestSquadScore,
    int matchSeconds,
    int sectorsCaptured,
-   int totalSectors
+   int totalSectors,
+   String modeLabel,
+   String mapLabel
 ) {
    private static final int MAX_LIST_ENTRIES = 256;
 
@@ -42,10 +44,12 @@ public record BattleResultDto(
       buf.writeUtf(this.topCapturer);
       buf.writeVarInt(this.topCapturerTime);
       buf.writeUtf(this.bestSquad);
-      buf.writeVarInt(this.bestSquadKills);
+      buf.writeVarInt(this.bestSquadScore);
       buf.writeVarInt(this.matchSeconds);
       buf.writeVarInt(this.sectorsCaptured);
       buf.writeVarInt(this.totalSectors);
+      buf.writeUtf(this.modeLabel, 16);
+      buf.writeUtf(this.mapLabel, 64);
    }
 
    public static BattleResultDto decode(FriendlyByteBuf buf) {
@@ -71,8 +75,9 @@ public record BattleResultDto(
       int matchSeconds = buf.readVarInt();
       int sectorsCaptured = buf.readVarInt();
       int totalSectors = buf.readVarInt();
+      String modeLabel = buf.readUtf(16);
+      String mapLabel = buf.readUtf(64);
       return new BattleResultDto(
-         winner, mine, alpha, bravo, alphaName, bravoName, myKills, myDeaths, entries, tc, tct, bs, bsk, matchSeconds, sectorsCaptured, totalSectors
-      );
+         winner, mine, alpha, bravo, alphaName, bravoName, myKills, myDeaths, entries, tc, tct, bs, bsk, matchSeconds, sectorsCaptured, totalSectors, modeLabel, mapLabel);
    }
 }

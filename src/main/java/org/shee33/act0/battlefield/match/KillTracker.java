@@ -51,6 +51,28 @@ public final class KillTracker {
       this.score.remove(id);
    }
 
+   /** Squad with the highest summed score, BF4's "ace squad"; squad id 0 when nobody scored. */
+   public record BestSquad(int squadId, int score) {
+   }
+
+   public BestSquad bestSquad(Map<Integer, ? extends java.util.Collection<UUID>> squads) {
+      int bestId = 0;
+      int bestScore = 0;
+      for (Entry<Integer, ? extends java.util.Collection<UUID>> e : squads.entrySet()) {
+         int total = 0;
+         for (UUID id : e.getValue()) {
+            total += this.score.scoreOf(id);
+         }
+
+         if (total > bestScore) {
+            bestScore = total;
+            bestId = e.getKey();
+         }
+      }
+
+      return new BestSquad(bestId, bestScore);
+   }
+
    public MatchScore score() {
       return this.score;
    }

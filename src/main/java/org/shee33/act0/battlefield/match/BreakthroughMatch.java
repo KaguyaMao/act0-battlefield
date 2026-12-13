@@ -1690,6 +1690,7 @@ public final class BreakthroughMatch {
 
       entries.sort(TabEntryDto.BY_SCORE);
       UUID viewerId = viewer.getUUID();
+      KillTracker.BestSquad best = this.killTracker.bestSquad(this.squadManager.getSquads());
       return new BattleResultDto(
          factionCode(winner),
          factionCode(this.factionOf.get(viewerId)),
@@ -1702,11 +1703,13 @@ public final class BreakthroughMatch {
          entries,
          "",
          0,
-         "",
-         0,
+         best.squadId() > 0 ? "第" + displaySquad(best.squadId()) + "小队" : "",
+         best.score(),
          this.elapsedSeconds(),
          this.currentSectorIndex,
-         this.sectors.size()
+         this.sectors.size(),
+         "突破",
+         this.arenaKey
       );
    }
 

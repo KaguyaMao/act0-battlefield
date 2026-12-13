@@ -1032,17 +1032,9 @@ public final class ConquestMatch {
          }
       }
 
-      int bestSquadKills = 0;
-      int bestSquadId = 0;
-
-      for (Entry<Integer, LinkedHashSet<UUID>> e : this.squadManager.getSquads().entrySet()) {
-         int total = e.getValue().stream().mapToInt(id -> this.killTracker.killsOf(id)).sum();
-         if (total > bestSquadKills) {
-            bestSquadKills = total;
-            bestSquadId = e.getKey();
-         }
-      }
-
+      KillTracker.BestSquad best = this.killTracker.bestSquad(this.squadManager.getSquads());
+      int bestSquadId = best.squadId();
+      int bestSquadScore = best.score();
       String bestSquad = bestSquadId > 0 ? "第" + displaySquad(bestSquadId) + "小队" : "";
       return new BattleResultDto(
          factionCode(winner),
@@ -1057,10 +1049,12 @@ public final class ConquestMatch {
          topCapturer,
          topCapturerTime / 20,
          bestSquad,
-         bestSquadKills,
+         bestSquadScore,
          this.elapsedSeconds(),
          0,
-         0
+         0,
+         "征服",
+         this.arenaKey
       );
    }
 

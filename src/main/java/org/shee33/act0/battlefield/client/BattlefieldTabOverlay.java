@@ -56,7 +56,7 @@ public final class BattlefieldTabOverlay {
       render(gg, font, tab, mc.player.getGameProfile().getName());
    }
 
-   static void render(GuiGraphics gg, Font font, BattleTabDto tab, String selfName) {
+   public static void render(GuiGraphics gg, Font font, BattleTabDto tab, String selfName) {
       ScoreboardLayout.Board board = ScoreboardLayout.board(gg.guiWidth(), gg.guiHeight());
       boolean bravoIsMine = tab.myFaction() == 2;
       // The viewer's side is always on the left, as in BF4.

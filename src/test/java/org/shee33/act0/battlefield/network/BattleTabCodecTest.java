@@ -30,4 +30,15 @@ class BattleTabCodecTest {
       rows.sort(TabEntryDto.BY_SCORE);
       assertEquals(List.of("a", "b", "c", "d"), rows.stream().map(TabEntryDto::name).toList());
    }
+
+   @Test
+   void resultRoundTripsWithLabelsAndBestSquadScore() {
+      BattleResultDto result = new BattleResultDto(
+         1, 2, 120, 0, "甲", "乙", 4, 2, List.of(row("a", 4, 2, 600), row("b", 1, 3, 150)), "a", 95, "第2小队", 750, 812, 0, 0, "征服", "雪原"
+      );
+      FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+      result.encode(buf);
+      assertEquals(result, BattleResultDto.decode(buf));
+      assertEquals(0, buf.readableBytes());
+   }
 }
