@@ -21,7 +21,7 @@ import org.shee33.act0.battlefield.network.LoadoutSelectClassPacket;
  * current class expanded into its slot loadout, and a customize button. Replaces the legacy class
  * chips and preset bar while the viewer's side fields a formation.
  *
- * <p>Static like {@link DeployClassBar}: the deploy screen renders it, then forwards clicks.
+ * <p>Static, like {@link LegacyKitColumn}: the deploy screen renders it, then forwards clicks.
  */
 public final class FormationKitColumn {
    public static final int MIN_WIDTH = 150;

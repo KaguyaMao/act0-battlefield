@@ -1,5 +1,8 @@
 package org.shee33.act0.battlefield.client.screen;
 
+import org.shee33.act0.battlefield.network.DeployStatusDto;
+import org.shee33.act0.battlefield.client.ClientDeployStatus;
+import org.shee33.act0.battlefield.client.ClientPlayerFaction;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -43,9 +46,22 @@ public final class BattlefieldLoadoutScreen extends Screen {
    private final List<BattlefieldLoadoutScreen.Hit> hits = new ArrayList<>();
    private int mapTabFirst;
    private String factionTab = "ALPHA";
+   /** Screen to return to (the deploy screen), or null to return to the game. */
+   @Nullable
+   private final Screen parent;
 
    public BattlefieldLoadoutScreen() {
+      this(null);
+   }
+
+   public BattlefieldLoadoutScreen(@Nullable Screen parent) {
       super(Component.literal("配装"));
+      this.parent = parent;
+      // Open on the player's own side; it used to always open on ALPHA.
+      String mine = ClientPlayerFaction.id();
+      if (mine != null) {
+         this.factionTab = mine;
+      }
    }
 
    protected void init() {
@@ -292,7 +308,9 @@ public final class BattlefieldLoadoutScreen extends Screen {
    }
 
    public void onClose() {
-      Minecraft.getInstance().setScreen(null);
+      DeployStatusDto status = ClientDeployStatus.status();
+      boolean deployOpen = status != null && status.active();
+      Minecraft.getInstance().setScreen(this.parent instanceof BattlefieldDeployScreen && deployOpen ? this.parent : null);
    }
 
    public boolean isPauseScreen() {

@@ -7,11 +7,10 @@ import net.minecraft.network.chat.Component;
 import org.shee33.act0.battlefield.client.BattlefieldKeyMappings;
 import org.shee33.act0.battlefield.client.ClientDeployStatus;
 import org.shee33.act0.battlefield.client.ClientSquadSpectate;
-import org.shee33.act0.battlefield.client.DeployClassBar;
 import org.shee33.act0.battlefield.client.DeployConfirmFx;
 import org.shee33.act0.battlefield.client.DeployMapPanel;
 import org.shee33.act0.battlefield.client.DeployModeLabel;
-import org.shee33.act0.battlefield.client.DeployPresetDropdown;
+import org.shee33.act0.battlefield.client.LegacyKitColumn;
 import org.shee33.act0.battlefield.client.ClientFormationFlow;
 import org.shee33.act0.battlefield.client.ClientFormationLoadout;
 import org.shee33.act0.battlefield.client.FormationFlowLine;
@@ -39,7 +38,6 @@ public final class BattlefieldDeployScreen extends Screen {
    public BattlefieldDeployScreen() {
       super(Component.literal("部署"));
       DeployMapPanel.onOpened();
-      DeployPresetDropdown.onOpened();
       DeployModeLabel.onOpened();
    }
 
@@ -60,37 +58,25 @@ public final class BattlefieldDeployScreen extends Screen {
          FormationFlowLine.renderCentered(gg, this.font, this.width / 2, 10, FlowStep.byOrdinal(flow.flowStep()));
       }
 
-      if (FormationKitColumn.isActive()) {
-         this.renderFormationLayout(gg, st, ready, mouseX, mouseY);
-         return;
-      }
-
-      int barTopY = this.height - 26 - 6 - DeployPresetDropdown.barHeight();
-      int classBarTopY = barTopY - DeployClassBar.barHeight();
-      int mapX = 10;
-      int mapY = 36;
-      int mapW = Math.max(160, this.width - 208 - mapX - 8);
-      int mapH = Math.max(120, classBarTopY - mapY - 6);
-      DeployMapPanel.render(gg, this.font, st, mapX, mapY, mapW, mapH, mouseX, mouseY);
-      int sideX = this.width - 208;
-      DeployMapPanel.renderCard(gg, this.font, sideX, mapY, 200);
-      String hint = ready > 0 ? "§7点击/悬停地图选点，倒计时结束后部署 · R 刷新" : "§f点击地图标记或按 Enter 部署 · R 刷新";
-      gg.fill(0, this.height - 26, this.width, this.height, -2013265920);
-      gg.drawString(this.font, hint, this.width / 2 - this.font.width(hint) / 2, this.height - 18, -1, false);
-      this.renderSpectateFade(gg);
-      DeployClassBar.render(gg, this.font, this.width, classBarTopY, mouseX, mouseY);
-      DeployPresetDropdown.render(gg, this.font, this.width, barTopY + DeployPresetDropdown.barHeight(), mouseX, mouseY);
+      this.renderBf4Layout(gg, st, ready, mouseX, mouseY);
    }
 
    /**
-    * BF4 layout for formation matches: kit column on the left, map in the middle, spawn card and
-    * deploy button on the right. Legacy class chips and the preset bar are not shown.
+    * BF4 layout: kit column on the left (formation classes, or the four classes with the map's
+    * presets when the map has no formation), map in the middle, spawn card and deploy button on
+    * the right, key hints at the bottom.
     */
-   private void renderFormationLayout(GuiGraphics gg, DeployStatusDto st, int ready, int mouseX, int mouseY) {
+   private void renderBf4Layout(GuiGraphics gg, DeployStatusDto st, int ready, int mouseX, int mouseY) {
       int top = 36;
       int bottom = this.height - 26 - 6;
+      boolean formation = FormationKitColumn.isActive();
       int kitW = FormationKitColumn.widthFor(this.width);
-      FormationKitColumn.render(gg, this.font, 8, top, kitW, bottom - top, mouseX, mouseY);
+      if (formation) {
+         FormationKitColumn.render(gg, this.font, 8, top, kitW, bottom - top, mouseX, mouseY);
+      } else {
+         LegacyKitColumn.render(gg, this.font, 8, top, kitW, bottom - top, mouseX, mouseY);
+      }
+
       int mapX = 8 + kitW + 6;
       int sideX = this.width - 208;
       int mapW = Math.max(120, sideX - mapX - 8);
@@ -108,7 +94,7 @@ public final class BattlefieldDeployScreen extends Screen {
       int hintY = this.height - 19;
       int x = 10;
       x += Bf4Style.keyHint(gg, this.font, x, hintY, "Enter", "部署") + 12;
-      x += Bf4Style.keyHint(gg, this.font, x, hintY, "C", "自定义配装") + 12;
+      x += Bf4Style.keyHint(gg, this.font, x, hintY, "C", formation ? "自定义配装" : "配装预设") + 12;
       x += Bf4Style.keyHint(gg, this.font, x, hintY, "R", "刷新") + 12;
       String mapHint = "点击地图标记选择部署点";
       if (x + this.font.width(mapHint) < this.width - 10) {
@@ -116,7 +102,13 @@ public final class BattlefieldDeployScreen extends Screen {
       }
 
       this.renderSpectateFade(gg);
-      FormationKitColumn.renderTooltip(gg, this.font, mouseX, mouseY);
+      if (formation) {
+         FormationKitColumn.renderTooltip(gg, this.font, mouseX, mouseY);
+      }
+   }
+
+   private void openLegacyLoadouts() {
+      this.minecraft.setScreen(new BattlefieldLoadoutScreen(this));
    }
 
    private void openCustomize(String classId, String slotId) {
@@ -190,21 +182,22 @@ public final class BattlefieldDeployScreen extends Screen {
          if (click.consumed()) {
             return true;
          }
+      } else if (button == 0) {
+         LegacyKitColumn.Click click = LegacyKitColumn.handleClick(mouseX, mouseY);
+         if (click == LegacyKitColumn.Click.OPEN_LOADOUTS) {
+            this.openLegacyLoadouts();
+            return true;
+         }
 
-         int[] b = this.deployButton;
-         if (mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3]) {
-            this.deploySelected();
+         if (click == LegacyKitColumn.Click.CONSUMED) {
             return true;
          }
       }
 
       if (button == 0) {
-         if (!FormationKitColumn.isActive() && DeployClassBar.handleClick(mouseX, mouseY)) {
-            DeployPresetDropdown.close();
-            return true;
-         }
-
-         if (!FormationKitColumn.isActive() && DeployPresetDropdown.handleClick(mouseX, mouseY, button)) {
+         int[] b = this.deployButton;
+         if (mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3]) {
+            this.deploySelected();
             return true;
          }
 
@@ -224,15 +217,7 @@ public final class BattlefieldDeployScreen extends Screen {
       return super.mouseClicked(mouseX, mouseY, button);
    }
 
-   public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-      return !FormationKitColumn.isActive() && DeployPresetDropdown.handleScroll(scrollDelta) ? true : super.mouseScrolled(mouseX, mouseY, scrollDelta);
-   }
-
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-      if (keyCode == 256 && DeployPresetDropdown.handleEscape()) {
-         return true;
-      }
-
       if (BattlefieldKeyMappings.SPECTATE_NEXT.matches(keyCode, scanCode)) {
          DeployStatusDto current = ClientDeployStatus.status();
          if (current != null) {
@@ -245,9 +230,14 @@ public final class BattlefieldDeployScreen extends Screen {
 
          return true;
       } else {
-         if (keyCode == GLFW.GLFW_KEY_C && FormationKitColumn.isActive()) {
-            FormationLoadoutDto loadout = ClientFormationLoadout.current();
-            this.openCustomize(loadout == null ? null : loadout.selectedClassId(), null);
+         if (keyCode == GLFW.GLFW_KEY_C) {
+            if (FormationKitColumn.isActive()) {
+               FormationLoadoutDto loadout = ClientFormationLoadout.current();
+               this.openCustomize(loadout == null ? null : loadout.selectedClassId(), null);
+            } else {
+               this.openLegacyLoadouts();
+            }
+
             return true;
          }
 
@@ -292,7 +282,6 @@ public final class BattlefieldDeployScreen extends Screen {
    public void removed() {
       ClientSquadSpectate.clear();
       DeployMapPanel.onClosed();
-      DeployPresetDropdown.onClosed();
       DeployModeLabel.onClosed();
       super.removed();
    }
