@@ -106,9 +106,7 @@ public final class ConquestMatch {
    private final Map<UUID, Integer> lastRosterHash = new LinkedHashMap<>();
    private static final double REVIVE_VIEW_DOT = 0.5;
    private static final int REVIVE_HEARTBEAT_TIMEOUT_TICKS = 10;
-   private final Map<UUID, Long> spottedUntil = new LinkedHashMap<>();
-   private final Map<UUID, Long> spotFirstTick = new LinkedHashMap<>();
-   private final Map<UUID, Long> lastSpotTick = new LinkedHashMap<>();
+   private final SpotTracker spots = new SpotTracker(this.factionOf, this::player);
    private static final long SPOT_DURATION_TICKS = 100L;
    private static final long SPOT_MIN_INTERVAL_TICKS = 4L;
    private final Map<UUID, Integer> captureTime = new LinkedHashMap<>();
@@ -390,7 +388,7 @@ public final class ConquestMatch {
                this.tickDownedPlayers();
                this.tickRevives();
                this.deployables.tick(this.level, this.server.getTickCount(), this::sameFaction, this.downedUntil::containsKey);
-               this.tickSpotted();
+               this.spots.tick(this.server.getTickCount());
                if (!this.ended) {
                   if (++this.hudAccum >= this.hudInterval) {
                      this.hudAccum = 0;
@@ -865,9 +863,7 @@ public final class ConquestMatch {
          this.revivingStarted.clear();
          this.revivingHeartbeat.clear();
          this.killTracker.clearTransient();
-         this.spottedUntil.clear();
-         this.spotFirstTick.clear();
-         this.lastSpotTick.clear();
+         this.spots.clear();
          this.captureTime.clear();
          this.callHelpCooldownUntil.clear();
          this.defendNotificationCooldown.clear();
@@ -1101,9 +1097,7 @@ public final class ConquestMatch {
          this.revivingStarted.clear();
          this.revivingHeartbeat.clear();
          this.killTracker.clearTransient();
-         this.spottedUntil.clear();
-         this.spotFirstTick.clear();
-         this.lastSpotTick.clear();
+         this.spots.clear();
          this.captureTime.clear();
          this.callHelpCooldownUntil.clear();
          this.defendNotificationCooldown.clear();
@@ -2086,57 +2080,7 @@ public final class ConquestMatch {
    }
 
    public void spotEnemy(ServerPlayer spotter, int targetEntityId) {
-      if (spotter != null) {
-         long now = this.server.getTickCount();
-         Long lastTick = this.lastSpotTick.get(spotter.getUUID());
-         if (lastTick == null || now - lastTick >= 4L) {
-            Faction spotterFaction = this.factionOf.get(spotter.getUUID());
-            if (spotterFaction != null) {
-               if (this.level.getEntity(targetEntityId) instanceof ServerPlayer enemy && enemy != spotter) {
-                  Faction enemyFaction = this.factionOf.get(enemy.getUUID());
-                  if (enemyFaction != null && enemyFaction != spotterFaction) {
-                     this.lastSpotTick.put(spotter.getUUID(), now);
-                     UUID targetUuid = enemy.getUUID();
-                     long firstTick = this.spotFirstTick.computeIfAbsent(targetUuid, ignored -> now);
-                     this.spottedUntil.put(targetUuid, firstTick + 100L);
-
-                     for (UUID mateId : this.factionOf.keySet()) {
-                        if (this.factionOf.get(mateId) == spotterFaction) {
-                           ServerPlayer mate = this.player(mateId);
-                           if (mate != null) {
-                              GlowSync.showGlowTo(mate, enemy);
-                           }
-                        }
-                     }
-
-                     spotter.displayClientMessage(Component.literal("§e已标记敌人 §c" + enemy.getGameProfile().getName()), true);
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   private void tickSpotted() {
-      if (!this.spottedUntil.isEmpty()) {
-         long now = this.server.getTickCount();
-         List<UUID> expired = new ArrayList<>();
-
-         for (Entry<UUID, Long> e : this.spottedUntil.entrySet()) {
-            if (now >= e.getValue()) {
-               expired.add(e.getKey());
-            }
-         }
-
-         for (UUID id : expired) {
-            this.spottedUntil.remove(id);
-            this.spotFirstTick.remove(id);
-            ServerPlayer target = this.player(id);
-            if (target != null) {
-               target.setGlowingTag(false);
-            }
-         }
-      }
+      this.spots.spot(spotter, targetEntityId, this.level, this.server.getTickCount());
    }
 
    public int downedSeconds(UUID id) {
