@@ -1,5 +1,6 @@
 package org.shee33.act0.battlefield.client;
 
+import org.shee33.act0.battlefield.client.screen.Bf4Style;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +59,9 @@ final class BattlefieldPauseAnimator {
    private long closingAtMs = -1L;
    private int focus;
    private long indicatorStartMs;
+   /** Menu geometry for the current screen height; see {@link #menuGeometry}. */
+   private int menuTop = 130;
+   private int itemStride = 32;
    private float indicatorFrom;
    private float indicatorTo;
    private int holdIndex = -1;
@@ -170,7 +174,7 @@ final class BattlefieldPauseAnimator {
    int itemAt(double mx, double my) {
       if (!(mx < 36.0) && !(mx >= 266.0)) {
          for (int i = 0; i < this.items.length; i++) {
-            int top = 130 + i * 32;
+            int top = this.menuTop + i * this.itemStride;
             if (my >= top && my < top + 24) {
                return i;
             }
@@ -239,7 +243,35 @@ final class BattlefieldPauseAnimator {
       return this.isSubOpen() && mx >= screenW - 340;
    }
 
+   /**
+    * Top and stride of the menu items for a screen height: 130/32 when it fits, otherwise the
+    * stride shrinks to 26 (items are 24 tall) and the menu moves up, at most to y=72 just under the
+    * match tag (which ends near y=70).
+    * The old fixed 130/32 put the last two items off a 270-pixel GUI (1080p at GUI scale 4).
+    *
+    * @return {top, stride}
+    */
+   static int[] menuGeometry(int screenH, int itemCount) {
+      int bottom = screenH - 12;
+      int top = 130;
+      int stride = 32;
+      if (top + (itemCount - 1) * stride + 24 > bottom) {
+         stride = Math.max(26, (bottom - top - 24) / Math.max(1, itemCount - 1));
+         top = Math.max(72, Math.min(top, bottom - 24 - (itemCount - 1) * stride));
+      }
+
+      return new int[]{top, stride};
+   }
+
    void render(GuiGraphics gg, Font font, int screenW, int screenH, int mouseX, int mouseY, long now) {
+      int[] geometry = menuGeometry(screenH, this.items.length);
+      if (geometry[0] != this.menuTop || geometry[1] != this.itemStride) {
+         this.menuTop = geometry[0];
+         this.itemStride = geometry[1];
+         this.indicatorFrom = this.indicatorTargetY(Math.max(0, this.focus));
+         this.indicatorTo = this.indicatorFrom;
+      }
+
       BattlefieldPauseAnimator.Frame f = this.frame(now);
       drawOverlay(gg, screenW, screenH, f.overlay);
       this.checkHoldCompletion(now);
@@ -343,17 +375,24 @@ final class BattlefieldPauseAnimator {
          float a = f.itemAlpha[i];
          if (!(a <= 0.002F)) {
             BattlefieldPauseAnimator.Item item = this.items[i];
-            int top = 130 + i * 32;
+            int top = this.menuTop + i * this.itemStride;
             int x = 36 + Math.round(f.itemShiftX[i]);
+            boolean lit = i == this.focus;
+            // BF4: the focused entry is a solid white bar with dark text; others sit on a faint bar.
+            if (lit) {
+               gg.fill(x, top, x + 230, top + 24, withAlpha(Bf4Style.ROW_SELECTED, a));
+            } else {
+               gg.fill(x, top, x + 230, top + 24, withAlpha(Bf4Style.ROW_IDLE, a));
+            }
+
             float fill = this.holdFillOf(i, now);
             if (fill > 0.001F) {
                int w = Math.round(230.0F * fill);
-               gg.fill(x, top, x + w, top + 24, withAlpha(item.holdColor, 0.22F * a));
+               gg.fill(x, top, x + w, top + 24, withAlpha(item.holdColor, (lit ? 0.55F : 0.3F) * a));
             }
 
-            boolean lit = i == this.focus;
-            int color = lit ? withAlpha(-1, a) : withAlpha(-1511950, 0.55F * a);
-            gg.drawString(font, item.label, x + 12, top + 8, color, false);
+            int color = lit ? withAlpha(Bf4Style.TEXT_ON_LIGHT, a) : withAlpha(Bf4Style.TEXT, 0.8F * a);
+            Bf4Style.scaledText(gg, font, item.label, x + 10, top + 7, 1.2F, color);
          }
       }
    }
@@ -388,9 +427,9 @@ final class BattlefieldPauseAnimator {
          pose.translate(0.0F, cy, 0.0F);
          pose.scale(1.0F, stretch, 1.0F);
          pose.translate(0.0F, -cy, 0.0F);
-         gg.fill(x, top, x + 3, top + 22, withAlpha(-10390, f.indicator));
-         gg.fill(x - 1, top, x, top + 22, withAlpha(-10390, 0.25F * f.indicator));
-         gg.fill(x + 3, top, x + 3 + 1, top + 22, withAlpha(-10390, 0.25F * f.indicator));
+         gg.fill(x, top, x + 3, top + 22, withAlpha(Bf4Style.ACCENT, f.indicator));
+         gg.fill(x - 1, top, x, top + 22, withAlpha(Bf4Style.ACCENT, 0.25F * f.indicator));
+         gg.fill(x + 3, top, x + 3 + 1, top + 22, withAlpha(Bf4Style.ACCENT, 0.25F * f.indicator));
          pose.popPose();
       }
    }
@@ -400,8 +439,8 @@ final class BattlefieldPauseAnimator {
       return this.indicatorFrom + (this.indicatorTo - this.indicatorFrom) * v;
    }
 
-   private static float indicatorTargetY(int index) {
-      return 130 + index * 32 + 1.0F;
+   private float indicatorTargetY(int index) {
+      return this.menuTop + index * this.itemStride + 1.0F;
    }
 
    private void drawStatusPanel(GuiGraphics gg, Font font, int screenW, BattlefieldPauseAnimator.Frame f, long now) {
