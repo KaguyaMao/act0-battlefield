@@ -1,5 +1,6 @@
 package org.shee33.act0.battlefield.client;
 
+import org.shee33.act0.battlefield.client.screen.Bf4Style;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -184,21 +185,43 @@ public final class BattlefieldHudOverlay {
       }
    }
 
+   /**
+    * BF4 objective block above the minimap (bottom-left): both sides' tickets, ours left in blue,
+    * theirs right in red, with mirrored bars; under them the capture points with distance labels.
+    * Laid out upward from the minimap top; at least as wide as the minimap, wider when there are
+    * many points (the space above the health panel is free).
+    */
    private static void renderTopHud(GuiGraphics gg, Font font, BattleHudDto hud) {
-      int screenW = gg.guiWidth();
-      int center = screenW / 2;
-      int top = 7;
+      int mapSize = CombatHudOverlay.minimapSize();
+      int left = CombatHudOverlay.margin();
+      int mapTop = gg.guiHeight() - mapSize - CombatHudOverlay.margin();
+      int pointCount = hud.points().size();
+      int pointsW = pointCount == 0 ? 0 : pointCount * POINT_DIAMETER + (pointCount - 1) * POINT_GAP;
+      int width = Math.min(Math.max(mapSize, pointsW), Math.max(mapSize, gg.guiWidth() / 2 - left));
       int max = Math.max(1, hud.maxTickets());
-      int alphaColor = factionColor(1, hud.myFaction());
-      int bravoColor = factionColor(2, hud.myFaction());
-      String alphaText = String.valueOf(hud.alphaTickets());
-      int leftTextX = center - 140;
-      drawScaledText(gg, font, alphaText, leftTextX, top + 1, alphaColor, 1.1F);
-      drawFlatScoreBar(gg, center - 118, top + 4, hud.alphaTickets(), max, alphaColor);
-      drawFlatScoreBar(gg, center + 44, top + 4, hud.bravoTickets(), max, bravoColor);
-      String bravoText = String.valueOf(hud.bravoTickets());
-      drawScaledText(gg, font, bravoText, center + 124, top + 1, bravoColor, 1.1F);
-      renderPointRow(gg, font, hud.points(), hud.myFaction(), center, top + 28, hud.squadOrderPointId(), hud.squadOrderAttack());
+      int mine = hud.myFaction();
+      boolean bravoIsMine = mine == 2;
+      int ours = bravoIsMine ? hud.bravoTickets() : hud.alphaTickets();
+      int theirs = bravoIsMine ? hud.alphaTickets() : hud.bravoTickets();
+      int ourColor = factionColor(bravoIsMine ? 2 : 1, mine);
+      int theirColor = factionColor(bravoIsMine ? 1 : 2, mine);
+
+      int barY = mapTop - 50;
+      int numbersY = barY - 11;
+      Bf4Style.panel(gg, left - 2, numbersY - 3, width + 4, 17);
+      drawScaledText(gg, font, String.valueOf(ours), left + 1, numbersY, ourColor, 1.0F);
+      String theirText = String.valueOf(theirs);
+      drawScaledText(gg, font, theirText, left + width - 1 - font.width(theirText), numbersY, theirColor, 1.0F);
+      int half = (width - 4) / 2;
+      gg.fill(left, barY, left + half, barY + 3, 0x80000000);
+      gg.fill(left + width - half, barY, left + width, barY + 3, 0x80000000);
+      int ourFill = Math.round(half * Math.min(1.0F, (float)ours / max));
+      int theirFill = Math.round(half * Math.min(1.0F, (float)theirs / max));
+      gg.fill(left, barY, left + ourFill, barY + 3, ourColor);
+      gg.fill(left + width - theirFill, barY, left + width, barY + 3, theirColor);
+
+      int pointsLeft = left + Math.max(0, (width - pointsW) / 2);
+      renderPointRow(gg, font, hud.points(), mine, pointsLeft, mapTop - 27, hud.squadOrderPointId(), hud.squadOrderAttack());
    }
 
    private static void drawScaledText(GuiGraphics gg, Font font, String text, int x, int y, int color, float scale) {
@@ -219,17 +242,17 @@ public final class BattlefieldHudOverlay {
       }
    }
 
+   /** Capture point hexes left to right from {@code left}; {@code y} is the top of the hexes. */
    private static void renderPointRow(
-      GuiGraphics gg, Font font, List<ControlPointHudDto> points, int myFaction, int center, int y, int orderPointId, boolean orderAttack
+      GuiGraphics gg, Font font, List<ControlPointHudDto> points, int myFaction, int left, int y, int orderPointId, boolean orderAttack
    ) {
       if (!points.isEmpty()) {
          Minecraft mc = Minecraft.getInstance();
          long now = Tween.now();
-         float hexR = 9.0F;
-         int diameter = Math.round(18.0F);
-         int gap = 10;
-         int totalW = points.size() * diameter + (points.size() - 1) * gap;
-         int x = center - totalW / 2;
+         float hexR = POINT_DIAMETER / 2.0F;
+         int diameter = POINT_DIAMETER;
+         int gap = POINT_GAP;
+         int x = left;
          int ghostId = CaptureFocusAnimator.ghostPointId();
 
          for (ControlPointHudDto p : points) {
@@ -273,6 +296,16 @@ public final class BattlefieldHudOverlay {
          }
       }
    }
+
+   /** Top edge of the objective block (tickets and points) above the minimap. */
+   static int objectiveTop(int screenH) {
+      int mapTop = screenH - CombatHudOverlay.minimapSize() - CombatHudOverlay.margin();
+      return mapTop - 64;
+   }
+
+   /** Capture point hex size and spacing in the objective block. */
+   private static final int POINT_DIAMETER = 18;
+   private static final int POINT_GAP = 8;
 
    private static void renderKillFeed(GuiGraphics gg, Font font, int myFaction) {
       int xRight = gg.guiWidth() - 12;
@@ -441,8 +474,9 @@ public final class BattlefieldHudOverlay {
       if (!hud.downedMates().isEmpty()) {
          Minecraft mc = Minecraft.getInstance();
          if (mc.player != null) {
+            // Stacked upward above the objective block; it used to cover the minimap.
             int x = 8;
-            int y = gg.guiHeight() - 48 - hud.downedMates().size() * 16;
+            int y = objectiveTop(gg.guiHeight()) - 4 - hud.downedMates().size() * 16;
             gg.fill(x - 2, y - 2, x + 160, y + hud.downedMates().size() * 16 + 2, -1728053248);
             gg.fill(x - 2, y - 2, x + 160, y - 1, -2536886);
 
