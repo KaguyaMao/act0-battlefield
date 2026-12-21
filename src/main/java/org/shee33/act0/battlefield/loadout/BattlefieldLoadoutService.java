@@ -266,12 +266,8 @@ public final class BattlefieldLoadoutService {
    }
 
    private static BattlefieldData presetData(ServerPlayer player, @Nullable String arenaKey) {
-      ServerLevel level = ArenaKey.levelFor(player.server, arenaKey);
-      if (level == null) {
-         level = player.serverLevel();
-      }
-
-      return BattlefieldData.get(level);
+      BattlefieldData resolved = ArenaKey.dataFor(player.server, arenaKey, player.serverLevel());
+      return resolved != null ? resolved : BattlefieldData.get(player.serverLevel());
    }
 
    @Nullable

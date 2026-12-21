@@ -1,0 +1,4071 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ACT0-Battlefield 0.2.48-formations 极其详细的中文配置文档：涵盖服务端 TOML 配置、编制系统 JSON 详解与实时校验器、地图据点与突破扇区配置、传统配装、AI 难度表、全命令速查与完整实战样例。">
+  <title>ACT0-Battlefield 0.2.48 · 完整配置文档与样例手册</title>
+  <style>
+    :root {
+      --bg: #f4f5f0;
+      --surface: #ffffff;
+      --surface-alt: #f8f9f5;
+      --surface-tint: #eef2e6;
+      --ink: #1e241d;
+      --ink-soft: #4c564a;
+      --ink-muted: #6c7669;
+      --border: #d8ddd1;
+      --border-strong: #bcc4b4;
+      --brand: #2f5d34;
+      --brand-hover: #244a28;
+      --brand-soft: #e3eedd;
+      --accent: #d96b1f;
+      --accent-soft: #fdf0e6;
+      --blue: #2563a6;
+      --blue-soft: #e8f1fb;
+      --red: #b83227;
+      --red-soft: #fdecea;
+      --amber: #9a6700;
+      --amber-soft: #fef6df;
+      --hero-bg: #172018;
+      --hero-ink: #f2f5ee;
+      --hero-muted: #b8c4b4;
+      --hero-lime: #c8eb7a;
+      --code-bg: #1c221d;
+      --code-header: #252d26;
+      --code-ink: #eef3ea;
+      --code-muted: #98a695;
+      --code-border: #384439;
+      --inline-code-bg: #e7ede0;
+      --inline-code-ink: #1f4224;
+      --shadow-sm: 0 1px 3px rgba(20, 30, 20, 0.06);
+      --shadow-md: 0 6px 20px rgba(20, 30, 20, 0.08);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "IBM Plex Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #121613;
+      --surface: #191f1a;
+      --surface-alt: #1f2620;
+      --surface-tint: #232c24;
+      --ink: #e8ede6;
+      --ink-soft: #b8c3b5;
+      --ink-muted: #8a9787;
+      --border: #2c352d;
+      --border-strong: #3d4a3f;
+      --brand: #8dd47e;
+      --brand-hover: #a7e49a;
+      --brand-soft: #1f3321;
+      --accent: #f39549;
+      --accent-soft: #352315;
+      --blue: #6fb1f7;
+      --blue-soft: #192a3d;
+      --red: #f2746b;
+      --red-soft: #381c1a;
+      --amber: #f2c45a;
+      --amber-soft: #332912;
+      --hero-bg: #0e130f;
+      --code-bg: #101411;
+      --code-header: #181e19;
+      --code-border: #2a332b;
+      --inline-code-bg: #253126;
+      --inline-code-ink: #b6e3a8;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 15px/1.78 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      justify-content: space-between;
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--hero-bg);
+      color: var(--hero-lime);
+      font: 800 13px/1 var(--font-mono);
+      letter-spacing: -0.04em;
+      flex-shrink: 0;
+      border: 1px solid #3c4d3c;
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-ver {
+      font: 500 12px/1.3 var(--font-mono);
+      color: var(--ink-muted);
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .topbar-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      justify-content: flex-end;
+      max-width: 560px;
+    }
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 360px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 7px 34px 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      font-size: 13.5px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+    }
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 15px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .search-clear:hover { color: var(--ink); background: var(--surface-tint); }
+    .search-count {
+      font: 500 12px/1 var(--font-mono);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    .tool-btn:hover { background: var(--surface-tint); }
+    .menu-toggle { display: none; }
+
+    /* Hero */
+    .hero {
+      background:
+        radial-gradient(ellipse 65% 80% at 85% 18%, rgba(100, 150, 75, 0.25), transparent 65%),
+        radial-gradient(ellipse 50% 60% at 10% 90%, rgba(217, 107, 31, 0.16), transparent 60%),
+        var(--hero-bg);
+      color: var(--hero-ink);
+      border-bottom: 1px solid #2b382b;
+      padding: 44px 24px 48px;
+    }
+    .hero-inner {
+      max-width: 1392px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .hero-eyebrow {
+      font: 600 12.5px/1.4 var(--font-mono);
+      color: var(--hero-lime);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 0 0 10px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(28px, 3.8vw, 44px);
+      line-height: 1.18;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+    }
+    .hero-desc {
+      margin: 14px 0 22px;
+      color: var(--hero-muted);
+      font-size: 15.5px;
+      max-width: 56ch;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none !important;
+      transition: transform .12s, background .15s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--hero-lime); color: #141d14; border: 1px solid var(--hero-lime); }
+    .btn-primary:hover { background: #daf599; }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: var(--hero-ink); border: 1px solid rgba(255,255,255,0.22); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.14); }
+
+    .hero-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .hero-stat {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .hero-stat-k { font: 600 11.5px/1.3 var(--font-mono); color: var(--hero-lime); margin-bottom: 4px; }
+    .hero-stat-v { font-size: 15px; font-weight: 750; color: #fff; }
+    .hero-stat-s { font-size: 12.5px; color: var(--hero-muted); margin-top: 3px; }
+
+    /* Shell */
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 92px);
+      overflow-y: auto;
+      padding: 16px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    .toc-title {
+      font: 700 12px/1.2 var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin: 0 0 10px 8px;
+    }
+    .toc-list { list-style: none; margin: 0; padding: 0; }
+    .toc-list > li { margin-bottom: 4px; }
+    .toc-link {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      border-left: 3px solid transparent;
+      text-decoration: none !important;
+      transition: background .12s, color .12s;
+    }
+    .toc-link:hover { background: var(--surface-tint); color: var(--ink); }
+    .toc-link.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-left-color: var(--brand);
+    }
+    .toc-sub {
+      list-style: none;
+      margin: 2px 0 6px 14px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+    .toc-sub a {
+      display: block;
+      padding: 3.5px 8px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      text-decoration: none !important;
+    }
+    .toc-sub a:hover, .toc-sub a.active {
+      color: var(--ink);
+      background: var(--surface-tint);
+    }
+
+    /* Main Content */
+    main { min-width: 0; }
+    .chapter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px 34px 34px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: 76px;
+    }
+    .chapter-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--surface-tint);
+      flex-wrap: wrap;
+    }
+    .chapter-num {
+      font: 800 13px/1 var(--font-mono);
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 5px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .chapter h2 {
+      margin: 0;
+      font-size: clamp(22px, 2.5vw, 28px);
+      font-weight: 820;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+    h3 {
+      margin: 28px 0 12px;
+      font-size: 18.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+      scroll-margin-top: 80px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h4 {
+      margin: 20px 0 8px;
+      font-size: 15.5px;
+      font-weight: 720;
+      color: var(--ink);
+    }
+    p { margin: 0 0 12px; color: var(--ink-soft); }
+    strong { color: var(--ink); }
+    ul, ol { margin: 0 0 14px; padding-left: 1.5em; color: var(--ink-soft); }
+    li + li { margin-top: 5px; }
+    code, kbd, pre { font-family: var(--font-mono); }
+    code {
+      background: var(--inline-code-bg);
+      color: var(--inline-code-ink);
+      padding: 1.5px 5.5px;
+      border-radius: 4px;
+      font-size: 0.89em;
+      overflow-wrap: anywhere;
+    }
+    kbd {
+      display: inline-block;
+      min-width: 1.65em;
+      padding: 1px 6px;
+      text-align: center;
+      font-size: 0.84em;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+    }
+
+    /* Badges / Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font: 600 11.5px/1.35 var(--font-mono);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .tag-req { background: var(--red-soft); color: var(--red); }
+    .tag-opt { background: var(--surface-tint); color: var(--ink-muted); }
+    .tag-green { background: var(--brand-soft); color: var(--brand); }
+    .tag-blue { background: var(--blue-soft); color: var(--blue); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); }
+    .tag-accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Callouts */
+    .callout {
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      background: var(--surface-alt);
+    }
+    .callout-title {
+      font-weight: 750;
+      font-size: 14px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink);
+    }
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+    .callout.tip { border-left-color: var(--brand); background: color-mix(in srgb, var(--brand-soft) 55%, var(--surface)); }
+    .callout.info { border-left-color: var(--blue); background: color-mix(in srgb, var(--blue-soft) 55%, var(--surface)); }
+    .callout.warn { border-left-color: var(--amber); background: color-mix(in srgb, var(--amber-soft) 65%, var(--surface)); }
+    .callout.danger { border-left-color: var(--red); background: color-mix(in srgb, var(--red-soft) 55%, var(--surface)); }
+
+    /* Grid Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0 18px; }
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+    .card-title { font-weight: 750; font-size: 14.5px; margin-bottom: 6px; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card p { font-size: 13.8px; margin-bottom: 6px; }
+    .card p:last-child { margin-bottom: 0; }
+
+    /* Diagrams */
+    .diagram-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin: 16px 0 20px;
+      overflow-x: auto;
+    }
+    .flow-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      min-width: 680px;
+    }
+    .flow-step {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .flow-step.hl-blue { border-color: var(--blue); background: var(--blue-soft); }
+    .flow-step.hl-accent { border-color: var(--accent); background: var(--accent-soft); }
+    .flow-step.hl-green { border-color: var(--brand); background: var(--brand-soft); }
+    .flow-step-num { font: 700 11px/1.2 var(--font-mono); color: var(--ink-muted); margin-bottom: 4px; }
+    .flow-step-title { font-weight: 750; font-size: 13.5px; color: var(--ink); }
+    .flow-step-sub { font-size: 12px; color: var(--ink-soft); margin-top: 4px; line-height: 1.45; }
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      font-weight: 800;
+      color: var(--ink-muted);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      background: var(--surface);
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child td { border-bottom: 0; }
+    th {
+      background: var(--surface-tint);
+      font-weight: 750;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: color-mix(in srgb, var(--surface-tint) 45%, transparent); }
+    .col-key { min-width: 185px; font-family: var(--font-mono); font-size: 13px; }
+    .col-val { min-width: 115px; font-family: var(--font-mono); font-size: 12.8px; }
+    .col-cmd { min-width: 280px; font-family: var(--font-mono); font-size: 12.8px; }
+
+    /* Code Snippets */
+    .snippet {
+      margin: 12px 0 18px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--code-border);
+      background: var(--code-bg);
+      color: var(--code-ink);
+    }
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--code-header);
+      border-bottom: 1px solid var(--code-border);
+      font-size: 12.5px;
+      color: var(--code-muted);
+    }
+    .snippet-title { font-family: var(--font-mono); font-weight: 600; color: #dbe6d8; overflow-wrap: anywhere; }
+    .copy-btn {
+      border: 1px solid #536454;
+      background: rgba(255,255,255,0.06);
+      color: var(--hero-lime);
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.14); }
+    .copy-btn.copied { background: #2f5d34; border-color: #6ab572; color: #fff; }
+    .snippet pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.62;
+      tab-size: 2;
+    }
+    .snippet code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+    /* Tabs */
+    .tabs { margin: 14px 0 20px; }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      font-weight: 650;
+      transition: all .15s;
+    }
+    .tab-btn:hover { background: var(--surface-tint); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    html[data-theme="dark"] .tab-btn.active { color: #0f1a10; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Interactive Tools */
+    .widget {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin: 18px 0;
+    }
+    .widget-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .widget-title { font-weight: 780; font-size: 15px; color: var(--ink); }
+    .tick-grid {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .tick-field { display: flex; align-items: center; gap: 8px; }
+    .tick-field label { font-size: 13.5px; font-weight: 650; color: var(--ink-soft); }
+    .tick-field input {
+      width: 110px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+    .validator-area {
+      width: 100%;
+      min-height: 210px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font: 13px/1.55 var(--font-mono);
+      resize: vertical;
+    }
+    .validator-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .validator-id {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font: 13px var(--font-mono);
+      width: 220px;
+    }
+    .validator-out {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .validator-out.ok { border-color: var(--brand); background: var(--brand-soft); }
+    .validator-out.err { border-color: var(--red); background: var(--red-soft); }
+
+    /* Accordion FAQ */
+    details.faq {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 16px;
+      margin-bottom: 10px;
+    }
+    details.faq summary {
+      padding: 13px 0;
+      font-weight: 720;
+      font-size: 14.8px;
+      cursor: pointer;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after {
+      content: "+";
+      font: 700 18px/1 var(--font-mono);
+      color: var(--brand);
+      flex-shrink: 0;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .faq-body {
+      padding: 0 0 14px;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+    }
+
+    /* Search Highlight */
+    .search-hit {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)) !important;
+    }
+    .dimmed { opacity: 0.25; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+    .footer-inner {
+      max-width: 1392px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1060px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .shell { grid-template-columns: 1fr; }
+      .menu-toggle { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        top: 58px;
+        left: 0;
+        bottom: 0;
+        width: 290px;
+        max-height: none;
+        border-radius: 0;
+        z-index: 50;
+        transform: translateX(-105%);
+        transition: transform .2s ease;
+      }
+      .sidebar.open { transform: translateX(0); box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    }
+    @media (max-width: 720px) {
+      .chapter { padding: 20px 18px 24px; }
+      .grid-2, .grid-3, .hero-cards { grid-template-columns: 1fr; }
+      .brand-ver { display: none; }
+      .topbar-inner { padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <button class="tool-btn menu-toggle" id="menuToggle" type="button" aria-label="展开目录">☰ 目录</button>
+      <span class="brand-badge">ACT0</span>
+      <span class="brand-title">ACT0-Battlefield 配置文档</span>
+      <span class="brand-ver">v0.2.48-formations · MC 1.20.1 Forge</span>
+    </div>
+    <div class="topbar-tools">
+      <div class="search-box">
+        <input id="globalSearch" type="search" placeholder="搜索配置键 / JSON 字段 / 命令 / 报错…" autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button" title="清空搜索" hidden>×</button>
+      </div>
+      <span class="search-count" id="searchCount" hidden></span>
+      <button class="tool-btn" id="themeToggle" type="button" title="切换深浅色主题">🌙 深色</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <p class="hero-eyebrow">SOURCE-VERIFIED CONFIGURATION REFERENCE</p>
+      <h1>ACT0-Battlefield 完整配置手册</h1>
+      <p class="hero-desc">
+        基于源码逐行核对编写的服务器管理员与建图作者全量配置指南。用通俗易懂的语言，讲清
+        <strong>服务端 TOML 配置</strong>、<strong>编制系统 JSON</strong>、<strong>地图据点与突破扇区</strong>、
+        <strong>传统配装</strong>、<strong>AI 难度</strong> 与 <strong>全量指令</strong>，每一步都配有可直接复制使用的实战样例。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#ch-toml">查看 TOML 全局配置</a>
+        <a class="btn btn-ghost" href="#ch-formations">编写编制 JSON（含在线预检器）</a>
+        <a class="btn btn-ghost" href="#ch-map">地图与据点建图剧本</a>
+        <a class="btn btn-ghost" href="#ch-faq">报错排查字典</a>
+      </div>
+    </div>
+    <div class="hero-cards">
+      <div class="hero-stat">
+        <div class="hero-stat-k">TOML 服务端配置</div>
+        <div class="hero-stat-v">4 个分段 · 28 项参数</div>
+        <div class="hero-stat-s">随存档保存于 <code>serverconfig/act0_battlefield-server.toml</code></div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-k">编制系统 JSON</div>
+        <div class="hero-stat-v">投票选编 · 逐槽自选</div>
+        <div class="hero-stat-s">存放于 <code>config/act0_battlefield/formations/*.json</code>，支持热重载</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-k">外部地图库与切图（Espetro 架构）</div>
+        <div class="hero-stat-v">只读模板 · 局后自动重置</div>
+        <div class="hero-stat-s"><code>Act0Dimensions.json</code> + <code>Act0World/&lt;map&gt;/</code>，支持 <code>/aew1 edit</code> 安全改图</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-k">运行环境与联动</div>
+        <div class="hero-stat-v">MC 1.20.1 · Forge 47+</div>
+        <div class="hero-stat-s">Java 17 · 枪械槽可选联动 TaCZ 枪械模组（支持配件 SNBT）</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="文档目录">
+    <p class="toc-title">文档导航</p>
+    <ul class="toc-list">
+      <li>
+        <a class="toc-link" href="#ch-overview">1. 配置全景与核心概念</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-five-configs">五类配置分别管什么？</a></li>
+          <li><a href="#sec-glossary">新手必懂核心词典</a></li>
+          <li><a href="#sec-items">模组内置方块与物品 ID</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-toml">2. 服务端全局配置 (TOML)</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-toml-where">文件位置与 defaultconfigs</a></li>
+          <li><a href="#sec-toml-gameplay">[gameplay] 玩法与节奏</a></li>
+          <li><a href="#sec-toml-perf">[performance] 同步与性能</a></li>
+          <li><a href="#sec-toml-return">[matchReturn] 结束返回点</a></li>
+          <li><a href="#sec-toml-formations">[formations] 编制投票规则</a></li>
+          <li><a href="#sec-toml-examples">三套现成 TOML 场景样例</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-formations">3. 编制系统配置 (JSON)</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-form-flow">开局投票流程与回退规则</a></li>
+          <li><a href="#sec-form-root">顶层编制字段详解</a></li>
+          <li><a href="#sec-form-class">兵种 classes[] 字段详解</a></li>
+          <li><a href="#sec-form-slots">六大槽位与选项池配置</a></li>
+          <li><a href="#sec-form-budget">网络体积限制 (768 KiB)</a></li>
+          <li><a href="#sec-form-examples">三套完整编制 JSON 样例</a></li>
+          <li><a href="#sec-form-validator">编制 JSON 实时预检工具</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-editor">4. 图形编辑器与编制命令</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-editor-ui">零手写 JSON：图形编辑器</a></li>
+          <li><a href="#sec-editor-cmd">/aew1 formation 命令大全</a></li>
+          <li><a href="#sec-editor-migrate">旧配装一键迁移规则</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-map">5. 外部地图库、编辑模式与点位配置</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-map-espetro">外部只读地图库与动态切图</a></li>
+          <li><a href="#sec-map-edit">安全地图编辑模式 (/aew1 edit)</a></li>
+          <li><a href="#sec-map-ready">开局必备条件清单</a></li>
+          <li><a href="#sec-map-basic">地图基础信息与基地</a></li>
+          <li><a href="#sec-map-points">据点登记、浮标与多边形</a></li>
+          <li><a href="#sec-map-breakthrough">突破模式扇区配置</a></li>
+          <li><a href="#sec-map-area">战斗边界与越界惩罚</a></li>
+          <li><a href="#sec-map-hud">HUD、全息入口与布局预设</a></li>
+          <li><a href="#sec-map-scripts">从零导入与建图完整剧本</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-loadout">6. 传统地图配装 (Loadout)</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-loadout-when">何时生效与命令详解</a></li>
+          <li><a href="#sec-loadout-script">传统配装配置样例</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-bot">7. AI 士兵与对局管控命令</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-bot-cmd">Bot 命令与五档难度数据</a></li>
+          <li><a href="#sec-admin-cmd">管理员对局管控命令</a></li>
+          <li><a href="#sec-player-cmd">玩家与小队长常用命令</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-ref">8. 内置数值、按键与文件总表</a>
+        <ul class="toc-sub">
+          <li><a href="#sec-ref-rules">占点、计分、标记内置数值</a></li>
+          <li><a href="#sec-ref-keys">默认快捷键与内置维度</a></li>
+          <li><a href="#sec-ref-files">全项目配置文件存储地图</a></li>
+        </ul>
+      </li>
+      <li>
+        <a class="toc-link" href="#ch-faq">9. 常见问题与报错排查字典</a>
+      </li>
+    </ul>
+  </aside>
+
+  <main id="docMain">
+
+    <!-- ==================== 第 1 章 ==================== -->
+    <article class="chapter" id="ch-overview">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 01</span>
+        <h2>配置全景与核心概念（先看懂架构再动手）</h2>
+      </div>
+      <p>
+        <strong>ACT0-Battlefield</strong> 是一款运行在 <strong>Minecraft 1.20.1（Forge 47+，Java 17）</strong> 上的《战地（Battlefield）》风格多人对抗模组，
+        支持 <strong>征服（Conquest）</strong> 和 <strong>突破（Breakthrough）</strong> 两种大战场模式，并集成了类似《Squad / Espetro》的<strong>战前编制投票系统</strong>与《战地 4》风格的<strong>兵种逐槽自选配装</strong>。
+      </p>
+      <p>
+        很多刚接触的服主会困惑：“为什么有的东西要改 TOML，有的要写 JSON，有的又要在游戏里敲命令？”
+        其实只需要记住一句话：<strong>全局规则改 TOML，军队装备写 JSON，地图据点敲命令</strong>。
+      </p>
+
+      <h3 id="sec-five-configs">1.1 五类配置分别管什么？存在哪里？</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>配置层级</th>
+              <th>存储位置</th>
+              <th>配置方式</th>
+              <th>管理内容</th>
+              <th>修改后何时生效</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① 服务端全局配置</strong><br><span class="tag tag-green">TOML</span></td>
+              <td><code>&lt;存档目录&gt;/serverconfig/act0_battlefield-server.toml</code></td>
+              <td>记事本 / VS Code 编辑</td>
+              <td>复活延迟、倒地/救援时长、出生保护、出界倒计时、默认开局人数、全局返回点、编制投票时长与池大小、小地图朝向、同步频率等。</td>
+              <td>Forge 会热监听文件变更；稳妥起见建议改完后在<strong>下一局开始</strong>生效（部分对局参数在开局瞬间锁定）。</td>
+            </tr>
+            <tr>
+              <td><strong>② 编制配置（军队与装备）</strong><br><span class="tag tag-blue">JSON</span></td>
+              <td><code>&lt;游戏或服务端根目录&gt;/config/act0_battlefield/formations/&lt;编制ID&gt;.json</code></td>
+              <td>游戏内 <code>/aew1 formation editor</code> 图形编辑器，或直接编辑 JSON</td>
+              <td>有哪些可选军队（编制）、阵营编号、每个编制下的自定义兵种、人数上限、护甲、主副武器枪械池、道具与弹药/配件配置。</td>
+              <td>图形编辑器保存<strong>立即生效于下一局</strong>；手改 JSON 后执行 <code>/aew1 formation reload</code> 热重载，无需重启服务器。</td>
+            </tr>
+            <tr>
+              <td><strong>③ 外部地图库与维度注册</strong><br><span class="tag tag-accent">Espetro 架构</span></td>
+              <td><code>&lt;根目录&gt;/Act0Dimensions.json</code> 与<br><code>&lt;根目录&gt;/Act0World/&lt;地图目录&gt;/</code></td>
+              <td>放入完整原版 MC 存档并在 <code>Act0Dimensions.json</code> 登记</td>
+              <td>只读地图模板库（<code>level.dat</code>、<code>region/</code>、<code>entities/</code>、<code>poi/</code>、<code>data/</code>）以及每个地图专属的动态维度 <code>act0_battlefield:&lt;slug&gt;</code>。对局时自动克隆副本、局后销毁不污染原图。</td>
+              <td>增删/修改 <code>Act0Dimensions.json</code> 需<strong>重启服务端</strong>以向 MC 注册维度；地图内容变更走编辑模式 <code>/aew1 editsave</code> 下一局立即生效。</td>
+            </tr>
+            <tr>
+              <td><strong>④ 单图点位与玩法配置</strong><br><span class="tag tag-amber">map.json + 编辑命令</span></td>
+              <td><code>Act0World/&lt;地图目录&gt;/Act0Config/map.json</code><br><span class="tag tag-opt">传统旧维度兼容 data/act0_battlefield.dat</span></td>
+              <td><code>/aew1 edit &lt;map&gt;</code> 进入安全编辑维度用 <code>/aew1</code> 布置后 <code>/aew1 editsave</code>；或直接编辑 <code>map.json</code></td>
+              <td>地图名、阵营名、票数、双方基地、据点位置/半径/高度/浮标/多边形边界、突破扇区、战斗边界、单图人数上限、返回点、HUD 开关、传统配装预设。</td>
+              <td>编辑模式 <code>/aew1 editsave</code> 或 <code>/aew1 edit configsave</code> 自动刷新内存快照，<strong>下一局立即生效（无需重启）</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>⑤ 玩家偏好与按键</strong><br><span class="tag tag-opt">自动记录</span></td>
+              <td>主世界 <code>data/act0_battlefield_formation_picks.dat</code> 等 + 客户端控制选项</td>
+              <td>玩家在游戏界面点击自选 / 修改按键</td>
+              <td>每位玩家在各个编制下最常用的兵种与槽位装备选择、传统配装选择，以及客户端快捷键。</td>
+              <td>跨重启持久保留；注意修改编制内兵种 ID 或选项 ID 会令对应历史选择回退到默认项。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-glossary">1.2 新手必懂核心词典（大白话解释）</h3>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Tick（游戏刻）与秒的换算 <span class="tag tag-green">基础单位</span></div>
+          <p>Minecraft 服务端正常运行时，<strong>1 秒 = 20 Ticks</strong>。例如 <code>100 ticks = 5 秒</code>，<code>60 ticks = 3 秒</code>，<code>10 ticks = 0.5 秒</code>。TOML 中绝大多数时间项以 Tick 为单位（<code>[formations]</code> 段除外，用的是秒）。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">ALPHA 与 BRAVO <span class="tag tag-blue">两大阵营槽</span></div>
+          <p>模组内部固定把对战双方称为 <code>ALPHA</code>（甲方，默认蓝色）和 <code>BRAVO</code>（乙方，默认红色）。<strong>在突破模式中，ALPHA 永远是进攻方，BRAVO 永远是防守方</strong>。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">ArenaKey（地图键） <span class="tag tag-amber">筛选依据</span></div>
+          <p>用来唯一标识一张地图的名字。外部地图优先取 <code>Act0Config/map.json</code> 中的 <code>map_name</code>，为空则取 <code>Act0Dimensions.json</code> 的 <code>name</code>，再兜底维度 ID（如 <code>act0_battlefield:stalingrad</code>）。编制的 <code>maps</code> 字段填的就是它！</p>
+        </div>
+        <div class="card">
+          <div class="card-title">只读模板库 vs 一次性战场副本 <span class="tag tag-accent">Espetro 零污染</span></div>
+          <p><code>Act0World/&lt;map&gt;/</code> 是<strong>只读母版</strong>；开局时系统将它异步拷贝（Linux 支持 <code>reflink</code> 写时复制秒级克隆）到 <code>&lt;存档&gt;/dimensions/act0_battlefield/&lt;slug&gt;/</code> 并动态挂载维度，局后或关服重启时直接摘除并彻底删除副本，<strong>战损绝不污染原图</strong>！</p>
+        </div>
+        <div class="card">
+          <div class="card-title">编制 (Formation) vs 传统配装 (Loadout) <span class="tag tag-accent">两代装备系统</span></div>
+          <p><strong>编制</strong>是新系统（JSON 配置）：开局投票选军队、自定义兵种与人数上限、逐槽自选装备。<strong>传统配装</strong>是旧系统（<code>/aew1 loadout</code> 绑在地图上）：固定四兵种。当编制被关闭、或本图没有可用编制、或某方无候选时，会自动无缝回退使用该地图的传统配装。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">faction_id（阵营编号） <span class="tag tag-req">防内战核心</span></div>
+          <p>每个编制文件都有自己的文件名（编制 ID，如 <code>us_mech</code>）和一个 <code>faction_id</code>（如 <code>US</code>）。两支属于同一国家的编制可以共享 <code>"faction_id": "US"</code>，这样先手选了美军甲旅后，后手投票会自动排除所有 <code>US</code> 编制，<strong>彻底杜绝美军打美军的内战</strong>！</p>
+        </div>
+        <div class="card">
+          <div class="card-title">TaCZ 枪械与虚拟弹药 (Dummy Ammo) <span class="tag tag-blue">枪械联动</span></div>
+          <p>配装中的 <code>primary</code>（主武器）与 <code>secondary</code>（副武器）槽位专用于 <strong>TaCZ（Timeless and Classics Zero）</strong> 枪械 ID（如 <code>tacz:m4a1</code>）。发放时会自动装满弹匣并上膛 1 发，设置的 <code>ammo</code> 会作为枪械内置的<strong>虚拟备弹</strong>，玩家背包里不需要塞一堆散装弹药盒！</p>
+        </div>
+      </div>
+
+      <h3 id="sec-items">1.3 模组自带方块与物品注册 ID（写配装时直接引用）</h3>
+      <p>以下 5 个物品由本模组内置注册，你可以直接把它们的注册 ID 写进编制 JSON 的 <code>gadget1/2/3</code> 槽位，或从创造模式「ACT0 大战场」物品栏中拿出来。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>注册 ID</th>
+              <th>中文名称</th>
+              <th>用途与内置精确参数（源码实测）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>act0_battlefield:ammo_box</code></td>
+              <td><strong>弹药箱</strong></td>
+              <td>右键部署在视线前方地面（不消耗物品，冷却 30 秒 = <code>600 ticks</code>）。存活 <strong>30 秒</strong>，为半径 <strong>3.0 格</strong>内同阵营玩家补给 <strong>+60 发</strong>虚拟备弹（不超过配装记录的携弹上限）。建议放进支援/机枪兵的 <code>gadget1</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>act0_battlefield:medic_box</code></td>
+              <td><strong>医疗箱</strong></td>
+              <td>右键部署在地面（不消耗物品）。存活 <strong>30 秒</strong>，为半径 <strong>3.0 格</strong>内同阵营玩家回血：延迟 <strong>1.5 秒</strong>（<code>30 ticks</code>）启动，持续 <strong>3 秒</strong>（<code>60 ticks</code>）平滑回满血，期间受伤即中断，单人重触发冷却 <strong>10 秒</strong>（<code>200 ticks</code>）。建议放进医疗兵道具槽。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>act0_battlefield:medic_syringe</code></td>
+              <td><strong>医疗针</strong></td>
+              <td>在 <strong>4 格</strong>内朝向倒地队友左键或右键点一下即可启动救援（无需按住 F），救援速度提升为 <strong>3 倍速</strong>（即 <code>reviveDurationTicks / 3</code>，默认 3 秒缩至 <strong>1 秒</strong>），救起后冷却 <strong>2 秒</strong>（<code>40 ticks</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>act0_battlefield:battlefield_terminal</code></td>
+              <td><strong>战地终端</strong></td>
+              <td>右键打开大战场浏览器界面，玩家不用输入 <code>/aew1</code> 也能快速找房间加入（也可以直接按 <kbd>B</kbd> 打开）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>act0_battlefield:control_point</code></td>
+              <td><strong>据点标记</strong>（方块）</td>
+              <td>管理员用于划定据点中心位置。放下方块自动登记据点，破坏方块自动注销据点；生存模式无法破坏（基岩级硬度），带 7 级微光。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- ==================== 第 2 章 ==================== -->
+    <article class="chapter" id="ch-toml">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 02</span>
+        <h2>服务端全局配置详解（<code>act0_battlefield-server.toml</code>）</h2>
+      </div>
+
+      <h3 id="sec-toml-where">2.1 配置文件在哪里？怎么让所有新存档共用同一份配置？</h3>
+      <p>
+        本模组注册的是 Forge 的 <strong>SERVER 类型配置</strong>，这意味着它会跟随每个世界存档独立保存，并且在多人联机时自动将客户端需要知道的项（如小地图朝向）同步给加入的玩家：
+      </p>
+      <ul>
+        <li><strong>专用服务器（Dedicated Server）</strong>：<code>&lt;服务端根目录&gt;/world/serverconfig/act0_battlefield-server.toml</code>（若 <code>server.properties</code> 里修改了 <code>level-name</code>，把 <code>world</code> 换成你的世界名）。</li>
+        <li><strong>单人世界 / 局域网联机</strong>：<code>&lt;游戏目录&gt;/saves/&lt;存档名&gt;/serverconfig/act0_battlefield-server.toml</code>。</li>
+      </ul>
+      <div class="callout tip">
+        <div class="callout-title">💡 腐竹高效技巧：使用 <code>defaultconfigs</code> 目录</div>
+        <p>
+          如果经常开新存档，可以把调好的 <code>act0_battlefield-server.toml</code> 复制一份放到
+          <code>&lt;游戏或服务端根目录&gt;/defaultconfigs/act0_battlefield-server.toml</code>。以后每创建一个新世界，Forge 会自动把这份模板拷进新世界的 <code>serverconfig/</code> 里，不用重复配置！
+        </p>
+      </div>
+
+      <!-- Tick 换算交互小工具 -->
+      <div class="widget">
+        <div class="widget-head">
+          <span class="widget-title">⏱️ Tick ↔ 秒 实时换算器（1 秒 = 20 Ticks）</span>
+          <span class="tag tag-green">填写 TOML 专用工具</span>
+        </div>
+        <div class="tick-grid">
+          <div class="tick-field">
+            <label for="convSec">秒数 (Seconds):</label>
+            <input id="convSec" type="number" step="0.5" min="0" value="5">
+          </div>
+          <span style="font-weight:800;color:var(--brand);">⇄</span>
+          <div class="tick-field">
+            <label for="convTick">游戏刻 (Ticks):</label>
+            <input id="convTick" type="number" step="10" min="0" value="100">
+          </div>
+          <span style="font-size:13px;color:var(--ink-muted);">常用速记：0.5s=<code>10</code> · 3s=<code>60</code> · 5s=<code>100</code> · 10s=<code>200</code> · 15s=<code>300</code></span>
+        </div>
+      </div>
+
+      <h3 id="sec-toml-gameplay">2.2 <code>[gameplay]</code> 段：战斗节奏、复活、人数与小地图（14 项）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>配置键</th>
+              <th>默认值 / 合法范围</th>
+              <th>通俗说明、影响与调优建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>captureIntervalTicks</code></td>
+              <td class="col-val">默认: <code>10</code><br>范围: <code>1 ~ 100</code><br>(整数, ticks)</td>
+              <td><strong>占点进度检测间隔</strong>。默认每 10 ticks（0.5 秒）扫描一次各据点内双方人数并推进占点条。数值越小进度条越细腻但服务端计算越频；<strong>一般保持 <code>10</code> 即可</strong>，超百人服可微调到 <code>20</code>（1 秒）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>squadSize</code></td>
+              <td class="col-val">默认: <code>4</code><br>范围: <code>1 ~ 16</code><br>(整数)</td>
+              <td><strong>每个小队的最大人数</strong>。<br><span class="tag tag-req">源码实测注意</span> 代码中在 <code>ConquestMatch</code> 与 <code>BreakthroughMatch</code> 均执行了 <code>Math.min(4, squadSize)</code>（受 <code>SquadManagerLimits.MAX_SQUAD_SIZE = 4</code> 硬顶限制）。也就是说你可以设小（如 <code>2</code> 或 <code>3</code>），但<strong>设大于 4 仍然按 4 人封顶</strong>！</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>startCountdownTicks</code></td>
+              <td class="col-val">默认: <code>100</code> (5秒)<br>范围: <code>20 ~ 600</code><br>(整数, ticks)</td>
+              <td><strong>开局部署倒计时</strong>。编制投票揭示结束后（或未启用编制时刚开局），距离全员解锁开火与正式进场的倒计时。5 秒（<code>100</code>）让玩家选好出生点和枪械刚刚好；大地图想给玩家多点时间配装可设为 <code>200</code>（10 秒）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>redeployDelayTicks</code></td>
+              <td class="col-val">默认: <code>100</code> (5秒)<br>范围: <code>0 ~ 600</code><br>(整数, ticks)</td>
+              <td><strong>阵亡后再部署等待时间</strong>。玩家彻底死亡（或放弃救援）后，必须在部署画面等待多久才能点击「部署」复活。快节奏小图可调为 <code>60</code>（3 秒）或 <code>0</code>（秒活），战术大图建议 <code>100 ~ 200</code>（5–10 秒）以增加阵亡惩罚。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>spawnProtectionTicks</code></td>
+              <td class="col-val">默认: <code>60</code> (3秒)<br>范围: <code>0 ~ 600</code><br>(整数, ticks)</td>
+              <td><strong>出生无敌保护时长</strong>。玩家部署落地后的防堵门保护时间，默认 3 秒。如果地图经常出现敌方压基地屠杀，可提高到 <code>100</code>（5 秒）；硬核模式可设为 <code>20</code>（1 秒）或 <code>0</code>（关闭）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>squadDeployEnemyBlockRadius</code></td>
+              <td class="col-val">默认: <code>12.0</code><br>范围: <code>0.0 ~ 256.0</code><br>(小数, 格)</td>
+              <td><strong>队友部署交战禁止半径</strong>。当小队队友周围这么远（默认 12 格）内存在敌人时，系统判定该队友“交战中”，禁止其他队员空降到他身边（防止打死一半突然背后刷出三个满血队友）。巷战小图可缩到 <code>8.0</code>，开阔大图可放大到 <code>20.0</code>，设 <code>0.0</code> 则不检测。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>breathHealDelayTicks</code></td>
+              <td class="col-val">默认: <code>100</code> (5秒)<br>范围: <code>0 ~ 600</code><br>(整数, ticks)</td>
+              <td><strong>脱战呼吸回血延迟</strong>（类似战地/COD 自动回血）。玩家最后一次受伤后，只要这么久不再挨打就会开始自动回血。想让医疗箱更有价值，可调长至 <code>200 ~ 300</code>（10–15 秒）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>escapeBoundaryTicks</code></td>
+              <td class="col-val">默认: <code>200</code> (10秒)<br>范围: <code>20 ~ 1200</code><br>(整数, ticks)</td>
+              <td><strong>走出战场边界后的处决宽限时间（防逃兵倒计时）</strong>。<br><span class="tag tag-amber">源码核实纠偏</span> 配置文件的英文原注释误写成了 “escaped from combat”，但源码实际用于 <code>tickEscapeBoundary()</code>：玩家离开 <code>/aew1 area</code> 划定的战斗区域后，屏幕变灰并弹出红字倒计时，超时即触发逃兵处决（提示 <code>xxx 逃离了战场</code>）。默认 10 秒非常合理，跑图范围大的载具图可设 <code>300</code>（15 秒）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>downedDurationTicks</code></td>
+              <td class="col-val">默认: <code>300</code> (15秒)<br>范围: <code>20 ~ 1200</code><br>(整数, ticks)</td>
+              <td><strong>倒地流血等待救援时长</strong>。玩家被打空血后不会立刻死，而是进入倒地状态等待队友按 <kbd>F</kbd> 或用医疗针拉起。超时未获救则彻底阵亡进入部署界面。想强化团队救人体验可调至 <code>400</code>（20 秒）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>reviveDurationTicks</code></td>
+              <td class="col-val">默认: <code>60</code> (3秒)<br>范围: <code>10 ~ 600</code><br>(整数, ticks)</td>
+              <td><strong>徒手按住 <kbd>F</kbd> 救援队友所需时间</strong>。默认 3 秒。注意：手持 <code>act0_battlefield:medic_syringe</code>（医疗针）时会自动按 <strong>1/3 时长</strong>（即默认 1 秒）极速拉起！</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>ticketPerDeath</code></td>
+              <td class="col-val">默认: <code>1.0</code><br>范围: <code>0.0 ~ 100.0</code><br>(小数)</td>
+              <td><strong>每次阵亡扣除的票数</strong>。<br><span class="tag tag-amber">源码实测范围</span> 当前版本中该项在<strong>突破模式进攻方阵亡时直接生效</strong>（每死一次扣这么多票，设 <code>0.0</code> 则不因死亡扣票）；而征服模式的单次阵亡扣票走 <code>ConquestRules</code> 固定默认值 <code>1.0</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>minPlayersToStart</code></td>
+              <td class="col-val">默认: <code>8</code><br>范围: <code>2 ~ 64</code><br>(整数)</td>
+              <td><strong>全局默认自动开局门槛（双方总人数）</strong>。只要某张地图没有用 <code>/aew1 map minplayers</code> 单独设置过，报名人数（甲+乙合计）一达到此值就会自动开局。<strong>好友 2~4 人开黑或单服测试时，务必改为 <code>2</code>！</strong></td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>maxPlayers</code></td>
+              <td class="col-val">默认: <code>32</code><br>范围: <code>2 ~ 128</code><br>(整数)</td>
+              <td><strong>全局默认单局人数上限（双方总人数）</strong>。满员后拒绝新玩家加入（每方上限为 <code>(maxPlayers + 1) / 2</code>）。单张地图可通过 <code>/aew1 map maxplayers</code> 覆盖，但始终必须满足 <code>minPlayersToStart ≤ maxPlayers</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>minimapNorthUp</code></td>
+              <td class="col-val">默认: <code>false</code><br>范围: <code>true / false</code><br>(布尔)</td>
+              <td><strong>全服小地图朝向模式</strong>（自动同步给所有客户端）：<br>• <code>false</code>（默认）：<strong>视角朝上旋转地图</strong>（小地图随你转身旋转，正上方永远是你面朝的方向，最符合现代 FPS 直觉）。<br>• <code>true</code>：<strong>固定上北下南</strong>（地图不动，只有玩家箭头旋转）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-toml-perf">2.3 <code>[performance]</code> 段：网络同步与性能调优（2 项）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>配置键</th>
+              <th>默认值 / 合法范围</th>
+              <th>通俗说明与服务器性能调优建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>iffSyncIntervalTicks</code></td>
+              <td class="col-val">默认: <code>2</code> (0.1秒)<br>范围: <code>1 ~ 40</code><br>(整数, ticks)</td>
+              <td><strong>敌我识别（IFF）描边发光同步间隔</strong>。默认每 2 ticks 刷新一次非常跟手，但 20 人以上同场时射线检测与发包开销明显。<strong>源码注释明确推荐：人多服务器改为 <code>10</code>（0.5 秒）</strong>，响应度与服务器 TPS 负载最平衡！</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>hudIntervalTicks</code></td>
+              <td class="col-val">默认: <code>10</code> (0.5秒)<br>范围: <code>1 ~ 100</code><br>(整数, ticks)</td>
+              <td><strong>战场顶部 HUD 与计分板广播刷新间隔</strong>。默认 0.5 秒刷新一次票数与据点状态，足够流畅且几乎不吃带宽；低带宽服可调到 <code>20</code>（1 秒）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-toml-return">2.4 <code>[matchReturn]</code> 段：对局结束与中途退出返回坐标（6 项）</h3>
+      <p>当一场对局正常结算结束，或玩家中途执行 <code>/aew1 leave</code> 退出对局时，系统会把玩家传送回安全大厅并更新其重生点。返回位置严格遵循以下<strong>三级优先级</strong>：</p>
+      <div class="diagram-box">
+        <div class="flow-row">
+          <div class="flow-step hl-green">
+            <div class="flow-step-num">优先级 1（最高）</div>
+            <div class="flow-step-title">单图自定义返回点</div>
+            <div class="flow-step-sub">该战场维度内设置过<br><code>/aew1 map returnpoint</code><br>（支持任意维度与朝向）</div>
+          </div>
+          <div class="flow-arrow">→ 未设置 →</div>
+          <div class="flow-step hl-blue">
+            <div class="flow-step-num">优先级 2</div>
+            <div class="flow-step-title">TOML 全局自定义坐标</div>
+            <div class="flow-step-sub"><code>[matchReturn]</code> 中<br><code>useCustomCoords = true</code><br>（固定传送到主世界指定坐标）</div>
+          </div>
+          <div class="flow-arrow">→ false →</div>
+          <div class="flow-step">
+            <div class="flow-step-num">优先级 3（保底）</div>
+            <div class="flow-step-title">主世界默认出生点</div>
+            <div class="flow-step-sub">传送到 Overworld 的<br><code>SharedSpawnPos</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>配置键</th>
+              <th>默认值 / 合法范围</th>
+              <th>通俗说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>useCustomCoords</code></td>
+              <td class="col-val">默认: <code>false</code><br>(布尔)</td>
+              <td>总开关。设为 <code>true</code> 后，下面的自定义主世界坐标才会生效；为 <code>false</code> 时直接回主世界默认出生点。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>returnX</code> / <code>returnY</code> / <code>returnZ</code></td>
+              <td class="col-val">默认: <code>0.0 / 64.0 / 0.0</code><br>X/Z: <code>±30000000</code><br>Y: <code>-64 ~ 320</code></td>
+              <td>主世界（Overworld）大厅的精确 X / Y / Z 坐标（支持小数，例如方块中心写 <code>100.5</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>returnYaw</code> / <code>returnPitch</code></td>
+              <td class="col-val">默认: <code>0.0 / 0.0</code><br>Yaw: <code>-180 ~ 180</code><br>Pitch: <code>-90 ~ 90</code></td>
+              <td>玩家传送回大厅后的初始面朝方向：<code>Yaw</code> 是水平偏航角（0=南, 90=西, ±180=北, -90=东），<code>Pitch</code> 是抬头低头俯仰角（0=平视）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-toml-formations">2.5 <code>[formations]</code> 段：战前编制投票流程配置（6 项）</h3>
+      <div class="callout info">
+        <div class="callout-title">ℹ️ 单位提醒</div>
+        <p>注意本段的时间配置单位是<strong>秒（Seconds）</strong>，而不是 Tick！填 <code>20</code> 就是 20 秒。</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>配置键</th>
+              <th>默认值 / 合法范围</th>
+              <th>通俗说明与效果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>enabled</code></td>
+              <td class="col-val">默认: <code>true</code><br>(布尔)</td>
+              <td><strong>编制系统总开关</strong>。设为 <code>false</code> 时完全跳过战前投票与揭示，直接沿用各地图的传统 <code>/aew1 loadout</code> 配装。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>poolSize</code></td>
+              <td class="col-val">默认: <code>6</code><br>范围: <code>1 ~ 12</code><br>(整数)</td>
+              <td><strong>每局随机抽入候选池的编制卡片数量</strong>。每局开局会从“允许在本图出场”的所有编制中随机洗牌，先手方看到前 <code>poolSize</code> 张；后手方排除与先手同 <code>faction_id</code> 的编制后，从洗牌顺序中自动向后补足到 <code>poolSize</code> 张。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>voteSeconds</code></td>
+              <td class="col-val">默认: <code>20</code> 秒<br>范围: <code>3 ~ 120</code><br>(整数, 秒)</td>
+              <td><strong>每一方投票阶段的最长倒计时</strong>。双方轮流投票，因此两轮投票加起来最长为 <code>2 × voteSeconds</code>。人多服建议 <code>20 ~ 30</code> 秒，快速测试可设为 <code>10</code> 秒。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>revealSeconds</code></td>
+              <td class="col-val">默认: <code>6</code> 秒<br>范围: <code>1 ~ 30</code><br>(整数, 秒)</td>
+              <td><strong>双方编制揭示画面的停留时间</strong>。两方都投完后，左右滑入展示最终对阵双方（例如“美军机步旅 VS 俄军空降团”），停留这么久后进入部署界面。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>earlyFinishSeconds</code></td>
+              <td class="col-val">默认: <code>3</code> 秒<br>范围: <code>1 ~ 30</code><br>(整数, 秒)</td>
+              <td><strong>全员投完票后的加速结束缓冲时间</strong>。一旦当前投票方所有真人玩家（不含 Bot）都投了票，剩余倒计时会立刻缩短到最多只剩这么几秒（仍允许最后反悔改票），避免干等。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>conquestFirstSide</code></td>
+              <td class="col-val">默认: <code>"RANDOM"</code><br>可选: <code>"RANDOM"</code> / <code>"ALPHA"</code> / <code>"BRAVO"</code></td>
+              <td><strong>征服模式哪一方先手投票</strong>（注意必须全大写！）。设为 <code>"RANDOM"</code> 每局公平随机；设为 <code>"ALPHA"</code> 或 <code>"BRAVO"</code> 则固定某方先选。<br><em>注：突破模式永远固定由进攻方（ALPHA）先手投票，不受此项影响。</em></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-toml-examples">2.6 三套现成 <code>act0_battlefield-server.toml</code> 实战样例（直接复制即用）</h3>
+      <div class="tabs" data-tabs="toml">
+        <div class="tab-bar">
+          <button class="tab-btn active" type="button" data-tab="toml-pub">① 公共大服标准版（32人优化）</button>
+          <button class="tab-btn" type="button" data-tab="toml-small">② 好友开黑 / 2人快速测试版</button>
+          <button class="tab-btn" type="button" data-tab="toml-hc">③ 硬核拟真慢节奏版</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="toml-pub">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">world/serverconfig/act0_battlefield-server.toml（公共大服推荐配置）</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>[gameplay]
+# 占点进度检测间隔：10 ticks = 0.5 秒
+captureIntervalTicks = 10
+# 小队人数（源码硬上限为 4）
+squadSize = 4
+# 开局倒计时：100 ticks = 5 秒
+startCountdownTicks = 100
+# 死亡后等待再部署：120 ticks = 6 秒
+redeployDelayTicks = 120
+# 出生防堵门保护：60 ticks = 3 秒
+spawnProtectionTicks = 60
+# 队友 14 格内有敌人时禁止空降部署
+squadDeployEnemyBlockRadius = 14.0
+# 脱战 6 秒后开始呼吸回血
+breathHealDelayTicks = 120
+# 离开战斗边界后 10 秒未返回即处决
+escapeBoundaryTicks = 200
+# 倒地等待救援时长：360 ticks = 18 秒
+downedDurationTicks = 360
+# 徒手按 F 救援需要 3 秒（医疗针自动 3 倍速 = 1 秒）
+reviveDurationTicks = 60
+# 突破模式进攻方每次死亡扣 1 票
+ticketPerDeath = 1.0
+# 达到 8 人自动开局，单局最多 32 人（16v16）
+minPlayersToStart = 8
+maxPlayers = 32
+# 小地图随玩家面朝方向旋转（上为前方）
+minimapNorthUp = false
+
+[performance]
+# 20 人以上服务器强烈推荐设为 10 ticks (0.5 秒)，显著减轻 CPU/发包压力
+iffSyncIntervalTicks = 10
+# HUD 与计分板每 0.5 秒同步一次
+hudIntervalTicks = 10
+
+[matchReturn]
+# 对局结束后统一传回主世界大厅广场 (100.5, 65.0, -40.5)，面朝正北 (yaw = 180)
+useCustomCoords = true
+returnX = 100.5
+returnY = 65.0
+returnZ = -40.5
+returnYaw = 180.0
+returnPitch = 0.0
+
+[formations]
+enabled = true
+# 每局从可用编制中抽 6 张卡片供投票
+poolSize = 6
+# 每方投票限时 25 秒
+voteSeconds = 25
+# 双方阵营揭示界面展示 6 秒
+revealSeconds = 6
+# 全员投完票后 3 秒快速结算
+earlyFinishSeconds = 3
+# 征服模式随机决定先手方
+conquestFirstSide = "RANDOM"</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="toml-small">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">saves/&lt;存档&gt;/serverconfig/act0_battlefield-server.toml（2~8人好友开黑 / 调试）</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>[gameplay]
+captureIntervalTicks = 10
+squadSize = 4
+# 快速进场：开局只等 3 秒
+startCountdownTicks = 60
+# 快节奏复活：死后 3 秒即可再部署
+redeployDelayTicks = 60
+spawnProtectionTicks = 60
+squadDeployEnemyBlockRadius = 10.0
+breathHealDelayTicks = 100
+escapeBoundaryTicks = 200
+downedDurationTicks = 300
+reviveDurationTicks = 40
+ticketPerDeath = 1.0
+# 关键：设为 2 人即可自动开局（1v1 也能玩，再配几个 Bot 更热闹）
+minPlayersToStart = 2
+maxPlayers = 16
+minimapNorthUp = false
+
+[performance]
+# 人少直接拉满：每 2 ticks (0.1秒) 刷新敌我描边
+iffSyncIntervalTicks = 2
+hudIntervalTicks = 10
+
+[matchReturn]
+# 默认回主世界出生点，也可单图用 /aew1 map returnpoint 覆盖
+useCustomCoords = false
+returnX = 0.0
+returnY = 64.0
+returnZ = 0.0
+returnYaw = 0.0
+returnPitch = 0.0
+
+[formations]
+enabled = true
+poolSize = 6
+# 测试期缩短投票与揭示时长，减少等待
+voteSeconds = 12
+revealSeconds = 4
+earlyFinishSeconds = 2
+conquestFirstSide = "RANDOM"</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="toml-hc">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">world/serverconfig/act0_battlefield-server.toml（硬核拟真战术服）</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>[gameplay]
+captureIntervalTicks = 10
+squadSize = 4
+# 给足 10 秒战术准备与改枪时间
+startCountdownTicks = 200
+# 阵亡惩罚加重：等待 12 秒再部署
+redeployDelayTicks = 240
+# 出生保护缩短至 1.5 秒
+spawnProtectionTicks = 30
+# 交战封锁范围拉大到 24 格，逼迫小队找掩体再支援
+squadDeployEnemyBlockRadius = 24.0
+# 极慢自动回血（25 秒脱战才回），让医疗兵与医疗箱至关重要
+breathHealDelayTicks = 500
+# 严格边界：出界 6 秒直接处决
+escapeBoundaryTicks = 120
+# 倒地可撑 25 秒，鼓励烟雾掩护救人
+downedDurationTicks = 500
+# 徒手救人 5 秒，拿医疗针只需 1.6 秒
+reviveDurationTicks = 100
+# 突破进攻方人命更贵：死一人扣 2 票
+ticketPerDeath = 2.0
+minPlayersToStart = 12
+maxPlayers = 64
+# 硬核地图党常用的上北下南固定小地图
+minimapNorthUp = true
+
+[performance]
+iffSyncIntervalTicks = 10
+hudIntervalTicks = 10
+
+[matchReturn]
+useCustomCoords = false
+returnX = 0.0
+returnY = 64.0
+returnZ = 0.0
+returnYaw = 0.0
+returnPitch = 0.0
+
+[formations]
+enabled = true
+poolSize = 8
+voteSeconds = 30
+revealSeconds = 8
+earlyFinishSeconds = 3
+conquestFirstSide = "ALPHA"</code></pre>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== 第 3 章 ==================== -->
+    <article class="chapter" id="ch-formations">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 03</span>
+        <h2>编制系统深度配置（<code>config/act0_battlefield/formations/*.json</code>）</h2>
+      </div>
+      <p>
+        <strong>编制系统（Formations）</strong>是 <code>0.2.48-formations</code> 版本最核心的定制功能。
+        你可以把它理解成「可热插拔的军队数据包」：每一个 <code>.json</code> 文件就是一支部队（例如“美军第 3 机步旅”、“德军装甲掷弹兵连”、“游击轻步兵营”），里面定义了这支部队的名称、配色、阵营归属、旗下有哪些自定义兵种、每个兵种的人数上限，以及每个装备槽位里玩家能自由挑哪些枪械与道具。
+      </p>
+
+      <h3 id="sec-form-flow">3.1 战前投票与回退机制是如何运转的？</h3>
+      <div class="diagram-box">
+        <div class="flow-row">
+          <div class="flow-step">
+            <div class="flow-step-num">STEP 1 · 抽池</div>
+            <div class="flow-step-title">按地图筛选并洗牌</div>
+            <div class="flow-step-sub">过滤 <code>maps</code> 允许本图的编制，按本局随机种子洗牌</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step hl-blue">
+            <div class="flow-step-num">STEP 2 · 先手投票</div>
+            <div class="flow-step-title">编制投票 1 / 2</div>
+            <div class="flow-step-sub">突破固定进攻方先选；征服按 <code>conquestFirstSide</code>。结果对后手保密</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step hl-accent">
+            <div class="flow-step-num">STEP 3 · 后手投票</div>
+            <div class="flow-step-title">编制投票 2 / 2</div>
+            <div class="flow-step-sub">自动排除与先手 <code>faction_id</code> 相同的编制，并向后补足 <code>poolSize</code> 张</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step hl-green">
+            <div class="flow-step-num">STEP 4 · 揭示</div>
+            <div class="flow-step-title">阵营对阵揭示</div>
+            <div class="flow-step-sub">展示 <code>revealSeconds</code> 秒，双方阵营名切换为编制 <code>short_name</code></div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-step-num">STEP 5 · 部署战斗</div>
+            <div class="flow-step-title">选兵种与逐槽配装</div>
+            <div class="flow-step-sub">部署倒计时启动，玩家按 <kbd>C</kbd> 自定义武器道具并进场</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">⚠️ 重要规则：防踩坑必读</div>
+        <ul>
+          <li><strong>至少准备 2 个不同 <code>faction_id</code> 的编制！</strong>如果整个服务器只有 1 个编制，或者所有编制的 <code>faction_id</code> 都一模一样，那么先手选完后，后手方的候选列表会被全部排除，导致后手方自动回退成地图传统配装（如果没有配传统配装就会空手出生）。</li>
+          <li><strong>示例文件默认不生效：</strong>首次启动服务端会自动在 <code>config/act0_battlefield/formations/</code> 下释放 <code>example_mech_infantry.json.example</code>。因为它后缀不是 <code>.json</code>，不会入池；需要改名为 <code>.json</code>（并核对枪包 ID）后执行 <code>/aew1 formation reload</code> 才启用。</li>
+          <li><strong>整份拒载原则：</strong>任何 JSON 只要有一处格式或校验错误，整个文件不会被部分加载，而是整份拒载并在控制台与 <code>/aew1 formation list</code> 中以 <code>[编制拒载]</code> 列出全部错误路径，方便一次性修完。</li>
+          <li><strong>投票与揭示期间安全保护：</strong>部署倒计时暂停，伤害全部取消，服务器拒绝一切提前部署请求；平票在最高票间随机，无人投票在全部候选中随机。</li>
+        </ul>
+      </div>
+
+      <h3 id="sec-form-root">3.2 文件命名与顶层字段详解</h3>
+      <p>
+        每个编制独立保存为一个 <strong>UTF-8 编码</strong>的 JSON 文件：<code>config/act0_battlefield/formations/&lt;编制ID&gt;.json</code>。
+        <strong>去掉 <code>.json</code> 后的文件名就是编制 ID</strong>，必须严格匹配正则 <code>[a-z0-9_-]{1,48}</code>（仅允许小写英文字母、数字、下划线 <code>_</code>、连字符 <code>-</code>，不能有大写字母、空格或中文！）。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>JSON 字段名（含兼容别名）</th>
+              <th>必填 / 类型 / 限制</th>
+              <th>通俗说明、默认值与注意事项</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>name</code></td>
+              <td class="col-val"><span class="tag tag-req">必填</span><br>String<br>1 ~ 32 字</td>
+              <td><strong>编制完整显示名</strong>。显示在投票卡片主标题、揭示画面与编辑器列表中，例如 <code>"第 3 机械化步兵旅"</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>short_name</code><br><small>别名: <code>shortName</code></small></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String<br>1 ~ 16 字</td>
+              <td><strong>对局中的简短阵营名</strong>。显示在顶部 HUD、TAB 计分板和结算页中（替代地图默认阵营名）。不能含 <code>§</code> 格式码或控制字符；<strong>留空时自动截取 <code>name</code> 的前 16 字</strong>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>faction_id</code><br><small>别名: <code>factionId</code></small></td>
+              <td class="col-val"><span class="tag tag-req">必填</span><br>String<br>非空白</td>
+              <td><strong>阵营归属编号（用于排斥内战）</strong>，例如 <code>"NATO_US"</code>、<code>"RU"</code>、<code>"PLA"</code>。<br><span class="tag tag-req">特别注意</span> 源码采用<strong>精确、区分大小写、不自动去除首尾空格</strong>的字符串比对！<code>"US"</code> 和 <code>"us"</code> 会被视作不同阵营，请务必保持统一规范（推荐全大写英文）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>description</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String<br>≤ 200 字</td>
+              <td><strong>编制简介</strong>。显示在投票卡片上，帮助玩家一眼看懂这支部队的打法特色（例如“步枪火力均衡，配 2 名重机枪与精确射手”）。默认为空字符串 <code>""</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>color</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String<br>6位十六进制</td>
+              <td><strong>主题强调色</strong>。用于投票卡片边框、横幅和图标着色。写 <code>"3D7DD8"</code> 或 <code>"#3D7DD8"</code> 均可，留空默认为战术蓝 <code>"5B8BD9"</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>icon</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String</td>
+              <td><strong>卡片徽记文字 / 符号</strong>。如 <code>"★"</code>、<code>"⚔"</code>、<code>"US"</code>、<code>"盾"</code>，当未设置 <code>image</code> 时作为卡片核心视觉徽记显示。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>image</code><br><small>别名: <code>selection_image</code>, <code>selectionImage</code></small></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>ResourceLocation</td>
+              <td><strong>自定义投票卡片贴图资源路径</strong>（需客户端资源包提供对应贴图），例如 <code>"act0_battlefield:textures/gui/formations/us_mech.png"</code>。必须符合合法资源位置格式 <code>([a-z0-9_.-]+:)?[a-z0-9_./-]+</code>；留空则使用 <code>color</code> + <code>icon</code> 渲染。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>maps</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String[]</td>
+              <td><strong>允许出场的地图键（ArenaKey）列表</strong>。留空数组 <code>[]</code> 表示<strong>所有地图通用</strong>。若想限定只在特定地图出现，填入用 <code>/aew1 map name</code> 设定的地图名（如 <code>["卡昂巷战", "雪山前哨"]</code>）；如果地图没起名，则填维度 ID（如 <code>["minecraft:overworld"]</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>sides</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String[]</td>
+              <td><strong>允许担任的对战方</strong>。可选值 <code>"ALPHA"</code>、<code>"BRAVO"</code>（不区分大小写）。留空数组 <code>[]</code> 表示双方都能选。在突破模式中，想让某支“重装突击师”只做进攻方就写 <code>["ALPHA"]</code>，让“要塞守备旅”只做防守方就写 <code>["BRAVO"]</code>！</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>classes</code></td>
+              <td class="col-val"><span class="tag tag-req">必填</span><br>Object[]<br>1 ~ 16 项</td>
+              <td><strong>兵种定义数组</strong>（按数组中排列的先后顺序在界面显示）。<strong>硬性铁律：至少要有 1 个兵种的 <code>max_players</code> 和 <code>max_per_squad</code> 同时为 <code>0</code>（不限人数）</strong>，确保满编大战时任何人都有保底兵种可选，否则整份文件会被拒载！</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-form-class">3.3 兵种对象 <code>classes[]</code> 字段详解</h3>
+      <p>每个编制最多支持自定义 <strong>16 个兵种</strong>（比如步枪兵、掷弹兵、班用机枪手、反坦克手、战地军医、侦察狙击手、工兵等）。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>字段名（含别名）</th>
+              <th>必填 / 限制</th>
+              <th>通俗说明与最佳实践</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>id</code></td>
+              <td class="col-val"><span class="tag tag-req">必填</span><br><code>[A-Za-z0-9_]{1,32}</code></td>
+              <td><strong>兵种唯一键</strong>（编制内不能重复，例如 <code>"rifleman"</code>、<code>"mg_gunner"</code>）。玩家的自选配装记录是按 <code>玩家 × 编制ID × 兵种ID</code> 保存的，<strong>上线后尽量别改它</strong>，改了会让玩家之前的选枪记录重置为默认。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>name</code></td>
+              <td class="col-val"><span class="tag tag-req">必填</span><br>1 ~ 16 字</td>
+              <td><strong>兵种显示名</strong>，如 <code>"步枪兵"</code>、<code>"精确射手"</code>、<code>"战地军医"</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>description</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>≤ 200 字</td>
+              <td><strong>兵种说明</strong>，部署界面左侧悬停或展开查看的一两行定位介绍。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>role</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>默认 <code>"assault"</code></td>
+              <td>
+                <strong>基础角色类型</strong>，仅接受四个固定值：<code>"assault"</code>（突击）、<code>"recon"</code>（侦察）、<code>"medic"</code>（支援/医疗）、<code>"engineer"</code>（工程）。<br>
+                <span class="tag tag-blue">源码真相</span> <strong>救人、补弹等战术能力由实际携带的物品决定，而不是由 <code>role</code> 写死！</strong><code>role</code> 仅用于决定默认兵种徽记配色，以及指导 AI Bot 如何扮演该兵种。
+              </td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>icon</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>String</td>
+              <td><strong>自定义兵种徽记文字</strong>（例如 <code>"✚"</code>、<code>"⌖"</code>、<code>"MG"</code>）。留空时按 <code>role</code> 着色并取兵种名称首字或角色默认图标。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>max_players</code><br><small>别名: <code>maxPlayers</code></small></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>整数 <code>0 ~ 128</code><br>默认 <code>0</code></td>
+              <td><strong>整个阵营（本方全队）同时能选该兵种的人数上限</strong>。填 <code>0</code> 表示<strong>不限制人数</strong>。例如狙击手填 <code>3</code>，全队最多 3 人同时当狙击手，第 4 人在部署界面看到该兵种变灰。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>max_per_squad</code><br><small>别名: <code>maxPerSquad</code></small></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>整数 <code>0 ~ 16</code><br>默认 <code>0</code></td>
+              <td><strong>每个小队同时能选该兵种的人数上限</strong>。填 <code>0</code> 表示不限小队名额。例如机枪手设 <code>max_players: 6, max_per_squad: 1</code> 表示每小队最多 1 名、全队最多 6 名。<br><strong>约束：</strong>当两项都大于 0 时，必须满足 <code>max_per_squad ≤ max_players</code>！</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>armor</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>Object</td>
+              <td><strong>出生固定穿戴的护甲（玩家不可自行更改）</strong>。包含四个可选键：<code>helmet</code>（别名 <code>head</code>）、<code>chest</code>、<code>legs</code>、<code>boots</code>（别名 <code>feet</code>），填物品注册 ID（如 <code>"minecraft:iron_helmet"</code>），不穿留空 <code>""</code> 即可。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>slots</code></td>
+              <td class="col-val"><span class="tag tag-opt">可选</span><br>Object</td>
+              <td><strong>六个装备槽位的选项池映射</strong>。注意：每个兵种必须至少有一件物品（<code>slots</code> 与 <code>armor</code> 不能全空，否则拒载提示“部署后将赤手空拳”）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-form-slots">3.4 六大槽位、选项池（<code>SlotPool</code>）与选项（<code>SlotOption</code>）详解</h3>
+      <p>玩家部署后，六个槽位会严格按照下表发放到快捷栏前 6 格（并清空原背包）：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>槽位键名</th>
+              <th>快捷栏位置</th>
+              <th>接受的 <code>item</code> 类型</th>
+              <th>说明与常见放法</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>primary</code></td>
+              <td>快捷栏第 <strong>1</strong> 格（槽 0）</td>
+              <td><span class="tag tag-accent">仅 TaCZ 枪械 ID</span></td>
+              <td>主武器（步枪、冲锋枪、机枪、狙击枪、霰弹枪），如 <code>tacz:m4a1</code>。支持 <code>ammo</code> 虚拟备弹与枪械配件 <code>nbt</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>secondary</code></td>
+              <td>快捷栏第 <strong>2</strong> 格（槽 1）</td>
+              <td><span class="tag tag-accent">仅 TaCZ 枪械 ID</span></td>
+              <td>副武器（手枪、冲锋手枪或重型发射器），如 <code>tacz:glock_17</code>、<code>tacz:rpg7</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>melee</code></td>
+              <td>快捷栏第 <strong>3</strong> 格（槽 2）</td>
+              <td><span class="tag tag-green">任意注册物品 ID</span></td>
+              <td>近战武器或工具（如 <code>minecraft:iron_sword</code> 或其他模组战术匕首）。支持 <code>count</code> 与完整物品 <code>nbt</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>gadget1</code></td>
+              <td>快捷栏第 <strong>4</strong> 格（槽 3）</td>
+              <td><span class="tag tag-green">任意注册物品 ID</span></td>
+              <td>道具槽 1（常放核心职阶装备：<code>act0_battlefield:medic_syringe</code>、<code>ammo_box</code>、<code>medic_box</code> 等）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>gadget2</code></td>
+              <td>快捷栏第 <strong>5</strong> 格（槽 4）</td>
+              <td><span class="tag tag-green">任意注册物品 ID</span></td>
+              <td>道具槽 2（常放投掷物、手雷、烟雾弹、望远镜 <code>minecraft:spyglass</code> 等）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>gadget3</code></td>
+              <td>快捷栏第 <strong>6</strong> 格（槽 5）</td>
+              <td><span class="tag tag-green">任意注册物品 ID</span></td>
+              <td>道具槽 3（常放副装备、食物、医疗包、方块或爆破物如 <code>minecraft:tnt</code>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>选项池（<code>SlotPool</code>）字段——每个槽位对象内部的结构</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>字段（含别名）</th>
+              <th>类型 / 默认值</th>
+              <th>通俗说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>options</code></td>
+              <td class="col-val">Array（最多 <strong>64</strong> 项）</td>
+              <td>该槽位可供玩家自选的装备列表。每项可以是完整的<strong>选项对象</strong>，也可以极简地直接写一个<strong>物品 ID 字符串</strong>（如 <code>"tacz:glock_17"</code>，此时自动派生 <code>id</code>、默认弹药与数量 1）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>default</code><br><small>别名: <code>default_option</code>, <code>defaultOption</code></small></td>
+              <td class="col-val">String，默认 <code>""</code></td>
+              <td>玩家还没自定义过时默认发放的选项 <code>id</code>。留空时自动选 <code>options</code> 第一项；如果填了某个 ID，该 ID 必须确实存在于本槽位的 <code>options</code> 中，否则整份编制拒载！</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>optional</code></td>
+              <td class="col-val">Boolean，默认 <code>false</code></td>
+              <td>是否允许玩家选择「不携带（无）」。为 <code>false</code> 时槽位必须至少有 1 个选项且不可留空；为 <code>true</code> 时玩家可在自定义界面将该槽设为空。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>单个选项（<code>SlotOption</code>）字段——<code>options[]</code> 数组里的对象</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>字段（含别名）</th>
+              <th>类型 / 限制 / 默认值</th>
+              <th>通俗说明与发放细节</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>id</code></td>
+              <td class="col-val"><code>[A-Za-z0-9_.:-]{1,64}</code><br>可省略（自动派生）</td>
+              <td>同槽位内唯一标识。若省略，系统自动取 <code>item</code> 冒号后面的路径（如 <code>tacz:ak47</code> → <code>ak47</code>）；若同一把枪出现多次（如不同配件方案），自动追加 <code>_2</code>、<code>_3</code>。<strong>强烈建议为同款枪的不同配件版手动起明确 ID</strong>（如 <code>m4a1_reddot</code>、<code>m4a1_acog</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>item</code><br><small>别名: <code>item_id</code>, <code>itemId</code></small></td>
+              <td class="col-val"><span class="tag tag-req">必填</span><br>ResourceLocation</td>
+              <td>武器槽（<code>primary/secondary</code>）填 TaCZ 枪械 ID（如 <code>"tacz:hk416d"</code>）；其余槽填 Minecraft/模组物品注册 ID（如 <code>"act0_battlefield:ammo_box"</code>、<code>"minecraft:golden_apple"</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>label</code><br><small>别名: <code>name</code></small></td>
+              <td class="col-val">String，≤ 32 字<br>默认 <code>""</code></td>
+              <td>在自定义界面显示的友好名称（如 <code>"M4A1 全息消音型"</code>）。留空时自动读取 TaCZ 枪械本地化名称或物品原名；也支持填写翻译键。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>ammo</code></td>
+              <td class="col-val">整数 <code>0 ~ 9999</code><br>默认 <code>0</code></td>
+              <td><strong>仅对武器槽生效</strong>：发放枪械时写入的 TaCZ <strong>虚拟备弹数</strong>（Dummy Ammo）。填 <code>0</code> 表示不额外设虚拟备弹（保留枪械默认满弹匣+膛内1发）；步枪通常填 <code>180 ~ 240</code>，机枪 <code>300 ~ 500</code>，狙击枪 <code>30 ~ 60</code>，手枪 <code>45 ~ 75</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>count</code></td>
+              <td class="col-val">整数 <code>1 ~ 64</code><br>默认 <code>1</code></td>
+              <td><strong>仅对非武器槽生效</strong>：发放物品的堆叠数量（如 3 个手雷填 <code>3</code>）。发装时会自动限制不超过该物品本身的最大堆叠数（例如不可堆叠的医疗箱填 5 也只会发 1 个）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>nbt</code><br><small>别名: <code>snbt</code></small></td>
+              <td class="col-val">String，≤ 32768 字符<br>默认 <code>null</code></td>
+              <td>
+                <strong>物品附加数据（SNBT 格式）</strong>：<br>
+                • <strong>武器槽</strong>：保存枪械的瞄具、枪口、握把、弹匣等配件 NBT（与自动构造出的枪合并，自动剥离残余子弹数和过热等动态状态）。<br>
+                • <strong>非武器槽</strong>：保存完整 <code>ItemStack</code> 的 SNBT（含 <code>{id:"...",Count:1b,tag:{...}}</code>，支持附魔、药水、其他模组的自定义耐久/属性）。<br>
+                💡 <strong>别自己手敲 SNBT！</strong>在游戏里给枪装好配件拿在手上，打开 <code>/aew1 formation editor</code> 点一下「加入手持」，系统会自动帮你把完美的 <code>nbt</code> 写进 JSON！
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-form-budget">3.5 网络同步载荷上限（768 KiB 规则）</h3>
+      <p>
+        Minecraft 1.20.1 限制服务端发往客户端的单个自定义数据包不得超过 <code>1,048,576 字节（1 MiB）</code>，超限会导致玩家掉线。
+        为此，模组内置了 <code>FormationPayloadBudget</code> 校验器：在加载或保存编制时，会按最坏情况估算该编制的同步包大小，若超过 <strong>768 KiB（786,432 字节）</strong> 则直接拒载。
+      </p>
+      <ul>
+        <li>普通编制（即便写满 16 兵种 × 6 槽位，不带超长 NBT）通常只有 10 ~ 400 KB，完全不会超限。</li>
+        <li>只有在给上百个枪械选项都塞了极复杂的配件/皮肤 SNBT 时才可能触发；此时只需适当精简每个槽位的选项数即可。你可以使用下方 <strong>3.7 节的本地预检工具</strong>直接测算当前 JSON 的精确估算字节数！</li>
+      </ul>
+
+      <h3 id="sec-form-examples">3.6 三套完整实战编制 JSON 样例（配对可用，直接复制！）</h3>
+      <p>下面提供三套涵盖不同复杂度的完整 JSON 样例。把「样例 A」和「样例 B」一起放进 <code>config/act0_battlefield/formations/</code> 目录，执行 <code>/aew1 formation reload</code>，立刻就能体验完整的蓝红双阵营战前编制投票！</p>
+
+      <div class="tabs" data-tabs="formation-json">
+        <div class="tab-bar">
+          <button class="tab-btn active" type="button" data-tab="fj-a">样例 A：蓝方机械化步兵旅（全特性完整版）</button>
+          <button class="tab-btn" type="button" data-tab="fj-b">样例 B：红方空降突击团（配对阵营 + 配件 NBT 示范）</button>
+          <button class="tab-btn" type="button" data-tab="fj-c">样例 C：28 行极简最小模板（新手 1 分钟跑通）</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="fj-a">
+          <div class="callout tip">
+            <div class="callout-title">📌 本样例演示特性</div>
+            <p>标准 5 兵种配置（步枪兵无限人数保底 + 军医 + 机枪手 + 精确射手 + 工程兵）、全套模组战术道具（医疗针/医疗箱/弹药箱）、护甲、可选槽（<code>optional: true</code>）、对象写法与字符串简写混用。</p>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">config/act0_battlefield/formations/us_mech_infantry.json</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>{
+  "name": "第 3 机械化步兵旅",
+  "short_name": "美军机步旅",
+  "description": "均衡的现代机械化步兵编制：配备 M4A1/HK416 主力步枪、M249 班用机枪与专业医疗补给支援。",
+  "faction_id": "NATO_US",
+  "color": "2E73C8",
+  "icon": "★",
+  "image": "",
+  "maps": [],
+  "sides": [],
+  "classes": [
+    {
+      "id": "rifleman",
+      "name": "步枪兵",
+      "description": "前线主力，不限人数，负责推进与抢点",
+      "role": "assault",
+      "icon": "",
+      "max_players": 0,
+      "max_per_squad": 0,
+      "armor": {
+        "helmet": "minecraft:iron_helmet",
+        "chest": "minecraft:chainmail_chestplate",
+        "legs": "",
+        "boots": "minecraft:leather_boots"
+      },
+      "slots": {
+        "primary": {
+          "default": "m4a1",
+          "optional": false,
+          "options": [
+            { "id": "m4a1", "item": "tacz:m4a1", "label": "M4A1 卡宾枪", "ammo": 210 },
+            { "id": "hk416d", "item": "tacz:hk416d", "label": "HK416D 突击步枪", "ammo": 210 },
+            { "id": "scar_l", "item": "tacz:scar_l", "label": "SCAR-L 步枪", "ammo": 180 }
+          ]
+        },
+        "secondary": {
+          "default": "glock_17",
+          "optional": true,
+          "options": [
+            { "id": "glock_17", "item": "tacz:glock_17", "ammo": 68 },
+            "tacz:m1911"
+          ]
+        },
+        "melee": {
+          "default": "iron_sword",
+          "optional": true,
+          "options": [
+            { "id": "iron_sword", "item": "minecraft:iron_sword", "label": "军用格斗刃" }
+          ]
+        },
+        "gadget1": {
+          "default": "ammo_box",
+          "optional": false,
+          "options": [
+            { "id": "ammo_box", "item": "act0_battlefield:ammo_box", "label": "步兵弹药箱" }
+          ]
+        },
+        "gadget2": {
+          "default": "bread",
+          "optional": true,
+          "options": [
+            { "id": "bread", "item": "minecraft:cooked_beef", "label": "单兵口粮", "count": 8 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "combat_medic",
+      "name": "战地军医",
+      "description": "携带医疗针与医疗箱，每小队限 2 人",
+      "role": "medic",
+      "icon": "✚",
+      "max_players": 8,
+      "max_per_squad": 2,
+      "armor": {
+        "helmet": "minecraft:iron_helmet",
+        "chest": "",
+        "legs": "",
+        "boots": ""
+      },
+      "slots": {
+        "primary": {
+          "default": "ump45",
+          "optional": false,
+          "options": [
+            { "id": "ump45", "item": "tacz:ump45", "label": "UMP45 冲锋枪", "ammo": 200 },
+            { "id": "m4a1_medic", "item": "tacz:m4a1", "label": "M4A1 短突", "ammo": 150 }
+          ]
+        },
+        "secondary": {
+          "default": "glock_17",
+          "optional": false,
+          "options": [ "tacz:glock_17" ]
+        },
+        "gadget1": {
+          "default": "syringe",
+          "optional": false,
+          "options": [
+            { "id": "syringe", "item": "act0_battlefield:medic_syringe", "label": "战地肾上腺素针" }
+          ]
+        },
+        "gadget2": {
+          "default": "medic_box",
+          "optional": false,
+          "options": [
+            { "id": "medic_box", "item": "act0_battlefield:medic_box", "label": "野战急救箱" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "machine_gunner",
+      "name": "机枪手",
+      "description": "重火力持续压制与弹药补给，每小队限 1 人、全队限 4 人",
+      "role": "medic",
+      "icon": "MG",
+      "max_players": 4,
+      "max_per_squad": 1,
+      "armor": {
+        "helmet": "minecraft:iron_helmet",
+        "chest": "minecraft:iron_chestplate",
+        "legs": "",
+        "boots": ""
+      },
+      "slots": {
+        "primary": {
+          "default": "m249",
+          "optional": false,
+          "options": [
+            { "id": "m249", "item": "tacz:m249", "label": "M249 班用机枪", "ammo": 400 }
+          ]
+        },
+        "secondary": {
+          "optional": true,
+          "options": [ "tacz:glock_17", "tacz:deagle" ]
+        },
+        "gadget1": {
+          "default": "ammo_box",
+          "optional": false,
+          "options": [
+            { "id": "ammo_box", "item": "act0_battlefield:ammo_box" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "marksman",
+      "name": "精确射手",
+      "description": "远程狙杀与望远镜侦察，全队限 3 人",
+      "role": "recon",
+      "icon": "⌖",
+      "max_players": 3,
+      "max_per_squad": 1,
+      "armor": {
+        "helmet": "minecraft:leather_helmet",
+        "chest": "",
+        "legs": "",
+        "boots": "minecraft:leather_boots"
+      },
+      "slots": {
+        "primary": {
+          "default": "m700",
+          "optional": false,
+          "options": [
+            { "id": "m700", "item": "tacz:m700", "label": "M700 栓动狙击枪", "ammo": 45 },
+            { "id": "mk14", "item": "tacz:mk14", "label": "Mk14 精确射手步枪", "ammo": 80 }
+          ]
+        },
+        "secondary": {
+          "default": "glock_17",
+          "optional": false,
+          "options": [
+            { "id": "glock_17", "item": "tacz:glock_17", "ammo": 68 }
+          ]
+        },
+        "gadget1": {
+          "default": "spyglass",
+          "optional": false,
+          "options": [
+            { "id": "spyglass", "item": "minecraft:spyglass", "label": "战术侦察镜" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "engineer",
+      "name": "突击工程兵",
+      "description": "近战破拆与反工事专家，每小队限 2 人",
+      "role": "engineer",
+      "icon": "⚙",
+      "max_players": 0,
+      "max_per_squad": 2,
+      "armor": {
+        "helmet": "minecraft:iron_helmet",
+        "chest": "",
+        "legs": "",
+        "boots": "minecraft:iron_boots"
+      },
+      "slots": {
+        "primary": {
+          "default": "mp5a5",
+          "optional": false,
+          "options": [
+            { "id": "mp5a5", "item": "tacz:mp5a5", "label": "MP5A5 冲锋枪", "ammo": 210 },
+            { "id": "m870", "item": "tacz:db_short", "label": "近战霰弹枪", "ammo": 48 }
+          ]
+        },
+        "gadget1": {
+          "default": "tnt",
+          "optional": true,
+          "options": [
+            { "id": "tnt", "item": "minecraft:tnt", "label": "破拆炸药包", "count": 3 }
+          ]
+        },
+        "gadget2": {
+          "default": "flint",
+          "optional": true,
+          "options": [
+            { "id": "flint", "item": "minecraft:flint_and_steel", "label": "点火器" }
+          ]
+        }
+      }
+    }
+  ]
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="fj-b">
+          <div class="callout info">
+            <div class="callout-title">📌 本样例演示特性</div>
+            <p>使用不同 <code>faction_id: "RU_VDV"</code> 与样例 A 配对防内战；演示红方高对比度配色 <code>C83E37</code>、给同一款枪配置带 <code>nbt</code> 配件的不同变体、以及注释中提示如何用 <code>maps</code> 和 <code>sides</code> 做地图/攻防限定。</p>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">config/act0_battlefield/formations/ru_vdv_assault.json</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>{
+  "name": "近卫空降突击团",
+  "short_name": "空降突击团",
+  "description": "高机动近中距离突击编制：AK 枪族与 RPK 轻机枪组合，强调快速抢点与近距离火力压制。",
+  "faction_id": "RU_VDV",
+  "color": "C83E37",
+  "icon": "⚔",
+  "image": "",
+  "maps": [],
+  "sides": [],
+  "classes": [
+    {
+      "id": "paratrooper",
+      "name": "空降步枪兵",
+      "description": "主力突击兵种，不限人数",
+      "role": "assault",
+      "icon": "",
+      "max_players": 0,
+      "max_per_squad": 0,
+      "armor": {
+        "helmet": "minecraft:iron_helmet",
+        "chest": "",
+        "legs": "",
+        "boots": "minecraft:iron_boots"
+      },
+      "slots": {
+        "primary": {
+          "default": "ak47_iron",
+          "optional": false,
+          "options": [
+            {
+              "id": "ak47_iron",
+              "item": "tacz:ak47",
+              "label": "AK-47 原厂机瞄",
+              "ammo": 180
+            },
+            {
+              "id": "ak47_optic",
+              "item": "tacz:ak47",
+              "label": "AK-47 改装红点型",
+              "ammo": 180,
+              "nbt": "{AttachmentSCOPE:{Count:1b,id:\"tacz:attachment\",tag:{AttachmentId:\"tacz:sight_coyote\"}}}"
+            },
+            {
+              "id": "sks",
+              "item": "tacz:sks_tactical",
+              "label": "SKS 战术版",
+              "ammo": 120
+            }
+          ]
+        },
+        "secondary": {
+          "default": "cz75",
+          "optional": true,
+          "options": [
+            { "id": "cz75", "item": "tacz:cz75", "ammo": 64 }
+          ]
+        },
+        "gadget1": {
+          "default": "syringe",
+          "optional": true,
+          "options": [
+            { "id": "syringe", "item": "act0_battlefield:medic_syringe", "label": "急救针" },
+            { "id": "ammo_box", "item": "act0_battlefield:ammo_box", "label": "野战弹药箱" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vdv_medic",
+      "name": "空降卫生员",
+      "description": "前线急救与伤员恢复",
+      "role": "medic",
+      "icon": "✚",
+      "max_players": 6,
+      "max_per_squad": 2,
+      "slots": {
+        "primary": {
+          "default": "ak47",
+          "optional": false,
+          "options": [
+            { "id": "ak47", "item": "tacz:ak47", "ammo": 150 }
+          ]
+        },
+        "gadget1": {
+          "default": "syringe",
+          "optional": false,
+          "options": [ { "id": "syringe", "item": "act0_battlefield:medic_syringe" } ]
+        },
+        "gadget2": {
+          "default": "medic_box",
+          "optional": false,
+          "options": [ { "id": "medic_box", "item": "act0_battlefield:medic_box" } ]
+        }
+      }
+    },
+    {
+      "id": "rpk_gunner",
+      "name": "轻机枪手",
+      "description": "伴随班组推进的轻机枪火力点",
+      "role": "medic",
+      "icon": "RPK",
+      "max_players": 4,
+      "max_per_squad": 1,
+      "slots": {
+        "primary": {
+          "default": "rpk",
+          "optional": false,
+          "options": [
+            { "id": "rpk", "item": "tacz:rpk", "label": "RPK 轻机枪", "ammo": 320 }
+          ]
+        },
+        "gadget1": {
+          "default": "ammo_box",
+          "optional": false,
+          "options": [ { "id": "ammo_box", "item": "act0_battlefield:ammo_box" } ]
+        }
+      }
+    },
+    {
+      "id": "vdv_sniper",
+      "name": "狙击侦察兵",
+      "description": "远程狙击与情报标记",
+      "role": "recon",
+      "icon": "⌖",
+      "max_players": 3,
+      "max_per_squad": 1,
+      "slots": {
+        "primary": {
+          "default": "ai_awp",
+          "optional": false,
+          "options": [
+            { "id": "ai_awp", "item": "tacz:ai_awp", "label": "AWM 狙击步枪", "ammo": 40 }
+          ]
+        },
+        "secondary": {
+          "default": "cz75",
+          "optional": false,
+          "options": [ { "id": "cz75", "item": "tacz:cz75", "ammo": 48 } ]
+        },
+        "gadget1": {
+          "default": "spyglass",
+          "optional": true,
+          "options": [ "minecraft:spyglass" ]
+        }
+      }
+    }
+  ]
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="fj-c">
+          <div class="callout tip">
+            <div class="callout-title">📌 纯原版无 TaCZ 也能跑！</div>
+            <p>如果服务器还没装 TaCZ 枪包，只想先测试编制投票和占点流程，用下面这个 <strong>纯原版冷兵器编制模板</strong>（仅用 <code>melee</code> 和 <code>gadget1</code>）即可零依赖直接跑通！</p>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">config/act0_battlefield/formations/vanilla_guard.json（最小合法编制模板）</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>{
+  "name": "原版测试卫队",
+  "short_name": "测试卫队",
+  "faction_id": "VANILLA_BLUE",
+  "color": "3A9D5D",
+  "icon": "盾",
+  "classes": [
+    {
+      "id": "soldier",
+      "name": "步兵",
+      "role": "assault",
+      "max_players": 0,
+      "max_per_squad": 0,
+      "armor": { "helmet": "minecraft:iron_helmet", "chest": "minecraft:iron_chestplate" },
+      "slots": {
+        "melee": {
+          "options": [ "minecraft:iron_sword", "minecraft:iron_axe" ]
+        },
+        "gadget1": {
+          "options": [
+            { "id": "bow", "item": "minecraft:bow", "label": "战弓" },
+            { "id": "crossbow", "item": "minecraft:crossbow", "label": "重弩" }
+          ]
+        },
+        "gadget2": {
+          "options": [ { "id": "arrows", "item": "minecraft:arrow", "count": 48 } ]
+        },
+        "gadget3": {
+          "optional": true,
+          "options": [ "act0_battlefield:medic_syringe", "act0_battlefield:medic_box" ]
+        }
+      }
+    }
+  ]
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- 编制 JSON 在线预检工具 -->
+      <div class="widget" id="sec-form-validator">
+        <div class="widget-head">
+          <span class="widget-title">🛠️ 编制 JSON 实时预检器（与 <code>FormationJson.java</code> 校验规则一致）</span>
+          <span class="tag tag-blue">离线本地运行 · 提前排除 [编制拒载]</span>
+        </div>
+        <p style="font-size:13.5px;margin-bottom:10px;">
+          把你写的编制 JSON 粘贴到下面，输入打算保存的文件名（不含 <code>.json</code>），点击「立即校验」，就能在上传服务器前一次性揪出所有潜在拒载问题，并估算网络同步包体积！
+        </p>
+        <textarea class="validator-area" id="validatorInput" spellcheck="false" placeholder="在此粘贴你的编制 JSON 内容，或点击下方「载入示例 JSON」体验…"></textarea>
+        <div class="validator-bar">
+          <label for="validatorId" style="font-size:13px;font-weight:650;">文件名（编制 ID）：</label>
+          <input class="validator-id" id="validatorId" type="text" value="us_mech_infantry" placeholder="如 us_mech_infantry">
+          <button class="tool-btn" id="btnValidate" type="button" style="background:var(--brand);color:#fff;border-color:var(--brand);">✓ 立即校验</button>
+          <button class="tool-btn" id="btnFormatJson" type="button">✨ 格式化 JSON</button>
+          <button class="tool-btn" id="btnLoadSample" type="button">📥 载入示例 JSON</button>
+        </div>
+        <div class="validator-out" id="validatorOut" hidden></div>
+      </div>
+    </article>
+
+    <!-- ==================== 第 4 章 ==================== -->
+    <article class="chapter" id="ch-editor">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 04</span>
+        <h2>图形化编制编辑器与管理命令</h2>
+      </div>
+
+      <h3 id="sec-editor-ui">4.1 零手写 JSON：游戏内图形化编辑器操作指南</h3>
+      <p>
+        如果你不想手动翻查 TaCZ 枪械 ID 或研究复杂的配件 SNBT，直接用内置的<strong>图形化编制编辑器</strong>是最省心的方案！
+        具有 <strong>OP 2 级</strong>权限的管理员在游戏里输入：
+      </p>
+      <div class="snippet">
+        <div class="snippet-bar">
+          <span class="snippet-title">打开图形编制编辑器</span>
+          <button class="copy-btn" type="button">复制</button>
+        </div>
+<pre><code>/aew1 formation editor</code></pre>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">① 编制库列表页</div>
+          <p>左侧列出所有已加载编制与<strong>红色拒载文件</strong>（选中拒载文件可在右侧直接看到逐条报错原因）。</p>
+          <p>底部输入新编制 ID（仅小写字母/数字/<code>_</code>/<code>-</code>）后，可点<strong>新建编制</strong>、<strong>复制为新编制</strong>，或<strong>导入本图甲方/乙方旧配装</strong>。</p>
+          <p>点击「删除」需再次点击确认，被删文件会带时间戳移入 <code>formations/.trash/</code>，不会永久丢失！</p>
+        </div>
+        <div class="card">
+          <div class="card-title">② 编辑页 · 基本信息</div>
+          <p>可视化填写名称、简称、阵营编号（<code>faction_id</code>）、徽记、卡片图片、说明与 6 位颜色（支持色块点选）。</p>
+          <p>支持勾选允许的地图与阵营方（全不勾 = 不限）。标签后带 <code>?</code> 的项悬停可看中文提示。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">③ 编辑页 · 兵种与配装（神技）</div>
+          <p>在游戏里先给枪装好瞄具/消音器/握把、穿好护甲，再打开编辑器：</p>
+          <p>• 点<strong>「取当前穿戴」</strong>一键录入四件护甲。</p>
+          <p>• 点<strong>「加入手持」</strong>把主手武器/道具连带完整配件 NBT 录入当前槽位。</p>
+          <p>• 点<strong>「加入快捷栏」</strong>批量把快捷栏 9 格里符合当前槽类型的物品一次性全扫进选项池！</p>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <div class="callout-title">💡 即时校验与原子写入保护</div>
+        <p>
+          编辑器底部有「问题 N」指示器，实时执行和服务器一模一样的校验规则，<strong>只有问题归零时才能点击保存</strong>。
+          保存时通过分片数据包上传服务器二次校验，采用先写 <code>.tmp</code> 临时文件再原子替换的方式落盘，绝不会因为崩溃把配置文件写坏；改动将在<strong>下一局对局</strong>生效（进行中的对局不受干扰）。
+        </p>
+      </div>
+
+      <h3 id="sec-editor-cmd">4.2 <code>/aew1 formation</code> 管理命令大全（均需 OP 2 级）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>完整命令语法</th>
+              <th>作用与使用场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 formation editor</code></td>
+              <td>打开图形化编制编辑器。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 formation list</code></td>
+              <td>列出所有已成功加载的编制（ID、名称、<code>faction_id</code>、阵营方、地图、兵种），并把所有拒载文件及其错误逐条标红列出。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 formation reload</code></td>
+              <td>重新扫描 <code>config/act0_battlefield/formations/*.json</code> 并热重载。手改或上传新 JSON 文件后必敲；进行中的对局仍沿用开局时的编制。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 formation delete &lt;id&gt;</code></td>
+              <td>删除指定编制。源文件会被安全移动到 <code>formations/.trash/&lt;id&gt;-yyyyMMdd-HHmmss.json</code>，想恢复只需移回目录并 reload。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 formation import-legacy &lt;ALPHA|BRAVO&gt; &lt;新编制ID&gt;</code></td>
+              <td>把当前所在地图某一阵营已配置好的传统 <code>/aew1 loadout</code> 预设一键转换成一个新的编制 JSON 文件。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 formation skip</code></td>
+              <td>跳过管理员当前所在对局的编制投票或揭示阶段（测试调试或卡流程时非常好用）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-editor-migrate">4.3 旧配装一键迁移（<code>import-legacy</code>）是如何转换的？</h3>
+      <p>如果你之前已经用 <code>/aew1 loadout</code> 给地图配好了装备，执行迁移命令时系统按以下逻辑自动生成编制：</p>
+      <ul>
+        <li>四个旧兵种（<code>assault</code> / <code>recon</code> / <code>medic</code> / <code>engineer</code>）中，凡是拥有至少一套预设的都会变成新编制里的一个无人数上限兵种（<code>max_players = 0, max_per_squad = 0</code>）。</li>
+        <li>同一兵种下多套旧预设的各槽位去重合并为对应槽位的选项池（第一套预设的物品作为 <code>default</code>）；若某套预设在该槽位留空，则自动标记 <code>optional = true</code>。</li>
+        <li><code>faction_id</code> 自动生成为 <code>LEGACY_&lt;大写编制ID&gt;</code>，<code>maps</code> 锁定为当前地图键，<code>sides</code> 锁定为导入的那一方（<code>ALPHA</code> 或 <code>BRAVO</code>）。你随后可在编辑器中按需放开 <code>maps</code> 和 <code>sides</code>。</li>
+      </ul>
+    </article>
+
+    <!-- ==================== 第 5 章 ==================== -->
+    <article class="chapter" id="ch-map">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 05</span>
+        <h2>外部地图库、安全编辑模式与点位配置（Espetro 架构）</h2>
+      </div>
+      <p>
+        本模组的游戏地图存放、编辑保存与战斗维度切换已全面对齐 <strong>KaguyaMao / Espetro</strong> 架构：
+        所有作战地图以<strong>完整原版 MC 世界存档</strong>形式存放在服务端根目录的<strong>只读模板库 <code>Act0World/</code></strong> 中，通过根目录的 <code>Act0Dimensions.json</code> 在启动期由内存虚拟数据包动态注册为独立维度。
+        对局开始时异步克隆出一次性战场副本并挂载维度，对局结束或强制停止时撤离玩家、不刷盘卸载并删除副本——<strong>炮火战损绝不污染原图，下一局永远干干净净</strong>！
+      </p>
+
+      <h3 id="sec-map-espetro">5.0 外部只读地图库存放与动态维度切换</h3>
+      <p>服务端首次启动时会自动在游戏/服务端根目录生成以下目录骨架（含一份可直接参考的 <code>_template</code> 示例）：</p>
+      <div class="snippet">
+        <div class="snippet-bar">
+          <span class="snippet-title">外部地图库标准目录结构（位于服务端/游戏根目录）</span>
+          <button class="copy-btn" type="button">复制</button>
+        </div>
+<pre><code>&lt;服务端或游戏根目录&gt;/
+├── Act0Dimensions.json                 # 维度注册表（启动期一次性读取并冻结；修改后需重启）
+└── Act0World/                          # 只读地图模板库（运行时永不直接写入！）
+    ├── _template/                      # 系统自动生成的示例模板（禁止注册为作战图）
+    │   └── Act0Config/
+    │       └── map.json                # 标准点位与规则 JSON 样例
+    └── industrial_harbor/              # 你的真实地图目录（放入完整 MC 存档）
+        ├── level.dat                   # 必填：启动时自动读取其维度类型与世界生成器
+        ├── region/                     # 必填：地图区块文件（r.*.*.mca）
+        ├── entities/                   # 可选：实体区块
+        ├── poi/                        # 可选：兴趣点区块
+        ├── data/                       # 可选：原版维度附加数据
+        └── Act0Config/
+            └── map.json                # 基地、据点、扇区、边界、票数与配装配置（可编辑模式自动生成）</code></pre>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">战斗维度全生命周期（零污染闭环） <span class="tag tag-green">自动重置</span></div>
+          <ol>
+            <li><strong>启动注册与清空：</strong><code>AddPackFindersEvent</code> 注入内存数据包注册全部可用地图的 <code>LevelStem</code>；<code>ServerAboutToStartEvent</code> 将残留的 <code>&lt;存档&gt;/dimensions/act0_battlefield</code> 原子隔离到 <code>.act0-reset-trash/</code> 并清除。</li>
+            <li><strong>开局异步切图：</strong>人满自动开局、房间浏览器加入或 <code>/aew1 map switch</code> 触发 <code>importAndLoad</code>：Linux Btrfs/XFS 优先执行 <code>cp --archive --reflink=always</code> 秒级克隆，其余系统自动回退安全 Java NIO 复制 → 动态创建并挂载 <code>ServerLevel</code> → 灌入 <code>map.json</code> 配置 → 分批预载双基地周边 3×3 及所有据点区块 → 拉入玩家开战。</li>
+            <li><strong>局后即焚：</strong>对局结算、玩家全退或 <code>/aew1 stop</code> 后，先撤离玩家与 AI 士兵，设置 <code>noSave = true</code> 直接摘除维度并关闭底层存储句柄（绝不调用保存），彻底删除一次性维度副本目录。</li>
+          </ol>
+        </div>
+        <div class="card">
+          <div class="card-title">安全校验与防呆规则 <span class="tag tag-amber">强保护</span></div>
+          <ul>
+            <li>地图目录名严禁包含 <code>..</code>、<code>/</code>、<code>\</code>、<code>:</code>、前导 <code>.</code> 或越界符号链接，且禁止注册 <code>_template</code> 或重复目录。</li>
+            <li><code>dimension_id</code> 建议省略，由系统确定性生成 <code>act0_battlefield:&lt;slug&gt;</code>（纯中文目录自动生成稳定哈希 <code>act0_battlefield:map_xxxxxxxx</code>）；若手填则禁用 <code>minecraft</code> / <code>forge</code> 命名空间及保留编辑维 <code>act0_battlefield:edit</code>。</li>
+            <li>导入空白原版存档（尚无 <code>Act0Config/map.json</code>）时<strong>允许正常注册维度</strong>，以便管理员先用 <code>/aew1 edit &lt;map&gt;</code> 进图布置并保存；但若 <code>map.json</code> 存在且格式/字段非法则会严格拒载，可通过 <code>/aew1 maps</code> 查看报错明细。</li>
+            <li>非托管旧静态维度（如自建维度）仍向后兼容；常驻编辑维度 <code>act0_battlefield:edit</code> 自动从房间浏览器隐藏并禁止开战。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tabs" data-tabs="espetro-json">
+        <div class="tab-bar">
+          <button class="tab-btn active" type="button" data-tab="ej-dims">① Act0Dimensions.json 样例</button>
+          <button class="tab-btn" type="button" data-tab="ej-map">② Act0Config/map.json 完整样例</button>
+        </div>
+        <div class="tab-panel active" data-panel="ej-dims">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">&lt;服务端根目录&gt;/Act0Dimensions.json（修改后需重启服务端）</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>{
+  "_comment": "把完整 MC 世界存档（含 level.dat 与 region/）放到 Act0World/&lt;map&gt;/，在此登记后重启生效。",
+  "dimensions": [
+    {
+      "name": "工业港湾",
+      "map": "industrial_harbor"
+    },
+    {
+      "name": "海岸防线",
+      "map": "coastal_line",
+      "dimension_id": "act0_battlefield:coastal_line"
+    }
+  ]
+}</code></pre>
+          </div>
+        </div>
+        <div class="tab-panel" data-panel="ej-map">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">Act0World/industrial_harbor/Act0Config/map.json（推荐由 /aew1 editsave 自动生成，也可直接手改）</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code>{
+  "map_name": "工业港湾",
+  "factions": {
+    "alpha": "蓝方联军",
+    "bravo": "红方纵队"
+  },
+  "tickets": 300,
+  "min_players": 2,
+  "max_players": 32,
+  "vanilla_hud_mode": false,
+  "point_zone_hud": true,
+  "bases": {
+    "alpha": { "x": -95.5, "y": 64.0, "z": 0.5, "yaw": -90.0, "pitch": 0.0 },
+    "bravo": { "x": 95.5, "y": 64.0, "z": 0.5, "yaw": 90.0, "pitch": 0.0 }
+  },
+  "return_point": {
+    "dimension": "minecraft:overworld",
+    "x": 0.5,
+    "y": 70.0,
+    "z": 0.5,
+    "yaw": 0.0,
+    "pitch": 0.0
+  },
+  "area": {
+    "min_x": -160.0,
+    "min_y": 32.0,
+    "min_z": -160.0,
+    "max_x": 160.0,
+    "max_y": 160.0,
+    "max_z": 160.0
+  },
+  "points": [
+    {
+      "id": 0,
+      "name": "A · 北码头",
+      "x": 0,
+      "y": 64,
+      "z": -45,
+      "radius": 12,
+      "height": 6,
+      "marker": { "scale": 1.25, "distance": 320, "offset_x": 0.0, "offset_y": 2.75, "offset_z": 0.0 }
+    },
+    {
+      "id": 1,
+      "name": "B · 中央仓库",
+      "x": 0,
+      "y": 64,
+      "z": 0,
+      "radius": 14,
+      "height": 6,
+      "marker": { "scale": 1.5, "distance": 360, "offset_x": 0.0, "offset_y": 9.0, "offset_z": 0.0 }
+    },
+    {
+      "id": 2,
+      "name": "C · 南船坞",
+      "x": 0,
+      "y": 64,
+      "z": 45,
+      "radius": 12,
+      "height": 6
+    }
+  ],
+  "sectors": [
+    { "id": 0, "name": "外围码头", "point_ids": [0, 1] },
+    { "id": 1, "name": "核心船坞", "point_ids": [2] }
+  ]
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <div class="callout-title">🔗 房间列表与战斗维度是如何对应的？</div>
+        <p>
+          <strong>一句话记住：1 张外部地图 = 1 个专属战斗维度（<code>act0_battlefield:&lt;slug&gt;</code>）；1 个战斗维度最多展示 2 个房间入口（征服 <code>bf@</code> 与突破 <code>bt@</code>），同一时刻只能运行其中 1 局。</strong>
+        </p>
+        <ul>
+          <li><strong>平时零挂载</strong>：未开战时战斗维度不会加载进内存；房间浏览器直接读取 <code>Act0Config/map.json</code> 冻结快照展示房间与候补人数，玩家在主世界点击加入先进入候补池。</li>
+          <li><strong>同图双模式互斥</strong>：当某张图开启征服（或正在切图加载）时，其突破房间会自动隐藏并拒绝进入，反之亦然。</li>
+          <li><strong>多张地图可并行</strong>：不同外部地图拥有独立维度 ID（如 <code>industrial_harbor</code> 与 <code>coastal_line</code>），多个地图的房间可以同时开战互不干扰（克隆与清理 IO 由管理器安全串行排队）。</li>
+          <li><strong>开战挂载、局后即焚</strong>：凑够人数或 <code>/aew1 map switch</code> 时才克隆模板挂载维度并跨维传人；结算或 <code>/aew1 stop</code> 后撤离玩家与 AI、不保存卸载并删除一次性副本，房间立即复位回「等待中（0 人）」。</li>
+        </ul>
+      </div>
+
+      <h3 id="sec-map-edit">5.1 安全地图编辑模式与目录工具（OP 2 级）</h3>
+      <div class="callout warn">
+        <div class="callout-title">🛡️ 永久修改地图地形或点位，请务必走编辑维度 <code>act0_battlefield:edit</code>！</div>
+        <p>
+          因为正式战斗维度是一次性副本、局后会被彻底销毁，如果在战场里直接改建筑或敲 <code>/aew1 point/base/area</code>，对局一结束改动就会全部消失（系统也会弹出黄色提示提醒你）。
+          正确的改图流程是使用下表命令进入专用编辑维度 <code>act0_battlefield:edit</code>，改完后执行 <code>/aew1 editsave</code> 自动备份并原子回写到 <code>Act0World/&lt;map&gt;/</code>！
+        </p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>作用与运行细节</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 edit &lt;map&gt;</code></td>
+              <td>开启指定外部地图的编辑会话（需当前无进行中的对局）：从 <code>Act0World/&lt;map&gt;/</code> 拷贝一份隔离副本到编辑维度 <code>act0_battlefield:edit</code> 并挂载，灌入该图的 <code>Act0Config/map.json</code>。支持 Tab 自动补全全部可用地图目录名。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 edit in</code></td>
+              <td>传送进入当前正在编辑的 <code>act0_battlefield:edit</code> 维度（优先落到甲方基地或据点位置，否则落到 <code>0, 80, 0</code>），在里面可自由使用建筑工具以及全部 <code>/aew1 map|base|point|area|breakthrough|hud|loadout</code> 命令修改地形和配置。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 edit preview</code><br><span class="tag tag-opt">别名 /aew1 edit show</span></td>
+              <td>在编辑维度中开关<strong>服务端实时粒子可视化预览</strong>：白色粒子描出每个据点的方形或多边形边界与中心光柱、蓝/橙色粒子圈出甲乙双方基地出生点、电火花粒子描出战斗区域边界轮廓！</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 edit status</code></td>
+              <td>查看当前编辑会话绑定的地图、预览开关状态、待保存改动以及草稿路径（编辑期间每 <strong>5 秒</strong>自动将点位配置备份到 <code>&lt;存档&gt;/act0-edit-draft/&lt;map&gt;.json</code> 防崩服丢失）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 edit configsave</code></td>
+              <td><strong>不退出编辑维度</strong>，仅将当前点位/基地/扇区/边界等配置立即写回 <code>Act0World/&lt;map&gt;/Act0Config/map.json</code> 并刷新内存快照（适合只调点位或阶段性存盘）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 editsave</code></td>
+              <td><strong>完整提交保存并退出编辑模式：</strong>撤离玩家并刷盘编辑维度 → 先将旧模板备份到 <code>&lt;存档&gt;/act0-map-backups/</code>（滚动保留最近 <strong>5 份</strong>）→ 原子回写 <code>region/entities/poi/data</code> 与最新 <code>Act0Config/map.json</code> 到 <code>Act0World/&lt;map&gt;/</code> → 刷新内存快照（下一局直接生效，无需重启）→ 清理编辑副本。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 editabandon</code></td>
+              <td><strong>放弃本次所有修改：</strong>撤离玩家、不保存直接卸载并删除编辑副本与草稿，<code>Act0World/</code> 原模板毫发无损。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 maps</code></td>
+              <td>一览 <code>Act0Dimensions.json</code> 中全部地图的注册结果、生成的维度 ID、征服/突破就绪状态、启动重置是否正常，以及每一张拒载地图的具体报错原因。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 mapfolders</code><br><code>/aew1 mapfolders rename &lt;序号&gt; &lt;新名称&gt;</code></td>
+              <td>按序号列出 <code>Act0World/</code> 下所有目录（即使跨平台解压产生非 UTF-8 乱码目录名也能正确识别），并通过 <code>rename</code> 将指定序号目录一键重命名为合法 ASCII 名称（<code>[A-Za-z0-9_-]</code>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-map-ready">5.2 地图「开局就绪」必备条件清单</h3>
+      <p>很多管理员问“为什么按 <kbd>B</kbd> 打开战场浏览器看不到房间，或者开局提示 <code>该世界尚未布置完毕</code>？”对照下表逐项核对即可：</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">征服模式 (Conquest) 就绪条件 <span class="tag tag-blue">4 项必填</span></div>
+          <ol>
+            <li><strong>设置了票数 &gt; 0</strong>（<code>/aew1 map name</code> 或 <code>/aew1 map tickets</code>）</li>
+            <li><strong>设置了甲方基地</strong>（<code>/aew1 base set alpha</code>）</li>
+            <li><strong>设置了乙方基地</strong>（<code>/aew1 base set bravo</code>）</li>
+            <li><strong>至少登记了 1 个据点</strong>（放置据点方块或 <code>/aew1 point add</code>）</li>
+          </ol>
+        </div>
+        <div class="card">
+          <div class="card-title">突破模式 (Breakthrough) 就绪条件 <span class="tag tag-accent">5 项必填</span></div>
+          <ol>
+            <li>满足左侧征服模式的全部 <strong>4 项基础条件</strong>（双方共享同一份基地、据点和地图基础配置）</li>
+            <li><strong>至少登记了 1 个突破扇区</strong>（<code>/aew1 breakthrough sector add</code>），把据点按推进顺序编入扇区！</li>
+          </ol>
+        </div>
+      </div>
+
+      <h3 id="sec-map-basic">5.3 地图基础信息、双基地与一键切图（OP 2 级）</h3>
+      <div class="callout info">
+        <div class="callout-title">💡 编辑维度内实时生效 + 一键切图开战</div>
+        <p>
+          含中文或空格的名称请务必用英文双引号 <code>"..."</code> 括起来（如 <code>"工业港湾"</code>）。
+          以下命令均推荐在 <code>/aew1 edit &lt;map&gt;</code> → <code>/aew1 edit in</code> 进入编辑维度后执行，最后统一 <code>/aew1 editsave</code> 写回 <code>Act0Config/map.json</code>。
+          另外，已新增管理员快捷指令 <code>/aew1 map switch &lt;map&gt; [conquest|breakthrough] [票数]</code>，可在主世界一键克隆维度、自动编组当前世界未参战玩家并立即开战！
+        </p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>参数说明与效果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map name "&lt;地图名&gt;" "&lt;甲方名&gt;" "&lt;乙方名&gt;" &lt;票数&gt;</code></td>
+              <td>一次性设定当前维度的地图名（即 ArenaKey）、默认甲乙阵营名（各 1~16 字，不含 <code>§</code>，不可重名）及每方起始票数（<code>1 ~ 100000</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map factions "&lt;甲方名&gt;" "&lt;乙方名&gt;"</code></td>
+              <td>单独修改当前地图的默认双阵营显示名（默认值为 <code>北大西洋公约</code> vs <code>无邦军团</code>；启用编制后对局中会被编制 <code>short_name</code> 覆盖）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map tickets &lt;1~100000&gt;</code></td>
+              <td>单独修改当前地图每方默认起始票数（征服模式自动开局直接采用此值）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map minplayers &lt;0~128&gt;</code></td>
+              <td>单独设置本图的自动开局门槛（甲+乙总人数）。<strong>填 <code>0</code> 表示清除单图设定，恢复跟随全局 TOML 的 <code>minPlayersToStart</code></strong>。必须满足 ≤ 人数上限。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map maxplayers &lt;0~128&gt;</code></td>
+              <td>单独设置本图的最大容量（甲+乙总人数）。<strong>填 <code>0</code> 恢复跟随全局 TOML 的 <code>maxPlayers</code></strong>。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map returnpoint</code><br><code>/aew1 map returnpoint clear</code></td>
+              <td>把你<strong>当前所处的维度、坐标和朝向</strong>设为本图对局结束/中途退出的专属返回点（优先级高于 TOML 全局设置）；<code>clear</code> 清除之。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map info</code></td>
+              <td>核查当前维度的完整配置摘要（地图名、阵营名、有效自动开局/上限人数、票数状态、返回点）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map switch &lt;map&gt; [conquest|breakthrough] [票数]</code></td>
+              <td><strong>一键切换战斗维度并开战：</strong>异步克隆外部地图模板、挂载动态维度、预载关键区块并自动拉入当前世界未参战玩家开局（省略模式时自动选用该图已就绪的模式）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 base set alpha</code><br><code>/aew1 base set bravo</code></td>
+              <td>把你<strong>脚下位置与准星朝向</strong>设为甲方 / 乙方大本营出生点（突破模式等价命令为 <code>/aew1 breakthrough base set attacker|defender</code>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-map-points">5.4 据点登记、范围微调、浮标与不规则多边形圈画</h3>
+      <p>
+        登记据点有两种方式：① 直接在创造模式物品栏拿出「据点标记」方块（<code>act0_battlefield:control_point</code>）放到地面（挖掉方块即删除据点）；② 执行命令 <code>/aew1 point add &lt;x&gt; &lt;y&gt; &lt;z&gt;</code>（会自动在目标坐标放置方块并登记）。
+      </p>
+      <p>
+        新登记的据点编号从 <code>0</code> 开始自动递增，前 26 个默认依次命名为 <code>A ~ Z</code>；默认判定范围为<strong>以方块为中心的方形区域</strong>：水平半径 <code>radius = 8</code> 格（覆盖 <code>17 × 17</code> 格）、垂直半高 <code>height = 4</code> 格（上下共 <code>9</code> 格高）；世界 3D 浮标默认缩放 <code>1.25</code>、最远可见 <code>320</code> 格、上方偏移 <code>(0, +2.75, 0)</code>。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>合法范围与通俗说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point add &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td>
+              <td>在指定坐标（支持相对坐标如 <code>~ ~-1 ~</code>）放置据点方块并自动分配编号（<code>0, 1, 2...</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point list</code></td>
+              <td>列出本图所有据点的编号 <code>#id</code>、名称、坐标、半径和高度（后续所有据点配置都要用到编号 <code>id</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point name &lt;id&gt; "&lt;名称&gt;"</code></td>
+              <td>自定义据点名字，例如 <code>/aew1 point name 0 "A · 铁路大桥"</code> 或简短的 <code>"A"</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point radius &lt;id&gt; &lt;1~64&gt;</code></td>
+              <td>调整据点水平占领半径（格）。巷战小房间适合 <code>5 ~ 8</code>，开阔广场适合 <code>12 ~ 20</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point height &lt;id&gt; &lt;1~64&gt;</code></td>
+              <td>调整据点上下判定半高（格）。例如据点在一栋三层楼里，把方块放二楼、高度设为 <code>8</code> 即可同时涵盖一二三层。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point boundary edit &lt;id&gt;</code><br><code>/aew1 point boundary clear &lt;id&gt;</code></td>
+              <td><strong>不规则多边形占点区域！</strong>执行 <code>edit</code> 后背包会获得一根金字骨头「据点多边形圈画工具」：<br>1) 手持骨头按顺序<strong>左键点击方块</strong>打下多边形顶点（出现白色末地烛粒子提示）；<br>2) 至少打满 <strong>3 个顶点</strong>后，<strong>右键任意方块</strong>即完成闭合保存！此后水平判定精准按该多边形生效（高度仍沿用 <code>height</code>）。<code>clear</code> 恢复默认方形。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point marker size &lt;id&gt; &lt;0.4~5.0&gt;</code></td>
+              <td>调整 3D 空中据点浮标图标的缩放倍率（默认 <code>1.25</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point marker distance &lt;id&gt; &lt;32~1000&gt;</code></td>
+              <td>调整浮标的最远可见渲染距离（格，默认 <code>320</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 point marker offset &lt;id&gt; &lt;dx&gt; &lt;dy&gt; &lt;dz&gt;</code></td>
+              <td>调整浮标相对据点方块的偏移量（每轴 <code>-64.0 ~ 64.0</code>，默认 <code>0 2.75 0</code>）。如果据点在室内被屋顶挡住，可以把 <code>dy</code> 调高（如 <code>0 10 0</code>）让图标悬在屋顶上方。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-map-breakthrough">5.5 突破模式扇区（Sector）配置</h3>
+      <p>
+        突破模式把地图划分成按编号 <strong>从小到大</strong> 依次推进的多个防线（扇区）。
+        进攻方（ALPHA）必须同时占领当前扇区内的<strong>全部据点</strong>才能推进到下一扇区，每攻破一个扇区进攻方自动获得 <strong>+50 票</strong>补给（<code>BreakthroughRules.standard()</code>）；攻破所有扇区则进攻方胜，进攻方票数归零则防守方（BRAVO）胜。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>说明与样例</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 breakthrough sector add &lt;扇区编号&gt; "&lt;名称&gt;" &lt;据点ID1&gt; [据点ID2 ...]</code></td>
+              <td>登记或覆盖一个扇区。多个据点编号用空格隔开，例如：<br><code>/aew1 breakthrough sector add 0 "滩头阵地" 0 1</code><br><code>/aew1 breakthrough sector add 1 "城郊教堂" 2</code></td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 breakthrough sector list</code></td>
+              <td>按推进顺序查看本图所有突破扇区及其包含的据点 ID。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 breakthrough sector remove &lt;扇区编号&gt;</code></td>
+              <td>移除指定编号的扇区。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 breakthrough map minplayers|maxplayers|factions|info</code></td>
+              <td>读写本图的人数门槛、上限、阵营名和信息（与 <code>/aew1 map ...</code> 共享同一份地图数据）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-map-area">5.6 战斗边界（防出界 / 防逃兵区域）配置</h3>
+      <p>
+        如果管理员<strong>不手动设置战斗边界</strong>，模组会自动取「双方基地 + 所有据点」构成的最小外接长方体再向四周各<strong>外扩 16 格</strong>作为默认战斗区域。
+        但实际建图时强烈建议显式划定边界，避免玩家绕地图边缘出界或莫名其妙贴着基地就被判越界：
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>说明与限制</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 area here &lt;半径 8~4096&gt;</code></td>
+              <td><strong>最快捷方式！</strong>站在地图正中央执行，自动生成以你为中心、水平半径 <code>radius</code> 格、垂直范围为 <code>你脚下-32 ~ 头顶+96</code> 格的矩形战场。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 area set &lt;minX&gt; &lt;minY&gt; &lt;minZ&gt; &lt;maxX&gt; &lt;maxY&gt; &lt;maxZ&gt;</code></td>
+              <td>精确指定三维长方体战场范围。要求最大值 &gt; 最小值，且单边跨度不超过 <code>X≤8192, Y≤1024, Z≤8192</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 area polygon edit</code><br><code>/aew1 area polygon clear</code></td>
+              <td><strong>不规则多边形战场边界！</strong>获得骨头工具「战斗区域多边形圈画工具」，左键方块依次标记战场外廓顶点（≥3个），右键闭合。垂直高度仍沿用矩形区域的 Y 范围。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 area info</code> / <code>/aew1 area clear</code></td>
+              <td><code>info</code> 查看当前有效范围（显示是显式录入还是自动推导，以及多边形顶点数）；<code>clear</code> 清除自定义矩形和多边形，退回自动推导。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-map-hud">5.7 HUD 样式、大厅全息入口与布局预设（Preset）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>功能类别</th>
+              <th>命令语法</th>
+              <th>通俗说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>单图 HUD 切换</strong></td>
+              <td class="col-cmd"><code>/aew1 hud vanilla &lt;true|false&gt;</code><br><code>/aew1 hud pointzone &lt;true|false&gt;</code></td>
+              <td>• <code>vanilla</code>：<code>false</code>（默认）使用模组自绘 BF4 风格武器栏；设为 <code>true</code> 恢复 Minecraft 原版快捷栏（适合装了特殊 UI 模组的整合包）。<br>• <code>pointzone</code>：<code>true</code>（默认）开启据点地面边界发光高亮线；<code>false</code> 关闭。</td>
+            </tr>
+            <tr>
+              <td><strong>大厅全息字入口</strong></td>
+              <td class="col-cmd"><code>/aew1 hologram battlefield</code><br><code>/aew1 hologram all</code><br><code>/aew1 hologram clear [半径1~64]</code></td>
+              <td>在你站立位置生成一个悬浮发光字「<strong>打开大战场模式界面</strong>」（附带 3.8×1.15 格隐形交互碰撞箱），玩家在主世界大厅右键点击它就能直接打开大战场房间浏览器！<code>clear</code> 清除附近默认 6 格（或指定半径）内的入口实体。</td>
+            </tr>
+            <tr>
+              <td><strong>逻辑布局预设</strong><br><span class="tag tag-blue">Preset</span></td>
+              <td class="col-cmd"><code>/aew1 preset save &lt;名称&gt;</code><br><code>/aew1 preset load &lt;名称&gt;</code><br><code>/aew1 preset list</code> / <code>delete &lt;名称&gt;</code></td>
+              <td>把当前世界的「据点 + 双方基地 + 矩形战斗区域」配置保存成一份命名快照（存于本维度存档内）。<strong>用途：</strong>同一张大城市地图可以存两套玩法布局，如 <code>city_small_3pt</code>（小人数组 3 点图）和 <code>city_large_6pt</code>（32 人 6 点大图），一键切换！<em>注：不含突破扇区和多边形边界。</em></td>
+            </tr>
+            <tr>
+              <td><strong>旧版区块模板（兼容）</strong><br><span class="tag tag-opt">Legacy</span></td>
+              <td class="col-cmd"><code>/aew1 template save|list|info|delete</code></td>
+              <td>历史遗留的 <code>config/act0_battlefield/templates/</code> 区块备份命令（仅保留向后兼容）。正式服请统一使用 <strong>Espetro 架构外部地图库 <code>Act0World/</code> + <code>/aew1 edit</code></strong>，天然实现全地图无损隔离与局后自动重置。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-map-scripts">5.8 从零导入外部地图到开战完整剧本（照着一步步粘贴就能打！）</h3>
+      <div class="tabs" data-tabs="map-scripts">
+        <div class="tab-bar">
+          <button class="tab-btn active" type="button" data-tab="ms-conquest">① 征服模式外部地图全流程剧本</button>
+          <button class="tab-btn" type="button" data-tab="ms-bt">② 突破模式外部地图全流程剧本</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="ms-conquest">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">前置：把完整存档放入 Act0World/industrial_harbor/ 并写入 Act0Dimensions.json 后重启服务器</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code># 0. 检查外部地图是否已成功注册（应显示 industrial_harbor -> act0_battlefield:industrial_harbor）
+/aew1 maps
+
+# 1. 启动安全编辑模式并传送进入编辑维度 act0_battlefield:edit
+/aew1 edit industrial_harbor
+/aew1 edit in
+
+# 2. 设置地图名（即 ArenaKey）、默认甲乙阵营名和每方起始票数（300 票）
+/aew1 map name "工业港湾" "蓝方联军" "红方纵队" 300
+/aew1 map minplayers 2
+/aew1 map maxplayers 32
+
+# 3. 飞到甲方 / 乙方出生点面朝战场方向分别设置基地
+/aew1 base set alpha
+/aew1 base set bravo
+
+# 4. 在三个关键交战点登记据点并微调占领范围与浮标高度
+/aew1 point add 0 64 -45
+/aew1 point add 0 64 0
+/aew1 point add 0 64 45
+/aew1 point name 0 "A · 北码头"
+/aew1 point radius 0 12
+/aew1 point height 0 6
+/aew1 point name 1 "B · 中央仓库"
+/aew1 point radius 1 14
+/aew1 point marker offset 1 0 9 0
+/aew1 point name 2 "C · 南船坞"
+/aew1 point radius 2 12
+
+# 5. 飞到地图正中央划定半径 160 格的战斗边界，并开启粒子可视化预览检查！
+/aew1 area here 160
+/aew1 edit preview
+
+# 6. 确认建筑与所有点位无误后，一键备份并写回 Act0World 模板（自动撤离回主世界）
+/aew1 editsave
+
+# 7. （可选）在主世界大厅广场立一块大厅入口全息字
+/aew1 hologram battlefield
+
+# 8. 玩家按 B 打开房间浏览器加入，或管理员直接一键切图拉人开战！
+/aew1 map switch industrial_harbor conquest 300</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="ms-bt">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span class="snippet-title">突破模式外部地图建图与切图开战剧本</span>
+              <button class="copy-btn" type="button">复制</button>
+            </div>
+<pre><code># 1. 进入编辑维度编辑外部地图 coastal_line
+/aew1 edit coastal_line
+/aew1 edit in
+
+# 2. 基础地图命名、票数与人数门槛
+/aew1 map name "海岸防线" "登陆进攻方" "要塞守备方" 250
+/aew1 map minplayers 2
+
+# 3. 分别站到进攻方（甲方）与防守方（乙方）出生点设置基地
+/aew1 breakthrough base set attacker
+/aew1 breakthrough base set defender
+
+# 4. 登记 3 个据点（依次得到编号 0、1、2）并编入 2 个推进扇区
+/aew1 point add -30 64 0
+/aew1 point add 30 64 0
+/aew1 point add 0 68 80
+/aew1 point name 0 "A1 · 西侧碉堡"
+/aew1 point name 1 "A2 · 东侧碉堡"
+/aew1 point name 2 "B · 指挥高地"
+/aew1 breakthrough sector add 0 "第一防线：滩头碉堡" 0 1
+/aew1 breakthrough sector add 1 "终极防线：指挥高地" 2
+/aew1 breakthrough sector list
+
+# 5. 划定战斗区域、开预览核对后保存写回模板
+/aew1 area here 180
+/aew1 edit preview
+/aew1 editsave
+
+# 6. 在主世界一键切图开启突破模式（进攻方起始 200 票，攻破扇区自动 +50 票）
+/aew1 map switch coastal_line breakthrough 200</code></pre>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== 第 6 章 ==================== -->
+    <article class="chapter" id="ch-loadout">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 06</span>
+        <h2>传统地图配装配置（<code>/aew1 loadout</code> 回退方案）</h2>
+      </div>
+
+      <h3 id="sec-loadout-when">6.1 什么时候会用到传统配装？</h3>
+      <p>
+        当 <code>act0_battlefield-server.toml</code> 里关闭了编制（<code>[formations] enabled = false</code>），或者某张地图没有任何可用编制 / 某一方没有候选编制时，游戏会自动使用该地图下通过 <code>/aew1 loadout</code> 录制的<strong>传统固定四兵种配装</strong>。
+        对于 <code>Act0World/</code> 托管的外部地图，请在 <code>/aew1 edit &lt;map&gt;</code> → <code>/aew1 edit in</code> 进入编辑维度后执行以下命令，并在完成后执行 <code>/aew1 editsave</code>（或 <code>/aew1 edit configsave</code>）持久化到 <code>Act0Config/map.json</code> 的 <code>loadout_presets</code> 字段中。
+      </p>
+      <ul>
+        <li><strong>阵营参数（<code>faction</code>）</strong>：<code>ALPHA</code> 或 <code>BRAVO</code>（不区分大小写）。</li>
+        <li><strong>四个固定兵种 ID（<code>class</code>）</strong>：<code>assault</code>（突击兵）、<code>recon</code>（侦查兵）、<code>medic</code>（支援兵）、<code>engineer</code>（工程兵）。</li>
+        <li><strong>槽位参数（<code>slot</code>）支持中英文</strong>：<code>primary</code>/<code>主武器</code>、<code>secondary</code>/<code>副武器</code>、<code>melee</code>/<code>近战</code>、<code>gadget1</code>/<code>道具</code>、<code>gadget2</code>/<code>投掷物</code>、<code>gadget3</code>/<code>道具3</code>/<code>装置</code>。</li>
+      </ul>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法（创建/改/删需 OP 2 级）</th>
+              <th>作用与说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 loadout create &lt;ALPHA|BRAVO&gt; &lt;兵种&gt; &lt;配装名称&gt;</code></td>
+              <td>在当前地图创建一个空配装预设，并返回类似 <code>lp_3f8a12c9</code> 的预设 ID（后续操作需要用到这个 ID）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 loadout slot &lt;阵营&gt; &lt;兵种&gt; &lt;预设ID&gt; &lt;槽位&gt; [虚拟弹药 0~999]</code></td>
+              <td>把<strong>你主手正拿着的物品</strong>（自动连带 TaCZ 配件 SNBT 或完整物品 NBT）上架到该槽位。武器槽仅接受 TaCZ 枪械，末尾可选填 <code>0~999</code> 发虚拟备弹。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 loadout armor &lt;阵营&gt; &lt;兵种&gt; &lt;预设ID&gt;</code></td>
+              <td>把<strong>你身上当前穿着的头/胸/腿/脚四件护甲</strong>一键录入该预设。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 loadout rename &lt;阵营&gt; &lt;兵种&gt; &lt;预设ID&gt; &lt;新名称&gt;</code></td>
+              <td>重命名预设。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 loadout delete &lt;阵营&gt; &lt;兵种&gt; &lt;预设ID&gt;</code></td>
+              <td>删除预设。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 loadout list</code></td>
+              <td>查看当前地图所有阵营、所有兵种已配置的预设及 ID（普通玩家也可查看）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-loadout-script">6.2 传统配装配置 + 转制为编制样例</h3>
+      <div class="snippet">
+        <div class="snippet-bar">
+          <span class="snippet-title">录制一套 ALPHA 突击兵配装，并可选一键转为新编制 JSON</span>
+          <button class="copy-btn" type="button">复制</button>
+        </div>
+<pre><code># 1. 创建预设（假设命令返回 id=lp_a1b2c3d4）
+/aew1 loadout create ALPHA assault 标准突击配装
+
+# 2. 主手拿着改装好的 TaCZ 步枪，上架主武器并给 210 发虚拟备弹
+/aew1 loadout slot ALPHA assault lp_a1b2c3d4 primary 210
+
+# 3. 主手拿着手枪，上架副武器并给 60 发备弹
+/aew1 loadout slot ALPHA assault lp_a1b2c3d4 secondary 60
+
+# 4. 主手拿着医疗针，上架道具 1 槽
+/aew1 loadout slot ALPHA assault lp_a1b2c3d4 gadget1
+
+# 5. 穿好头盔护甲，一键录入护甲
+/aew1 loadout armor ALPHA assault lp_a1b2c3d4
+
+# 6. 检查全部预设
+/aew1 loadout list
+
+# 7. （进阶）把本图 ALPHA 所有旧配装一键迁移成新的编制 JSON 文件：
+/aew1 formation import-legacy ALPHA my_alpha_corps</code></pre>
+      </div>
+    </article>
+
+    <!-- ==================== 第 7 章 ==================== -->
+    <article class="chapter" id="ch-bot">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 07</span>
+        <h2>AI 士兵（Bot）配置、五档难度与对局管控命令</h2>
+      </div>
+
+      <h3 id="sec-bot-cmd">7.1 AI 士兵管理命令与五档难度底层参数</h3>
+      <p>
+        当真人玩家人数不够时，管理员可以在<strong>进行中的征服对局</strong>里随时投入 AI 士兵补位！
+        在编制模式下，AI 士兵会根据本局种子各自随机选择符合上限的兵种与槽位武器，因此同队 AI 的装备各不相同，并会自动配合小队行动、寻路抢点、躲避掩体与使用 TaCZ 枪械交火。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Bot 命令（OP 2 级）</th>
+              <th>功能与样例</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 bot add [数量 1~32] [alpha|bravo]</code></td>
+              <td>向当前进行中的征服对局补入 AI 士兵（省略数量默认 1；省略阵营自动补给人数较少的一方）。<br>样例：<code>/aew1 bot add 6 bravo</code></td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 bot spawn [数量 1~32]</code></td>
+              <td>在管理员当前位置生成裸 AI 士兵（用于非对局状态下的枪械/靶场测试）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 bot difficulty &lt;难度&gt; [AI名字]</code></td>
+              <td>实时调整全部 AI（或指定某一名 AI）的瞄准射击难度。难度可选：<code>rookie</code> / <code>normal</code> / <code>advanced</code> / <code>realistic</code> / <code>ultimate</code>。<br>样例：<code>/aew1 bot difficulty realistic</code></td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 bot list</code></td>
+              <td>列出当前场上所有活跃 AI 士兵的名字与总数。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 bot remove &lt;AI名字&gt;</code><br><code>/aew1 bot clear</code></td>
+              <td>撤走指定某名 AI，或一键清场撤走全部 AI 士兵。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>五档 AI 难度精准参数对比（取自 <code>AimModel.java</code> 源码）</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>难度命令键（中文名）</th>
+              <th>反应延迟</th>
+              <th>视野半角</th>
+              <th>转向速率</th>
+              <th>初始→收敛误差</th>
+              <th>点射发数 / 停顿</th>
+              <th>目标记忆</th>
+              <th>手感定位</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>rookie</code>（新手）</td>
+              <td>12 ticks (0.60s)</td>
+              <td>±50°</td>
+              <td>6°/tick</td>
+              <td>6.0° → 3.0° (1.5s)</td>
+              <td>2~4 发 / 停 0.90s</td>
+              <td>0.5s</td>
+              <td>描边大师，适合萌新爽刷与录屏</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>normal</code>（普通）</td>
+              <td>8 ticks (0.40s)</td>
+              <td>±60°</td>
+              <td>10°/tick</td>
+              <td>4.0° → 1.5° (1.2s)</td>
+              <td>3~5 发 / 停 0.70s</td>
+              <td>1.0s</td>
+              <td>默认推荐，攻防有来有回</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>advanced</code>（高级）</td>
+              <td>5 ticks (0.25s)</td>
+              <td>±70°</td>
+              <td>16°/tick</td>
+              <td>3.0° → 0.7° (0.8s)</td>
+              <td>4~7 发 / 停 0.50s</td>
+              <td>2.0s</td>
+              <td>枪法老练，中远距离威胁很高</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>realistic</code>（写实）</td>
+              <td>4 ticks (0.20s)</td>
+              <td>±60°</td>
+              <td>20°/tick</td>
+              <td>2.5° → 0.4° (0.7s)</td>
+              <td>4~6 发 / 停 0.45s</td>
+              <td>1.2s</td>
+              <td>接近真人视野（±60°）但枪法极准、转身极快，适合拟真战术服</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>ultimate</code>（终极）</td>
+              <td>3 ticks (0.15s)</td>
+              <td>±80°</td>
+              <td>24°/tick</td>
+              <td>2.0° → 0.25° (0.5s)</td>
+              <td>5~9 发 / 停 0.35s</td>
+              <td>3.0s</td>
+              <td>锁头战神，探头即蒸发，极限挑战用</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-admin-cmd">7.2 管理员对局管控命令速查（OP 2 级）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>适用模式与作用</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1 map switch &lt;map&gt; [conquest|breakthrough] [票数]</code></td>
+              <td><strong>一键切图开战：</strong>异步克隆外部地图并挂载动态维度，自动拉入当前世界未参战玩家开局（最推荐的管理员开局指令）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 joinall [map]</code>（别名 <code>join_all</code>）<br><code>/aew1 breakthrough joinall &lt;map&gt;</code></td>
+              <td>把当前世界内所有未参战在线玩家一键均衡拉入指定外部地图（或当前维度）的征服 / 突破候选名单。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 start &lt;票数&gt; [地图名或战役名]</code></td>
+              <td><strong>征服模式：</strong>手动开局（若填外部地图目录名/地图名则异步切图启动对应外部地图）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 breakthrough start [票数] [地图或战役名]</code></td>
+              <td><strong>突破模式：</strong>手动开局（不填票数默认 300 票；支持直接传外部地图名异步切图开局）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 stop</code> / <code>/aew1 breakthrough stop</code></td>
+              <td>强制终止当前维度或活跃外部战场的征服 / 突破对局，遣返玩家、清理 AI 士兵并自动销毁一次性战场维度副本（在主世界或控制台也可直接执行）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 edit &lt;map&gt;|in|preview|status|configsave</code><br><code>/aew1 editsave</code> / <code>/aew1 editabandon</code> / <code>/aew1 maps</code></td>
+              <td><strong>外部地图编辑与巡检：</strong>详见 <a href="#sec-map-edit">5.1 节安全地图编辑模式</a>。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 pause</code> / <code>/aew1 resume</code></td>
+              <td>暂停 / 恢复当前维度的征服对局（比赛组织、调解突发状况用）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 tickets &lt;set|add|sub&gt; &lt;alpha|bravo&gt; &lt;数量&gt;</code></td>
+              <td>对局进行中实时修改某一方的剩余票数（<code>set</code> 支持 <code>0~100000</code>，<code>add/sub</code> 支持 <code>1~100000</code>）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 force &lt;玩家&gt; &lt;alpha|bravo&gt;</code></td>
+              <td>强行把指定玩家调换或空降分配到某一方（平衡战力用）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 kick &lt;玩家&gt;</code></td>
+              <td>把指定玩家移出进行中的征服对局。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-player-cmd">7.3 普通玩家与小队长常用命令（无需 OP）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>命令语法</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-cmd"><code>/aew1</code>（别名 <code>ui</code> / <code>browse</code> / <code>browser</code>）</td>
+              <td>打开大战场房间浏览器（等价于按 <kbd>B</kbd> 或右键「战地终端」）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 join [map]</code><br><code>/aew1 breakthrough join [map]</code></td>
+              <td>报名加入指定外部地图（或当前维度）的征服 / 突破候选名单（若该图已开局则作为中途玩家进场；支持 Tab 补全地图名）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 quickjoin &lt;地图/房间ID&gt;</code><br><code>/aew1 breakthrough quickjoin &lt;地图/房间ID&gt;</code></td>
+              <td>跨维度快速加入指定外部地图或房间（支持 <code>bf@act0_battlefield:xxx</code>、目录名或中文地图名）。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 leave</code> / <code>/aew1 breakthrough leave</code></td>
+              <td>退出当前候选名单或进行中的对局，并返回大厅/返回点。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 status</code> / <code>/aew1 breakthrough status</code></td>
+              <td>查看当前维度的对局状态、票数、扇区进度与候补人数。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 squad</code></td>
+              <td>查看自己所属阵营、小队编号与小队人数。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 order &lt;attack|defend&gt; &lt;据点ID&gt;</code><br><code>/aew1 breakthrough order &lt;attack|defend&gt; &lt;据点ID&gt;</code></td>
+              <td><strong>小队长专用：</strong>向全小队下达进攻或防守指定据点的战术指令。</td>
+            </tr>
+            <tr>
+              <td class="col-cmd"><code>/aew1 suicide</code></td>
+              <td>自裁重开（卡在地形死角时快速回到部署画面）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- ==================== 第 8 章 ==================== -->
+    <article class="chapter" id="ch-ref">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 08</span>
+        <h2>内置数值参考、默认按键与全项目文件地图</h2>
+      </div>
+
+      <h3 id="sec-ref-rules">8.1 模组内置固定战斗数值参考（无需配置，知晓即可平衡建图）</h3>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">🚩 占点与票数衰减规则</div>
+          <ul>
+            <li>单人完整占领据点基准时长：<strong>15 秒</strong></li>
+            <li>多人加速上限：最多 <strong>4 人</strong>叠加（4 人同占仅需约 3.75 秒）</li>
+            <li>征服据点优势压制掉票：每多占 1 个据点每秒扣对方 <strong>1.0 票</strong></li>
+            <li>突破攻破扇区奖励：进攻方立即 <strong>+50 票</strong></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">🏆 BF4 风格计分体系</div>
+          <ul>
+            <li>击杀敌人：<strong>+100 分</strong></li>
+            <li>击杀助攻（击杀前 10 秒内命中）：<strong>+50 分</strong></li>
+            <li>救援倒地队友：<strong>+100 分</strong></li>
+            <li>参与占领据点：<strong>+200 分</strong></li>
+            <li>结算页自动评选：MVP、最佳小队、占点王、推进扇区与前 5 名</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">🎯 侦察标记与标点规则</div>
+          <ul>
+            <li><strong>Q 键标记敌人</strong>：准星 <strong>8°</strong> 锥角内、距离 <strong>≤160 格</strong>、无方块遮挡；标记成功后全队可见敌方描边 <strong>5 秒</strong>（旁观/部署界面禁止标记）</li>
+            <li><strong>X 键地图标点</strong>：射线最远 <strong>250 格</strong>，冷却 <strong>0.5 秒</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 id="sec-ref-keys">8.2 客户端默认按键与内置专用维度</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>按键</th>
+              <th>场景</th>
+              <th>默认功能（可在 Minecraft「选项 → 控制」修改）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><kbd>B</kbd></td>
+              <td>全局</td>
+              <td>打开大战场房间浏览器（<code>key.act0_battlefield.open_menu</code>）</td>
+            </tr>
+            <tr>
+              <td><kbd>1</kbd> ~ <kbd>9</kbd> / 方向键 + <kbd>Enter</kbd></td>
+              <td>编制投票界面</td>
+              <td>快捷选择并投票给对应序号的编制卡片（支持随时改票）</td>
+            </tr>
+            <tr>
+              <td><kbd>Enter</kbd> / <kbd>C</kbd> / <kbd>R</kbd> / <kbd>V</kbd></td>
+              <td>部署界面</td>
+              <td><kbd>Enter</kbd> 确认部署 · <kbd>C</kbd> 打开自定义配装 · <kbd>R</kbd> 刷新 · <kbd>V</kbd> 切换小队队友观战视角</td>
+            </tr>
+            <tr>
+              <td><kbd>Q</kbd> / <kbd>E</kbd> / <kbd>Enter</kbd> / <kbd>R</kbd> / <kbd>Esc</kbd></td>
+              <td>自定义配装 / 结算页</td>
+              <td><kbd>Q</kbd>/<kbd>E</kbd> 切换兵种标签或结算「总结/计分板」页 · <kbd>Enter</kbd> 装备选中项 · <kbd>R</kbd> 恢复该兵种默认</td>
+            </tr>
+            <tr>
+              <td><kbd>Q</kbd> / <kbd>X</kbd> / <kbd>F</kbd> / <kbd>Tab</kbd></td>
+              <td>战场实操</td>
+              <td><kbd>Q</kbd> 标记准星敌人 · <kbd>X</kbd> 标点 · 长按 <kbd>F</kbd> 救援倒地队友 · 长按 <kbd>Tab</kbd> 打开实时计分板</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <div class="callout-title">🌐 内置编辑维度与动态战场维度（Espetro 架构）</div>
+        <p>
+          • <strong>常驻安全编辑维度 <code>act0_battlefield:edit</code></strong>：仅用于 <code>/aew1 edit &lt;map&gt;</code> 安全改图与预览，自动从战场浏览器隐藏且禁止直接开战。<br>
+          • <strong>动态注册战场维度 <code>act0_battlefield:&lt;slug&gt;</code></strong>：启动时由内存数据包从 <code>Act0Dimensions.json</code> 与各图 <code>level.dat</code> 动态注册，仅在对局期间临时挂载，局后自动卸载并销毁副本。<br>
+          • <strong>历史兼容维度 <code>act0_battlefield:battlefield</code></strong>：保留的超平坦虚空维度（正午固定光照），供旧存档向后兼容使用。
+        </p>
+      </div>
+
+      <h3 id="sec-ref-files">8.3 全项目磁盘配置与存档文件总览（备份与迁移必看）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>文件 / 目录路径</th>
+              <th>归属范围</th>
+              <th>说明（迁移服务器时是否需要一起拷贝）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><code>Act0Dimensions.json</code></td>
+              <td>服务端根目录</td>
+              <td>✅ <strong>必备份</strong>。外部战场地图维度注册表（对齐 Espetro <code>EsDimensions.json</code>），修改后重启生效。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>Act0World/&lt;map&gt;/</code></td>
+              <td>服务端根目录</td>
+              <td>✅ <strong>必备份</strong>。只读地图模板母版（含原版 <code>level.dat</code>、<code>region/</code>、<code>entities/</code>、<code>poi/</code>、<code>data/</code> 及 <code>Act0Config/map.json</code>），对局期间绝不写入。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;存档&gt;/dimensions/act0_battlefield/</code></td>
+              <td>运行期临时副本</td>
+              <td>⚠️ <strong>无需备份！</strong>一次性战场副本目录，每次开服自动隔离清空、每局结束自动卸载删除。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;存档&gt;/act0-map-backups/</code></td>
+              <td>编辑安全备份</td>
+              <td>每次执行 <code>/aew1 editsave</code> 前自动备份旧模板，按时间戳滚动保留最近 <strong>5 份</strong>以防误改回滚。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;存档&gt;/act0-edit-draft/&lt;map&gt;.json</code></td>
+              <td>编辑自动草稿</td>
+              <td>进入编辑模式后每 <strong>5 秒</strong>自动保存一次点位配置草稿，保存或放弃编辑后自动清理。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;存档&gt;/serverconfig/act0_battlefield-server.toml</code></td>
+              <td>每个世界存档</td>
+              <td>✅ <strong>必备份</strong>。服务端 28 项核心规则与编制投票配置。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>defaultconfigs/act0_battlefield-server.toml</code></td>
+              <td>全实例模板（可选）</td>
+              <td>⭐ 推荐创建，让新开的世界自动继承同一套全局配置。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>config/act0_battlefield/formations/*.json</code></td>
+              <td>全服务端共享</td>
+              <td>✅ <strong>必备份</strong>。所有编制 JSON 定义文件；被删文件自动保留在同级 <code>.trash/</code> 文件夹中。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;非托管旧维度&gt;/data/act0_battlefield.dat</code></td>
+              <td>传统旧维度（兼容）</td>
+              <td>仅在使用非 <code>Act0World</code> 托管的传统静态维度时需备份；外部地图配置统一存在 <code>Act0World/&lt;map&gt;/Act0Config/map.json</code>。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;主世界&gt;/data/act0_battlefield_formation_picks.dat</code></td>
+              <td>全服玩家数据</td>
+              <td>✅ 玩家在各编制下的个人偏好兵种与选枪记录（跨地图生效）。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><code>&lt;主世界&gt;/data/act0_aew1_player_loadouts.dat</code></td>
+              <td>全服玩家数据</td>
+              <td>玩家在传统配装模式下的兵种与预设选择记录。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- ==================== 第 9 章 ==================== -->
+    <article class="chapter" id="ch-faq">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 09</span>
+        <h2>高频问题排查与 <code>[编制拒载]</code> 报错急救字典</h2>
+      </div>
+      <p>遇到配置不生效或控制台报错？直接展开对应条目（也可在页面顶部搜索框输入报错关键字定位）：</p>
+
+      <details class="faq" open>
+        <summary>1. 按 B 打开战场浏览器是空的，或手动开局提示「该世界尚未布置完毕」？</summary>
+        <div class="faq-body">
+          <p>请进入该地图维度依次执行三条检查命令：</p>
+          <ol>
+            <li><code>/aew1 map info</code> —— 确认「每方起始票数」不是红字未设置（用 <code>/aew1 map name</code> 或 <code>/aew1 map tickets 300</code> 修复）。</li>
+            <li>确认 <code>/aew1 base set alpha</code> 和 <code>/aew1 base set bravo</code> 都已设置。</li>
+            <li><code>/aew1 point list</code> —— 确认至少有 1 个据点。如果是突破模式，还必须用 <code>/aew1 breakthrough sector list</code> 确认至少有 1 个扇区。</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>2. 开局直接跳进了部署界面，完全没有出现「编制投票」画面？</summary>
+        <div class="faq-body">
+          <ol>
+            <li>检查存档内 <code>serverconfig/act0_battlefield-server.toml</code> 的 <code>[formations]</code> 段，确认 <code>enabled = true</code>。</li>
+            <li>在游戏内敲 <code>/aew1 formation list</code>：
+              <ul>
+                <li>如果列表为空：检查是否只留了 <code>example_mech_infantry.json.example</code> 而没改后缀为 <code>.json</code>！改名后敲 <code>/aew1 formation reload</code>。</li>
+                <li>如果文件显示为红色 <code>[编制拒载]</code>：按提示修好 JSON 错误（或粘贴到本文 <strong>3.7 节在线预检器</strong>里查错）。</li>
+                <li>如果列表有编制但还是跳过：检查这些编制的 <code>maps</code> 字段！如果填了地图名，必须与 <code>/aew1 map info</code> 显示的地图名<strong>完全一致</strong>（未命名地图则填维度 ID 如 <code>minecraft:overworld</code>）；全图通用请留空 <code>"maps": []</code>。</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>3. 为什么只有先手方投了票，后手方直接跳过了投票且出生没装备？</summary>
+        <div class="faq-body">
+          <p>这是新手配置编制时<strong>排名第一的高频坑</strong>！排查以下两点：</p>
+          <ul>
+            <li><strong>原因 A（最常见）：</strong>你的所有编制用了相同的 <code>faction_id</code>，或者全服只有 1 个编制！先手选完后，系统会把同 <code>faction_id</code> 的编制全部踢出后手候选池，导致后手候选数为 0、被迫回退到旧配装。<strong>解法：</strong>准备至少 2 份编制文件，且赋予不同的 <code>faction_id</code>（如 <code>"US"</code> 与 <code>"RU"</code>）。</li>
+            <li><strong>原因 B：</strong>所有编制都写了 <code>"sides": ["ALPHA"]</code>，导致 <code>BRAVO</code> 一方没有可用编制。通用编制请将 <code>sides</code> 设为 <code>[]</code>。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>4. [编制拒载] classes: 至少要有一个兵种 max_players 与 max_per_squad 都为 0？</summary>
+        <div class="faq-body">
+          <p>假设一局 16v16，但你把步枪兵限 4 人、机枪手限 2 人、狙击手限 2 人，那第 9 个玩家就会一个兵种都选不了导致卡死在部署画面。因此模组强制要求：<strong>每个编制里至少保留 1 个常规兵种（如步枪兵）的 <code>max_players: 0</code> 且 <code>max_per_squad: 0</code></strong>！</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>5. [编制拒载] 文件名（编制 ID）只能用小写字母、数字、_、-，长度 1-48？</summary>
+        <div class="faq-body">
+          <p>编制 JSON 文件名<strong>不能用中文、大写字母或空格</strong>！比如 <code>美军机步旅.json</code> 或 <code>US_Army.json</code> 都会被拒载，请改成全小写的 <code>us_mech_infantry.json</code>（中文展示名写在文件里面的 <code>"name"</code> 字段中）。</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>6. 玩家出生后背包里没有拿到枪，或者服务端日志报错「TaCZ 里没有这把枪」？</summary>
+        <div class="faq-body">
+          <ul>
+            <li><strong>服务端也必须安装 TaCZ 与完全一致的枪包</strong>（不能只装在客户端），因为发枪是由服务端执行 <code>TaczGunBridge</code> 构造物品的！</li>
+            <li>核对 JSON 中的 <code>item</code> ID（例如 <code>tacz:m4a1</code>）是否存在于你当前装的枪包版本中；最稳妥的办法是在游戏里手持该枪，用 <code>/aew1 formation editor</code> 的「加入手持」自动抓取准确 ID。</li>
+            <li>注意 <code>primary</code> 与 <code>secondary</code> 两个武器槽<strong>只允许放 TaCZ 枪械</strong>，原版剑/弓箭/道具必须放到 <code>melee</code> 或 <code>gadget1/2/3</code> 槽位。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>7. 为什么我在 TOML 里把 squadSize 改成了 8，游戏里小队还是最多 4 人？</summary>
+        <div class="faq-body">
+          <p>在 <code>0.2.48</code> 版本源码中，<code>ConquestMatch</code> 和 <code>BreakthroughMatch</code> 均对小队人数做了 <code>Math.min(4, squadSize)</code> 硬限制（对应 <code>SquadManagerLimits.MAX_SQUAD_SIZE = 4</code>）。TOML 只能将其调小（1~4 人），无法突破 4 人上限。</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>8. 为什么改了 TOML 里的 ticketPerDeath，征服模式死人还是只扣 1 票？</summary>
+        <div class="faq-body">
+          <p>经源码核实，当前版本的 <code>ticketPerDeath</code> 在<strong>突破模式（BreakthroughMatch）</strong>进攻方阵亡扣票时直接读取生效；而征服模式（ConquestMatch）走的是 <code>ConquestRules</code> 内部默认值 <code>1.0</code>。如果需要在征服模式拉长或缩短对局时长，请直接调整地图起始票数 <code>/aew1 map tickets &lt;数量&gt;</code>。</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>9. [编制拒载] 编制配装数据超过同步上限 768 KB 怎么办？</summary>
+        <div class="faq-body">
+          <p>Minecraft 1.20.1 单包上限为 1 MB，模组留出安全余量将单个编制限制在 768 KB。通常是因为有几十上百个枪械选项都附带了极长的 SNBT 数据。请精简不常用的重复配件变体选项，或删去非武器槽里冗余的 NBT 文本，然后用本文 <strong>3.7 节的预检器</strong>确认估算字节数降回 768 KB 以内。</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>10. 修改了地图、Act0Dimensions.json、TOML 或编制 JSON 后，什么时候生效？需要重启服务器吗？</summary>
+        <div class="faq-body">
+          <ul>
+            <li><strong>增删外部地图（修改 <code>Act0Dimensions.json</code>）</strong>：<strong>需要重启服务器！</strong>因为 Minecraft 只能在启动阶段通过数据包向维度注册表注册新的 <code>LevelStem</code> 维度。</li>
+            <li><strong>修改已有外部地图的地形或点位（<code>/aew1 edit &lt;map&gt;</code> → <code>/aew1 editsave</code>）</strong>：<strong>不需要重启！</strong>保存时自动备份旧模板、原子回写 <code>Act0World/&lt;map&gt;/</code> 并刷新内存配置快照，<strong>下一局立刻生效</strong>。</li>
+            <li><strong>编制 JSON</strong>：<strong>不需要重启！</strong>手改文件后在游戏内输入 <code>/aew1 formation reload</code> 立即热重载；图形编辑器点「保存」后自动重载，对<strong>下一局</strong>生效。</li>
+            <li><strong>服务端 TOML</strong>：Forge 支持文件热监听，修改保存后一般会在下一局读取新值；如改了关键参数未生效，重启一次服务端可确保 100% 刷新。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>11. /aew1 maps 里显示地图被拒载（缺少 level.dat / region 或目录乱码）怎么修？</summary>
+        <div class="faq-body">
+          <ol>
+            <li><strong>缺少 <code>level.dat</code> 或 <code>region/</code></strong>：<code>Act0World/&lt;map&gt;/</code> 内必须直接包含完整的原版 MC 世界存档根目录（不要多套一层压缩包文件夹，确保 <code>Act0World/&lt;map&gt;/level.dat</code> 与 <code>Act0World/&lt;map&gt;/region/</code> 存在）。</li>
+            <li><strong>压缩包在 Linux 解压出非 UTF-8 乱码目录名</strong>：在游戏内执行 <code>/aew1 mapfolders</code> 查看该目录序号，再执行 <code>/aew1 mapfolders rename &lt;序号&gt; city_01</code> 一键重命名为合法 ASCII 名称，并在 <code>Act0Dimensions.json</code> 中填入新名称后重启。</li>
+            <li><strong><code>Act0Config/map.json</code> 校验失败</strong>：按 <code>/aew1 maps</code> 打印的具体字段报错修正 JSON（常见如两阵营重名、<code>min_players &gt; max_players</code>、半径 ≤ 0 等）。</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>12. 为什么我在战场维度里修建筑/改据点，打完一局全都消失了？</summary>
+        <div class="faq-body">
+          <p>这是 Espetro 架构的<strong>防战损污染保护机制</strong>！所有外部地图的战斗维度（<code>act0_battlefield:&lt;slug&gt;</code>）都是在开局时从只读模板 <code>Act0World/&lt;map&gt;/</code> 克隆出来的一次性副本，局后会被不保存直接卸载并删除。</p>
+          <p>若要<strong>永久修改地图地形或据点配置</strong>，请在无对局时依次执行：<code>/aew1 edit &lt;map&gt;</code> → <code>/aew1 edit in</code> → 修改建筑与点位 → <code>/aew1 editsave</code>。</p>
+        </div>
+      </details>
+    </article>
+
+  </main>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <p><strong>ACT0-Battlefield 0.2.48-formations</strong> · 源码逐行核对配置手册（Minecraft 1.20.1 · Forge 47+ · Java 17 · Espetro 动态地图架构）</p>
+    <p>相关文件：<code>Act0Dimensions.json</code> · <code>Act0World/&lt;map&gt;/Act0Config/map.json</code> · <code>serverconfig/act0_battlefield-server.toml</code> · <code>config/act0_battlefield/formations/*.json</code> · <code>/aew1</code></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== 1. 浅色 / 深色主题切换 ===== */
+  const htmlEl = document.documentElement;
+  const themeBtn = document.getElementById("themeToggle");
+  function applyTheme(theme) {
+    htmlEl.setAttribute("data-theme", theme);
+    themeBtn.textContent = theme === "dark" ? "☀️ 浅色" : "🌙 深色";
+    try { localStorage.setItem("act0_cfg_theme", theme); } catch (_) {}
+  }
+  const savedTheme = (() => { try { return localStorage.getItem("act0_cfg_theme"); } catch (_) { return null; } })();
+  if (savedTheme === "dark" || savedTheme === "light") {
+    applyTheme(savedTheme);
+  }
+  themeBtn.addEventListener("click", () => {
+    applyTheme(htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  /* ===== 2. 移动端目录抽屉 ===== */
+  const sidebar = document.getElementById("sidebar");
+  const menuToggle = document.getElementById("menuToggle");
+  menuToggle.addEventListener("click", () => sidebar.classList.toggle("open"));
+  sidebar.addEventListener("click", (e) => {
+    if (e.target.closest("a")) sidebar.classList.remove("open");
+  });
+
+  /* ===== 3. 一键复制代码块 ===== */
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pre = btn.closest(".snippet")?.querySelector("pre");
+      if (!pre) return;
+      const text = pre.textContent || "";
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (_) {}
+      if (!ok) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      const old = btn.textContent;
+      btn.textContent = ok ? "已复制 ✓" : "请手动复制";
+      if (ok) btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = old;
+        btn.classList.remove("copied");
+      }, 1600);
+    });
+  });
+
+  /* ===== 4. Tabs 标签页切换 ===== */
+  document.querySelectorAll(".tabs").forEach((group) => {
+    const btns = group.querySelectorAll(".tab-btn");
+    const panels = group.querySelectorAll(".tab-panel");
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-tab");
+        btns.forEach((b) => b.classList.toggle("active", b === btn));
+        panels.forEach((p) => p.classList.toggle("active", p.getAttribute("data-panel") === key));
+      });
+    });
+  });
+
+  /* ===== 5. Tick <-> 秒 换算器 ===== */
+  const convSec = document.getElementById("convSec");
+  const convTick = document.getElementById("convTick");
+  if (convSec && convTick) {
+    convSec.addEventListener("input", () => {
+      const s = parseFloat(convSec.value);
+      convTick.value = Number.isFinite(s) && s >= 0 ? Math.round(s * 20) : "";
+    });
+    convTick.addEventListener("input", () => {
+      const t = parseFloat(convTick.value);
+      convSec.value = Number.isFinite(t) && t >= 0 ? +(t / 20).toFixed(2) : "";
+    });
+  }
+
+  /* ===== 6. 目录滚动联动高亮 ===== */
+  const tocLinks = Array.from(sidebar.querySelectorAll("a[href^='#']"));
+  const targets = tocLinks
+    .map((a) => ({ link: a, el: document.getElementById(a.getAttribute("href").slice(1)) }))
+    .filter((x) => x.el);
+
+  if ("IntersectionObserver" in window && targets.length) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          tocLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + id));
+        }
+      });
+    }, { rootMargin: "-15% 0px -72% 0px", threshold: 0 });
+    targets.forEach((t) => obs.observe(t.el));
+  }
+
+  /* ===== 7. 全局实时搜索高亮 ===== */
+  const searchInput = document.getElementById("globalSearch");
+  const searchClear = document.getElementById("searchClear");
+  const searchCount = document.getElementById("searchCount");
+  const searchables = Array.from(document.querySelectorAll("#docMain tbody tr, #docMain details.faq, #docMain .card"));
+
+  function runSearch() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    searchClear.hidden = !q;
+    if (!q) {
+      searchCount.hidden = true;
+      searchables.forEach((el) => {
+        el.classList.remove("search-hit", "dimmed");
+      });
+      return;
+    }
+    let hits = 0;
+    let firstHit = null;
+    searchables.forEach((el) => {
+      const matched = (el.textContent || "").toLowerCase().includes(q);
+      el.classList.toggle("search-hit", matched);
+      el.classList.toggle("dimmed", !matched);
+      if (matched) {
+        hits++;
+        if (!firstHit) firstHit = el;
+        if (el.tagName === "DETAILS") el.open = true;
+      }
+    });
+    searchCount.hidden = false;
+    searchCount.textContent = hits ? `命中 ${hits} 项` : "无匹配项";
+  }
+
+  let searchTimer = null;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runSearch, 140);
+  });
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      runSearch();
+      const first = document.querySelector(".search-hit");
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    runSearch();
+    searchInput.focus();
+  });
+
+  /* ===== 8. 编制 JSON 实时预检器（精确对齐 FormationJson.java & FormationPayloadBudget.java） ===== */
+  const RE_FORMATION_ID = /^[a-z0-9_-]{1,48}$/;
+  const RE_CLASS_ID = /^[A-Za-z0-9_]{1,32}$/;
+  const RE_OPTION_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+  const RE_RESOURCE_ID = /^([a-z0-9_.-]+:)?[a-z0-9_./-]+$/;
+  const RE_HEX6 = /^[0-9A-Fa-f]{6}$/;
+  const VALID_ROLES = new Set(["assault", "recon", "medic", "engineer"]);
+  const VALID_SLOTS = new Set(["primary", "secondary", "melee", "gadget1", "gadget2", "gadget3"]);
+  const WEAPON_SLOTS = new Set(["primary", "secondary"]);
+  const VALID_SIDES = new Set(["ALPHA", "BRAVO"]);
+  const MAX_LOADOUT_BYTES = 786432;
+
+  const encoder = new TextEncoder();
+  const utf8Len = (s) => (s ? encoder.encode(String(s)).length : 0);
+  const strCost = (s) => utf8Len(s) + 5;
+
+  function rawStr(obj, keys) {
+    for (const k of keys) {
+      if (Object.prototype.hasOwnProperty.call(obj, k) && typeof obj[k] === "string") return obj[k];
+      if (Object.prototype.hasOwnProperty.call(obj, k) && (typeof obj[k] === "number" || typeof obj[k] === "boolean")) return String(obj[k]);
+    }
+    return null;
+  }
+  function getStr(obj, fallback, keys) {
+    const r = rawStr(obj, keys);
+    return r === null ? fallback : r.trim();
+  }
+  function getInt(obj, fallback, path, problems, keys) {
+    for (const k of keys) {
+      if (!Object.prototype.hasOwnProperty.call(obj, k) || obj[k] === null) continue;
+      const v = obj[k];
+      if (typeof v === "number" && Number.isInteger(v)) return v;
+      problems.push(`${path}.${k}: 必须是整数`);
+      return fallback;
+    }
+    return fallback;
+  }
+  function deriveOptionId(itemId, existing) {
+    let base = (itemId || "").trim();
+    const colon = base.indexOf(":");
+    if (colon >= 0) base = base.slice(colon + 1);
+    base = base.replace(/[^A-Za-z0-9_.:-]/g, "_") || "option";
+    if (base.length > 56) base = base.slice(0, 56);
+    let cand = base;
+    let n = 2;
+    while (existing.some((o) => o.id === cand)) {
+      cand = `${base}_${n++}`;
+    }
+    return cand;
+  }
+  function checkShortName(name) {
+    const t = (name || "").trim();
+    if (!t) return "BLANK";
+    if (t.length > 16) return "TOO_LONG";
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      if (c === 167 || c < 32 || c === 127) return "ILLEGAL_CHAR";
+    }
+    return "OK";
+  }
+
+  function validateFormationJson(formationId, text) {
+    const problems = [];
+    const id = (formationId || "").trim();
+    if (!RE_FORMATION_ID.test(id)) {
+      problems.push(`文件名（编制 ID）只能用小写字母、数字、_、-，长度 1-48：${id || "(空)"}`);
+    }
+
+    let root;
+    try {
+      root = JSON.parse(text);
+    } catch (e) {
+      return { problems: [`JSON 语法错误：${e.message}`], bytes: 0, classCount: 0 };
+    }
+    if (!root || typeof root !== "object" || Array.isArray(root)) {
+      return { problems: ["根节点必须是 JSON 对象 { ... }"], bytes: 0, classCount: 0 };
+    }
+
+    const name = getStr(root, "", ["name"]);
+    let shortName = getStr(root, "", ["short_name", "shortName"]);
+    if (!shortName) shortName = name.slice(0, 16);
+    const description = getStr(root, "", ["description"]);
+    const factionId = rawStr(root, ["faction_id", "factionId"]) ?? "";
+    const colorText = getStr(root, "", ["color"]);
+    const image = getStr(root, "", ["image", "selection_image", "selectionImage"]);
+
+    if (!name) problems.push("name: 不能为空");
+    else if (name.length > 32) problems.push("name: 超过 32 字");
+
+    const sp = checkShortName(shortName);
+    if (sp !== "OK") problems.push(`short_name: 不可用（${sp}），需 1-16 字且不含 § 与控制字符`);
+
+    if (!factionId.trim()) problems.push("faction_id: 必填，用于排除与对方同阵营的编制");
+    if (description.length > 200) problems.push("description: 超过 200 字");
+
+    if (colorText) {
+      const hex = colorText.startsWith("#") ? colorText.slice(1) : colorText;
+      if (!RE_HEX6.test(hex)) problems.push(`color: 需为 6 位十六进制 RGB，例如 C0392B：${colorText}`);
+    }
+    if (image && !RE_RESOURCE_ID.test(image)) {
+      problems.push(`image: 不是合法的资源位置：${image}`);
+    }
+
+    if (root.maps !== undefined && root.maps !== null) {
+      if (!Array.isArray(root.maps)) problems.push("maps: 必须是字符串数组");
+      else if (root.maps.some((x) => typeof x !== "string")) problems.push("maps: 只能包含字符串");
+    }
+    if (root.sides !== undefined && root.sides !== null) {
+      if (!Array.isArray(root.sides)) problems.push("sides: 必须是字符串数组");
+      else {
+        root.sides.forEach((s) => {
+          if (typeof s !== "string" || !VALID_SIDES.has(s.trim().toUpperCase())) {
+            problems.push(`sides: 未知阵营方 ${s}（可用：ALPHA、BRAVO）`);
+          }
+        });
+      }
+    }
+
+    let estBytes = 1 + strCost(id) + strCost(name) + 4 + 10;
+    let longestClassId = 0;
+    const classes = root.classes;
+
+    if (!Array.isArray(classes)) {
+      problems.push("classes: 必填且必须是数组");
+      return { problems, bytes: estBytes, classCount: 0 };
+    }
+    if (classes.length === 0) problems.push("classes: 至少需要一个兵种");
+    if (classes.length > 16) problems.push("classes: 最多 16 个兵种");
+
+    const seenClassIds = new Set();
+    let hasUnlimited = false;
+
+    classes.forEach((cls, idx) => {
+      if (!cls || typeof cls !== "object" || Array.isArray(cls)) {
+        problems.push(`classes[${idx}]: 必须是对象`);
+        return;
+      }
+      const cid = getStr(cls, "", ["id"]);
+      const cname = getStr(cls, "", ["name"]);
+      const cdesc = getStr(cls, "", ["description"]);
+      const cicon = getStr(cls, "", ["icon"]);
+      const role = getStr(cls, "assault", ["role"]);
+      const cpath = `classes[${idx}](${cid})`;
+
+      if (!RE_CLASS_ID.test(cid)) problems.push(`${cpath}.id: 只能用字母、数字、_，长度 1-32`);
+      else if (seenClassIds.has(cid)) problems.push(`${cpath}.id: 与前面的兵种重复`);
+      else seenClassIds.add(cid);
+
+      longestClassId = Math.max(longestClassId, utf8Len(cid));
+
+      if (!cname) problems.push(`${cpath}.name: 不能为空`);
+      else if (cname.length > 16) problems.push(`${cpath}.name: 超过 16 字`);
+      if (cdesc.length > 200) problems.push(`${cpath}.description: 超过 200 字`);
+      if (!VALID_ROLES.has(role.toLowerCase())) {
+        problems.push(`${cpath}.role: 未知角色 ${role}（可用：assault/recon/medic/engineer）`);
+      }
+
+      const maxP = getInt(cls, 0, cpath, problems, ["max_players", "maxPlayers"]);
+      const maxS = getInt(cls, 0, cpath, problems, ["max_per_squad", "maxPerSquad"]);
+      if (maxP < 0 || maxP > 128) problems.push(`${cpath}.max_players: 需在 0-128 之间`);
+      if (maxS < 0 || maxS > 16) problems.push(`${cpath}.max_per_squad: 需在 0-16 之间`);
+      if (maxP > 0 && maxS > 0 && maxS > maxP) problems.push(`${cpath}.max_per_squad: 不能大于 max_players`);
+      if (maxP === 0 && maxS === 0) hasUnlimited = true;
+
+      // Armor
+      const armor = { helmet: "", chest: "", legs: "", boots: "" };
+      let hasAnyItem = false;
+      if (cls.armor !== undefined && cls.armor !== null) {
+        if (typeof cls.armor !== "object" || Array.isArray(cls.armor)) {
+          problems.push(`${cpath}.armor: 必须是对象 {helmet, chest, legs, boots}`);
+        } else {
+          armor.helmet = getStr(cls.armor, "", ["helmet", "head"]);
+          armor.chest = getStr(cls.armor, "", ["chest"]);
+          armor.legs = getStr(cls.armor, "", ["legs"]);
+          armor.boots = getStr(cls.armor, "", ["boots", "feet"]);
+          for (const [ak, av] of Object.entries(armor)) {
+            if (av) {
+              hasAnyItem = true;
+              if (!RE_RESOURCE_ID.test(av)) problems.push(`${cpath}.armor.${ak}: 不是合法的物品 ID：${av}`);
+            }
+          }
+        }
+      }
+
+      estBytes += strCost(cid) + strCost(cname) + strCost(cdesc) + strCost(role) + strCost(cicon || role);
+      estBytes += 20 + 1 + 64 + 5 + 5 + strCost(armor.helmet) + strCost(armor.chest) + strCost(armor.legs) + strCost(armor.boots) + 5;
+
+      // Slots
+      if (cls.slots !== undefined && cls.slots !== null) {
+        if (typeof cls.slots !== "object" || Array.isArray(cls.slots)) {
+          problems.push(`${cpath}.slots: 必须是对象`);
+        } else {
+          for (const [slotKey, pool] of Object.entries(cls.slots)) {
+            const spath = `${cpath}.slots.${slotKey}`;
+            const sk = slotKey.toLowerCase();
+            if (!VALID_SLOTS.has(sk)) {
+              problems.push(`${spath}: 未知槽位（可用：primary/secondary/melee/gadget1/gadget2/gadget3）`);
+              continue;
+            }
+            if (!pool || typeof pool !== "object" || Array.isArray(pool)) {
+              problems.push(`${spath}: 必须是对象`);
+              continue;
+            }
+            const optional = typeof pool.optional === "boolean" ? pool.optional : false;
+            const defaultId = getStr(pool, "", ["default", "default_option", "defaultOption"]);
+            const rawOpts = pool.options;
+            const parsedOpts = [];
+
+            if (rawOpts !== undefined && rawOpts !== null) {
+              if (!Array.isArray(rawOpts)) {
+                problems.push(`${spath}.options: 必须是数组`);
+              } else {
+                if (rawOpts.length > 64) problems.push(`${spath}.options: 最多 64 项`);
+                rawOpts.forEach((opt, oi) => {
+                  const opath = `${spath}.options[${oi}]`;
+                  if (typeof opt === "string") {
+                    const itemId = opt.trim();
+                    parsedOpts.push({ id: deriveOptionId(itemId, parsedOpts), itemId, label: "", ammo: 0, count: 1, nbt: "" });
+                  } else if (opt && typeof opt === "object" && !Array.isArray(opt)) {
+                    const itemId = getStr(opt, "", ["item", "item_id", "itemId"]);
+                    let oid = getStr(opt, "", ["id"]);
+                    if (!oid) oid = deriveOptionId(itemId, parsedOpts);
+                    const label = getStr(opt, "", ["label", "name"]);
+                    const ammo = getInt(opt, 0, opath, problems, ["ammo"]);
+                    const count = getInt(opt, 1, opath, problems, ["count"]);
+                    const nbt = getStr(opt, "", ["nbt", "snbt"]);
+                    parsedOpts.push({ id: oid, itemId, label, ammo, count, nbt });
+                  } else {
+                    problems.push(`${opath}: 必须是对象或物品 ID 字符串`);
+                  }
+                });
+              }
+            }
+
+            if (!optional && parsedOpts.length === 0) {
+              problems.push(`${spath}: 不可留空（optional=false）却没有任何选项`);
+            }
+            if (parsedOpts.length > 0) hasAnyItem = true;
+
+            const seenOptIds = new Set();
+            let longestOptId = 0;
+            let optBytes = 0;
+            parsedOpts.forEach((o, oi) => {
+              const opath = `${spath}.options[${oi}](${o.id})`;
+              if (!RE_OPTION_ID.test(o.id)) problems.push(`${opath}.id: 只能用字母、数字及 _ . : -，长度 1-64`);
+              else if (seenOptIds.has(o.id)) problems.push(`${opath}.id: 与同槽位前面的选项重复`);
+              else seenOptIds.add(o.id);
+
+              if (!o.itemId) problems.push(`${opath}.item: 不能为空`);
+              else if (!RE_RESOURCE_ID.test(o.itemId)) {
+                problems.push(`${opath}.item: 不是合法的${WEAPON_SLOTS.has(sk) ? "TaCZ 枪械 ID" : "物品 ID"}：${o.itemId}`);
+              }
+              if (o.ammo < 0 || o.ammo > 9999) problems.push(`${opath}.ammo: 需在 0-9999 之间`);
+              if (o.count < 1 || o.count > 64) problems.push(`${opath}.count: 需在 1-64 之间`);
+              if (o.label.length > 32) problems.push(`${opath}.label: 超过 32 字`);
+              if (o.nbt.length > 32768) problems.push(`${opath}.nbt: 超过 32768 字符`);
+
+              longestOptId = Math.max(longestOptId, utf8Len(o.id));
+              optBytes += strCost(o.id) + strCost(o.itemId) + strCost(o.label) + 10 + strCost(o.nbt);
+            });
+
+            if (defaultId && !parsedOpts.some((o) => o.id === defaultId)) {
+              problems.push(`${spath}.default: 指向不存在的选项 ${defaultId}`);
+            }
+            if (parsedOpts.length > 0) {
+              estBytes += strCost(sk) + 1 + longestOptId + 10 + optBytes;
+            }
+          }
+        }
+      }
+
+      if (!hasAnyItem) {
+        problems.push(`${cpath}: 所有槽位和护甲都为空，部署后将赤手空拳`);
+      }
+    });
+
+    if (classes.length > 0 && !hasUnlimited) {
+      problems.push("classes: 至少要有一个兵种 max_players 与 max_per_squad 都为 0（不限人数），保证人满时仍有兵种可选");
+    }
+
+    estBytes += longestClassId;
+    if (estBytes > MAX_LOADOUT_BYTES) {
+      problems.push(`编制配装数据约 ${Math.round(estBytes / 1024)} KB，超过同步上限 768 KB：请减少选项或缩短 nbt`);
+    }
+
+    return { problems: Array.from(new Set(problems)), bytes: estBytes, classCount: classes.length };
+  }
+
+  const valInput = document.getElementById("validatorInput");
+  const valId = document.getElementById("validatorId");
+  const valOut = document.getElementById("validatorOut");
+  const btnValidate = document.getElementById("btnValidate");
+  const btnFormat = document.getElementById("btnFormatJson");
+  const btnLoadSample = document.getElementById("btnLoadSample");
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+  }
+
+  if (btnValidate && valInput && valOut) {
+    btnValidate.addEventListener("click", () => {
+      const res = validateFormationJson(valId.value, valInput.value);
+      valOut.hidden = false;
+      const kb = (res.bytes / 1024).toFixed(2);
+      const pct = Math.min(100, (res.bytes / MAX_LOADOUT_BYTES) * 100).toFixed(1);
+      if (res.problems.length === 0) {
+        valOut.className = "validator-out ok";
+        valOut.innerHTML =
+          `<strong>✅ 校验通过！可安全保存为 <code>${escapeHtml(valId.value.trim())}.json</code></strong><br>` +
+          `共检测到 <strong>${res.classCount}</strong> 个兵种 · 最坏同步体积估算：<code>${kb} KB</code> / <code>768 KB</code>（占比 ${pct}%）。` +
+          `<br><small>提示：本工具校验结构、字段与载荷预算；TaCZ 枪械 ID 是否存在于你的枪包仍需进服执行 <code>/aew1 formation reload</code> 实测。</small>`;
+      } else {
+        valOut.className = "validator-out err";
+        valOut.innerHTML =
+          `<strong>❌ 发现 ${res.problems.length} 处问题（上传服务器将会触发 [编制拒载]）：</strong>` +
+          `<ul style="margin:8px 0 0;padding-left:1.3em;">` +
+          res.problems.map((p) => `<li><code>${escapeHtml(p)}</code></li>`).join("") +
+          `</ul>`;
+      }
+    });
+
+    btnFormat.addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(valInput.value);
+        valInput.value = JSON.stringify(parsed, null, 2);
+      } catch (e) {
+        valOut.hidden = false;
+        valOut.className = "validator-out err";
+        valOut.innerHTML = `<strong>❌ 无法格式化：JSON 语法有误</strong> — <code>${escapeHtml(e.message)}</code>`;
+      }
+    });
+
+    btnLoadSample.addEventListener("click", () => {
+      const samplePre = document.querySelector('[data-panel="fj-a"] pre code');
+      if (samplePre) {
+        valInput.value = samplePre.textContent || "";
+        valId.value = "us_mech_infantry";
+        btnValidate.click();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

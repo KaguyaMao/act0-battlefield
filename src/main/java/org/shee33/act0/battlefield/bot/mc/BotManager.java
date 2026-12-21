@@ -40,7 +40,7 @@ public final class BotManager {
    }
 
    public List<String> addToMatch(MinecraftServer server, ConquestMatch match, Faction faction, int count) {
-      BattlefieldData.BaseSpawn base = BattlefieldData.get(match.level()).base(faction);
+      BattlefieldData.BaseSpawn base = match.data().base(faction);
       if (base == null) {
          return List.of();
       }
@@ -103,9 +103,28 @@ public final class BotManager {
       return all.size();
    }
 
+   public int despawnInLevel(MinecraftServer server, ResourceKey<Level> dimension) {
+      List<BotTask> matched = new ArrayList<>();
+      this.tasks.entrySet().removeIf(entry -> {
+         BotTask task = entry.getValue();
+         if (task.bot.serverLevel().dimension().equals(dimension)) {
+            matched.add(task);
+            return true;
+         }
+         return false;
+      });
+
+      for (BotTask task : matched) {
+         this.detach(server, task);
+      }
+
+      this.onMatchEnded(dimension);
+      return matched.size();
+   }
+
    private void detach(MinecraftServer server, BotTask task) {
       ConquestMatch match = Act0Battlefield.manager().activeContaining(task.bot.getUUID());
-      if (match != null) {
+      if (match != null && !match.isEnded()) {
          match.quitPlayer(task.bot);
       }
 

@@ -8,6 +8,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -20,6 +22,8 @@ import org.shee33.act0.battlefield.core.Faction;
 import org.shee33.act0.battlefield.core.MatchCapacity;
 import org.shee33.act0.battlefield.core.Sector;
 import org.shee33.act0.battlefield.data.BattlefieldData;
+import org.shee33.act0.battlefield.mapconfig.ActiveMapConfig;
+import org.shee33.act0.battlefield.mapconfig.ExternalMapBootstrap;
 import org.shee33.act0.battlefield.match.BreakthroughMatch;
 
 public final class BreakthroughCommand {
@@ -88,7 +92,24 @@ public final class BreakthroughCommand {
                               ))
                            .then(buildStartBranch()))
                         .then(((LiteralArgumentBuilder)Commands.literal("stop").requires(s -> s.hasPermission(2))).executes(BreakthroughCommand::stop)))
-                     .then(Commands.literal("join").executes(BreakthroughCommand::join)))
+                     .then(
+                        Commands.literal("join")
+                           .executes(BreakthroughCommand::join)
+                           .then(
+                              Commands.argument("map", StringArgumentType.greedyString())
+                                 .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
+                                 .executes(BreakthroughCommand::joinMap)
+                           )
+                     ))
+                  .then(
+                     Commands.literal("joinall")
+                        .requires(s -> s.hasPermission(2))
+                        .then(
+                           Commands.argument("map", StringArgumentType.greedyString())
+                              .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
+                              .executes(BreakthroughCommand::joinAllMap)
+                        )
+                  )
                   .then(
                      Commands.literal("quickjoin")
                         .then(Commands.argument("battle", StringArgumentType.greedyString()).executes(BreakthroughCommand::quickJoin))
@@ -130,9 +151,11 @@ public final class BreakthroughCommand {
                   .executes(c -> start(c, IntegerArgumentType.getInteger(c, "tickets"), null, null)))
                .then(
                   ((RequiredArgumentBuilder)Commands.argument("name", StringArgumentType.string())
+                        .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
                         .executes(c -> start(c, IntegerArgumentType.getInteger(c, "tickets"), StringArgumentType.getString(c, "name"), null)))
                      .then(
                         Commands.argument("template", StringArgumentType.string())
+                           .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
                            .executes(
                               c -> start(
                                  c,
@@ -174,6 +197,7 @@ public final class BreakthroughCommand {
       BattlefieldData.get(level)
          .setBase(faction, new BattlefieldData.BaseSpawn(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
       feedback(c, "§a已把 " + BattlefieldCommand.namesOf(level).colored(faction) + " §a的基地设在你当前位置。");
+      BattlefieldCommand.warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -198,8 +222,10 @@ public final class BreakthroughCommand {
          return 0;
       }
 
-      BattlefieldData.get(((CommandSourceStack)c.getSource()).getLevel()).addSector(new Sector(id, pointIds, name));
+      ServerLevel level = ((CommandSourceStack)c.getSource()).getLevel();
+      BattlefieldData.get(level).addSector(new Sector(id, pointIds, name));
       feedback(c, "§a已登记区域 §e#" + id + " " + name + " §a（据点 " + pointIds + "）。");
+      BattlefieldCommand.warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -232,9 +258,27 @@ public final class BreakthroughCommand {
       }
    }
 
-   private static int start(CommandContext<CommandSourceStack> c, int tickets, String name, String template) {
+   private static int start(CommandContext<CommandSourceStack> c, int tickets, @Nullable String name, @Nullable String template) {
+      CommandSourceStack src = (CommandSourceStack)c.getSource();
       BreakthroughRules rules = tickets < 0 ? BreakthroughRules.standard() : new BreakthroughRules.Builder().startingTickets(tickets).build();
-      String error = Act0Battlefield.BREAKTHROUGH_MANAGER.start(((CommandSourceStack)c.getSource()).getLevel(), rules, name, template);
+
+      // 优先检查 template 或 name 是否指向已注册外部地图
+      String candidateKey = (template != null && !template.isBlank()) ? template : name;
+      if (candidateKey != null && !candidateKey.isBlank()) {
+         Optional<ActiveMapConfig> managed = ExternalMapBootstrap.resolveUsable(candidateKey.trim());
+         if (managed.isPresent()) {
+            String title = (name != null && !name.isBlank() && !name.equals(candidateKey)) ? name : managed.get().displayName;
+            String error = Act0Battlefield.BREAKTHROUGH_MANAGER.startExternal(src.getServer(), managed.get(), rules, title);
+            if (error != null) {
+               feedback(c, error);
+               return 0;
+            }
+            feedback(c, "§6正在切图并开启外部地图 §f" + managed.get().displayName + " §6突破对局（进攻方 " + rules.startingTickets() + " 票）...");
+            return 1;
+         }
+      }
+
+      String error = Act0Battlefield.BREAKTHROUGH_MANAGER.start(src.getLevel(), rules, name, template);
       if (error != null) {
          feedback(c, error);
          return 0;
@@ -247,8 +291,15 @@ public final class BreakthroughCommand {
    }
 
    private static int stop(CommandContext<CommandSourceStack> c) {
-      boolean stopped = Act0Battlefield.BREAKTHROUGH_MANAGER.stop(((CommandSourceStack)c.getSource()).getLevel());
-      feedback(c, stopped ? "§7已停止当前突破对局。" : "§7当前世界没有进行中的突破对局。");
+      CommandSourceStack src = (CommandSourceStack)c.getSource();
+      boolean stopped = Act0Battlefield.BREAKTHROUGH_MANAGER.stop(src.getLevel());
+      if (!stopped) {
+         stopped = Act0Battlefield.BREAKTHROUGH_MANAGER.stopAny(src.getServer());
+      }
+      if (stopped) {
+         Act0Battlefield.broadcastRoomList(src.getServer());
+      }
+      feedback(c, stopped ? "§7已停止当前突破对局并触发战场维度清理。" : "§7当前没有进行中的突破对局。");
       return stopped ? 1 : 0;
    }
 
@@ -304,12 +355,38 @@ public final class BreakthroughCommand {
       ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Faction faction = Act0Battlefield.BREAKTHROUGH_MANAGER.join(player.serverLevel(), player);
       if (faction == null) {
-         feedback(c, "§c该突破对局已满员，无法加入。");
          return 0;
       } else {
          feedback(c, "§a已加入 " + BattlefieldCommand.namesOf(player.serverLevel()).colored(faction) + "§a，等待开局。");
          return 1;
       }
+   }
+
+   private static int joinMap(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      String raw = StringArgumentType.getString(c, "map");
+      Optional<ActiveMapConfig> map = ExternalMapBootstrap.resolveUsable(raw);
+      if (map.isEmpty()) {
+         feedback(c, "§c未找到可用外部地图：§f" + raw + "§c（可用 /aew1 maps 查看）");
+         return 0;
+      }
+      Faction faction = Act0Battlefield.BREAKTHROUGH_MANAGER.joinExternal(player, map.get());
+      if (faction == null) {
+         return 0;
+      }
+      feedback(c, "§a已加入外部地图 §f" + map.get().displayName + " §a突破阵营 " + map.get().copyData().factionNames().colored(faction) + "§a。");
+      return 1;
+   }
+
+   private static int joinAllMap(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+      ServerPlayer operator = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      String raw = StringArgumentType.getString(c, "map");
+      Optional<ActiveMapConfig> map = ExternalMapBootstrap.resolveUsable(raw);
+      if (map.isEmpty()) {
+         feedback(c, "§c未找到可用外部地图：§f" + raw + "§c（可用 /aew1 maps 查看）");
+         return 0;
+      }
+      return Act0Battlefield.BREAKTHROUGH_MANAGER.joinAllExternal(operator, map.get());
    }
 
    private static int quickJoin(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

@@ -12,6 +12,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -38,7 +39,10 @@ import org.shee33.act0.battlefield.core.MapTemplate;
 import org.shee33.act0.battlefield.core.MatchCapacity;
 import org.shee33.act0.battlefield.data.BattlefieldData;
 import org.shee33.act0.battlefield.data.ControlPointDef;
+import org.shee33.act0.battlefield.dimension.MapEditManager;
 import org.shee33.act0.battlefield.hologram.BattlefieldEntranceHolograms;
+import org.shee33.act0.battlefield.mapconfig.ActiveMapConfig;
+import org.shee33.act0.battlefield.mapconfig.ExternalMapBootstrap;
 import org.shee33.act0.battlefield.match.ConquestManager;
 import org.shee33.act0.battlefield.match.ConquestMatch;
 import org.shee33.act0.battlefield.match.MapTemplateManager;
@@ -68,16 +72,34 @@ public final class BattlefieldCommand {
                                                                                              Commands.literal("browse").executes(BattlefieldCommand::openUi)
                                                                                           ))
                                                                                        .then(Commands.literal("browser").executes(BattlefieldCommand::openUi)))
-                                                                                    .then(Commands.literal("join").executes(BattlefieldCommand::join)))
+                                                                                     .then(
+                                                                                       Commands.literal("join")
+                                                                                          .executes(BattlefieldCommand::join)
+                                                                                          .then(
+                                                                                             Commands.argument("map", StringArgumentType.greedyString())
+                                                                                                .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
+                                                                                                .executes(BattlefieldCommand::joinMap)
+                                                                                          )
+                                                                                    ))
                                                                                  .then(
                                                                                     ((LiteralArgumentBuilder)Commands.literal("joinall")
                                                                                           .requires(s -> s.hasPermission(2)))
                                                                                        .executes(BattlefieldCommand::joinAll)
+                                                                                       .then(
+                                                                                          Commands.argument("map", StringArgumentType.greedyString())
+                                                                                             .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
+                                                                                             .executes(BattlefieldCommand::joinAllMap)
+                                                                                       )
                                                                                  ))
                                                                               .then(
                                                                                  ((LiteralArgumentBuilder)Commands.literal("join_all")
                                                                                        .requires(s -> s.hasPermission(2)))
                                                                                     .executes(BattlefieldCommand::joinAll)
+                                                                                    .then(
+                                                                                       Commands.argument("map", StringArgumentType.greedyString())
+                                                                                          .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
+                                                                                          .executes(BattlefieldCommand::joinAllMap)
+                                                                                    )
                                                                               ))
                                                                            .then(
                                                                               Commands.literal("quickjoin")
@@ -171,6 +193,44 @@ public final class BattlefieldCommand {
                                                                )
                                                          ))
                                                       .then(Commands.literal("info").executes(BattlefieldCommand::mapInfo))
+                                                      .then(
+                                                         Commands.literal("switch")
+                                                            .then(
+                                                               Commands.argument("map", StringArgumentType.word())
+                                                                  .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
+                                                                  .executes(c -> switchMap(c, StringArgumentType.getString(c, "map"), null, null))
+                                                                  .then(
+                                                                     Commands.literal("conquest")
+                                                                        .executes(c -> switchMap(c, StringArgumentType.getString(c, "map"), "conquest", null))
+                                                                        .then(
+                                                                           Commands.argument("tickets", IntegerArgumentType.integer(1, 100000))
+                                                                              .executes(
+                                                                                 c -> switchMap(
+                                                                                    c,
+                                                                                    StringArgumentType.getString(c, "map"),
+                                                                                    "conquest",
+                                                                                    IntegerArgumentType.getInteger(c, "tickets")
+                                                                                 )
+                                                                              )
+                                                                        )
+                                                                  )
+                                                                  .then(
+                                                                     Commands.literal("breakthrough")
+                                                                        .executes(c -> switchMap(c, StringArgumentType.getString(c, "map"), "breakthrough", null))
+                                                                        .then(
+                                                                           Commands.argument("tickets", IntegerArgumentType.integer(1, 100000))
+                                                                              .executes(
+                                                                                 c -> switchMap(
+                                                                                    c,
+                                                                                    StringArgumentType.getString(c, "map"),
+                                                                                    "breakthrough",
+                                                                                    IntegerArgumentType.getInteger(c, "tickets")
+                                                                                 )
+                                                                              )
+                                                                        )
+                                                                  )
+                                                            )
+                                                      )
                                                 ))
                                              .then(
                                                 ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("hud").requires(s -> s.hasPermission(2)))
@@ -294,6 +354,7 @@ public final class BattlefieldCommand {
                                                       .executes(c -> start(c, IntegerArgumentType.getInteger(c, "tickets"))))
                                                    .then(
                                                       Commands.argument("name", StringArgumentType.greedyString())
+                                                         .suggests(MapManageCommand.USABLE_MAP_FOLDERS)
                                                          .executes(
                                                             c -> start(c, IntegerArgumentType.getInteger(c, "tickets"), StringArgumentType.getString(c, "name"))
                                                          )
@@ -438,6 +499,17 @@ public final class BattlefieldCommand {
       return Act0Battlefield.manager().joinAllInWorld(((CommandSourceStack)c.getSource()).getPlayerOrException());
    }
 
+   private static int joinAllMap(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+      ServerPlayer operator = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      String raw = StringArgumentType.getString(c, "map");
+      Optional<ActiveMapConfig> map = ExternalMapBootstrap.resolveUsable(raw);
+      if (map.isEmpty()) {
+         feedback(c, "§c未找到可用外部地图：§f" + raw + "§c（可用 /aew1 maps 查看）");
+         return 0;
+      }
+      return Act0Battlefield.manager().joinAllExternal(operator, map.get());
+   }
+
    private static int openUi(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
       ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Act0Battlefield.manager().openFor(player);
@@ -448,12 +520,55 @@ public final class BattlefieldCommand {
       ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       Faction faction = Act0Battlefield.manager().join(player);
       if (faction == null) {
-         feedback(c, "§c该大战场已满员，无法加入。");
          return 0;
       } else {
          feedback(c, "§a已加入 " + namesOf(player.serverLevel()).colored(faction) + "§a，等待开局。");
          return 1;
       }
+   }
+
+   private static int joinMap(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+      ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      String raw = StringArgumentType.getString(c, "map");
+      Optional<ActiveMapConfig> map = ExternalMapBootstrap.resolveUsable(raw);
+      if (map.isEmpty()) {
+         feedback(c, "§c未找到可用外部地图：§f" + raw + "§c（可用 /aew1 maps 查看）");
+         return 0;
+      }
+      Faction faction = Act0Battlefield.manager().joinExternal(player, map.get());
+      if (faction == null) {
+         return 0;
+      }
+      feedback(c, "§a已加入外部地图 §f" + map.get().displayName + " §a征服阵营 " + map.get().copyData().factionNames().colored(faction) + "§a。");
+      return 1;
+   }
+
+   private static int switchMap(CommandContext<CommandSourceStack> c, String rawMap, @Nullable String mode, @Nullable Integer tickets) throws CommandSyntaxException {
+      ServerPlayer operator = ((CommandSourceStack)c.getSource()).getPlayerOrException();
+      Optional<ActiveMapConfig> found = ExternalMapBootstrap.resolveUsable(rawMap);
+      if (found.isEmpty()) {
+         feedback(c, "§c未找到可用外部地图：§f" + rawMap + "§c（可用 /aew1 maps 查看）");
+         return 0;
+      }
+      ActiveMapConfig map = found.get();
+      String resolvedMode = mode;
+      if (resolvedMode == null) {
+         resolvedMode = map.isConquestReady() ? "conquest" : (map.isBreakthroughReady() ? "breakthrough" : "conquest");
+      }
+
+      String err;
+      if ("breakthrough".equalsIgnoreCase(resolvedMode)) {
+         err = Act0Battlefield.BREAKTHROUGH_MANAGER.switchAndStartExternal(operator, map, tickets);
+      } else {
+         err = Act0Battlefield.manager().switchAndStartExternal(operator, map, tickets);
+      }
+
+      if (err != null) {
+         feedback(c, err);
+         return 0;
+      }
+      feedback(c, "§a已发起切图开局：§f" + map.displayName + " §7(" + ("breakthrough".equalsIgnoreCase(resolvedMode) ? "突破模式" : "征服模式") + ")§a，维度就绪后自动拉入玩家。");
+      return 1;
    }
 
    private static int leave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -514,12 +629,19 @@ public final class BattlefieldCommand {
       return squadId >= 101 ? squadId - 100 : Math.max(0, squadId);
    }
 
+   static void warnIfEphemeralBattlefield(CommandContext<CommandSourceStack> c, ServerLevel level) {
+      if (!MapEditManager.isEditDimension(level.dimension()) && ExternalMapBootstrap.isManagedDimension(level.dimension())) {
+         feedback(c, "§e[提示] 当前位于一次性战场副本，对局结束后将销毁；若需永久修改地图请使用 §f/aew1 edit <地图>§e 并 §f/aew1 editsave§e。");
+      }
+   }
+
    private static int setBase(CommandContext<CommandSourceStack> c, Faction faction) throws CommandSyntaxException {
       ServerPlayer player = ((CommandSourceStack)c.getSource()).getPlayerOrException();
       ServerLevel level = player.serverLevel();
       BattlefieldData.get(level)
          .setBase(faction, new BattlefieldData.BaseSpawn(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
       feedback(c, "§a已把 " + namesOf(level).colored(faction) + " §a的基地设在你当前位置。");
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -559,6 +681,7 @@ public final class BattlefieldCommand {
       BattlefieldData.get(level).setFactionNames(names);
       feedback(c, "§a已更新本图阵营名称。");
       reportFactions(c, names);
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -567,23 +690,28 @@ public final class BattlefieldCommand {
    }
 
    private static int setMapName(CommandContext<CommandSourceStack> c) {
-      return setMapName(c, ((CommandSourceStack)c.getSource()).getLevel());
+      return setMapName(c, ((CommandSourceStack)c.getSource()).getLevel(), IntegerArgumentType.getInteger(c, "tickets"));
    }
 
    static int setMapName(CommandContext<CommandSourceStack> c, ServerLevel level) {
+      return setMapName(c, level, null);
+   }
+
+   static int setMapName(CommandContext<CommandSourceStack> c, ServerLevel level, @Nullable Integer ticketsArg) {
       String name = StringArgumentType.getString(c, "name");
       FactionNames names = parseFactions(c);
-      int tickets = IntegerArgumentType.getInteger(c, "tickets");
       if (names == null) {
          return 0;
       }
 
       BattlefieldData data = BattlefieldData.get(level);
+      int tickets = ticketsArg != null ? ticketsArg : (data.ticketsRaw() > 0 ? data.ticketsRaw() : 300);
       data.setMapName(name);
       data.setFactionNames(names);
       data.setTickets(tickets);
       feedback(c, "§a已将当前世界地图命名为 §e" + name + "§a，每方 §f" + tickets + "§a 票");
       reportFactions(c, names);
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -592,6 +720,7 @@ public final class BattlefieldCommand {
       int tickets = IntegerArgumentType.getInteger(c, "value");
       BattlefieldData.get(level).setTickets(tickets);
       feedback(c, "§a已设置本地图每方起始票数为 §f" + tickets);
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -616,6 +745,7 @@ public final class BattlefieldCommand {
             + Math.round(player.getZ())
             + "）。"
       );
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -623,6 +753,7 @@ public final class BattlefieldCommand {
       ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData.get(level).setReturnPoint(null);
       feedback(c, "§a已清除返回点，对局结束回主世界出生点。");
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -640,6 +771,7 @@ public final class BattlefieldCommand {
 
       data.setMinPlayersToStart(value);
       feedback(c, value > 0 ? "§a本地图自动开始人数已设为 §e" + value : "§7本地图自动开始人数已清除，跟随全局配置（当前 " + BattlefieldConfig.MIN_PLAYERS_TO_START.get() + "）");
+      warnIfEphemeralBattlefield(c, level);
       Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).getServer());
       return 1;
    }
@@ -655,6 +787,7 @@ public final class BattlefieldCommand {
       }
 
       feedback(c, vanilla ? "§a本图对局 HUD 已切换为原版快捷栏（右下角）模式。" : "§a本图对局 HUD 已恢复自绘武器栏。");
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -669,6 +802,7 @@ public final class BattlefieldCommand {
       }
 
       feedback(c, enabled ? "§a据点地面边界高亮已开启。" : "§7据点地面边界高亮已关闭。");
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -686,6 +820,7 @@ public final class BattlefieldCommand {
 
       data.setMaxPlayers(value);
       feedback(c, value > 0 ? "§a本地图人数上限已设为 §e" + value : "§7本地图人数上限已清除，跟随全局配置（当前 " + BattlefieldConfig.MAX_PLAYERS.get() + "）");
+      warnIfEphemeralBattlefield(c, level);
       Act0Battlefield.broadcastRoomList(((CommandSourceStack)c.getSource()).getServer());
       return 1;
    }
@@ -734,6 +869,7 @@ public final class BattlefieldCommand {
             ),
             true
          );
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -883,9 +1019,24 @@ public final class BattlefieldCommand {
       return start(c, tickets, null);
    }
 
-   private static int start(CommandContext<CommandSourceStack> c, int tickets, String name) throws CommandSyntaxException {
-      ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
+   private static int start(CommandContext<CommandSourceStack> c, int tickets, @Nullable String name) throws CommandSyntaxException {
+      CommandSourceStack src = (CommandSourceStack)c.getSource();
       ConquestRules rules = ConquestRules.builder().startingTickets(tickets).build();
+
+      if (name != null && !name.isBlank()) {
+         Optional<ActiveMapConfig> managed = ExternalMapBootstrap.resolveUsable(name.trim());
+         if (managed.isPresent()) {
+            String err = Act0Battlefield.manager().startExternal(src.getServer(), managed.get(), rules, managed.get().displayName);
+            if (err != null) {
+               feedback(c, err);
+               return 0;
+            }
+            feedback(c, "§6正在切图并开启外部地图 §f" + managed.get().displayName + " §6大战场（每方 " + tickets + " 票）...");
+            return 1;
+         }
+      }
+
+      ServerLevel level = src.getLevel();
       String err = name == null ? Act0Battlefield.manager().start(level, rules) : Act0Battlefield.manager().start(level, rules, name);
       if (err != null) {
          feedback(c, err);
@@ -897,15 +1048,17 @@ public final class BattlefieldCommand {
    }
 
    private static int stop(CommandContext<CommandSourceStack> c) {
-      boolean stopped;
-      try {
-         stopped = Act0Battlefield.manager().stop(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel());
-      } catch (CommandSyntaxException e) {
-         stopped = false;
+      CommandSourceStack src = (CommandSourceStack)c.getSource();
+      boolean stopped = Act0Battlefield.manager().stop(src.getLevel());
+      if (!stopped) {
+         stopped = Act0Battlefield.manager().stopAny(src.getServer());
       }
 
-      feedback(c, stopped ? "§7已停止当前大战场对局。" : "§7当前没有进行中的对局。");
-      return 1;
+      if (stopped) {
+         Act0Battlefield.broadcastRoomList(src.getServer());
+      }
+      feedback(c, stopped ? "§7已停止当前大战场对局并触发战场维度清理。" : "§7当前没有进行中的对局。");
+      return stopped ? 1 : 0;
    }
 
    private static int areaInfo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -954,6 +1107,7 @@ public final class BattlefieldCommand {
          if (maxX - minX <= 8192 && maxY - minY <= 1024 && maxZ - minZ <= 8192) {
             BattlefieldData.get(level).setArea(new BattleArea(minX, minY, minZ, maxX, maxY, maxZ));
             feedback(c, "§a战斗区域已设为 §f" + minX + "," + minY + "," + minZ + " §7~ §f" + maxX + "," + maxY + "," + maxZ + "§a。");
+            warnIfEphemeralBattlefield(c, level);
             return 1;
          } else {
             feedback(c, "§c区域过大：单边上限 8192/1024/8192。");
@@ -971,6 +1125,7 @@ public final class BattlefieldCommand {
       data.setArea(BattleArea.EMPTY);
       data.clearAreaBoundary();
       feedback(c, "§7已清除显式战斗区域，恢复为据点/基地推导。");
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -980,6 +1135,7 @@ public final class BattlefieldCommand {
       BattleArea area = new BattleArea(p.getX() - r, p.getY() - 32.0, p.getZ() - r, p.getX() + r, p.getY() + 96.0, p.getZ() + r);
       BattlefieldData.get(p.serverLevel()).setArea(area);
       feedback(c, "§a战斗区域已设为以你为中心、半径 §e" + r + " §a格（高度自动 32~96）。");
+      warnIfEphemeralBattlefield(c, p.serverLevel());
       return 1;
    }
 
@@ -992,6 +1148,7 @@ public final class BattlefieldCommand {
       ServerLevel level = ((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel();
       BattlefieldData.get(level).clearAreaBoundary();
       feedback(c, "§7已清除战斗区域的不规则多边形边界，恢复为矩形判定。");
+      warnIfEphemeralBattlefield(c, level);
       return 1;
    }
 
@@ -1226,19 +1383,18 @@ public final class BattlefieldCommand {
 
    private static int status(CommandContext<CommandSourceStack> c) {
       ConquestManager mgr = Act0Battlefield.manager();
+      MapEditManager editMgr = MapEditManager.getInstance();
+      if (editMgr.isBusyOrActive() && editMgr.currentMap() != null) {
+         feedback(c, "§e[编辑模式进行中] §f" + editMgr.currentMap().displayName + " §7(使用 /aew1 edit in 进入，/aew1 editsave 保存)");
+      }
 
-      try {
-         if (mgr.activeFor(((CommandSourceStack)c.getSource()).getPlayerOrException().serverLevel()) != null) {
-            feedback(c, "§a当前世界大战场进行中。");
-         } else {
-            feedback(c, "§7当前世界空闲中。候选名单：" + mgr.lobby().size() + " 人。 ");
-         }
-      } catch (CommandSyntaxException e) {
-         if (mgr.hasActive()) {
-            feedback(c, "§a大战场进行中。");
-         } else {
-            feedback(c, "§7空闲中。候选名单：" + mgr.lobby().size() + " 人。");
-         }
+      ConquestMatch active = mgr.active();
+      if (active != null) {
+         feedback(c, "§a大战场进行中：§f" + active.arenaKey() + " §7(" + active.level().dimension().location() + " · " + active.totalMembers() + " 人)");
+      } else if (mgr.hasActive()) {
+         feedback(c, "§e大战场维度正在切换加载中...");
+      } else {
+         feedback(c, "§7当前空闲中。总候选名单：" + mgr.lobby().size() + " 人，可用外部地图：" + ExternalMapBootstrap.getUsableMaps().size() + " 张。");
       }
 
       return 1;

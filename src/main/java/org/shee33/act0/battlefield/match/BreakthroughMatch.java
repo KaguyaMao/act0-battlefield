@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
@@ -35,6 +36,10 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team.Visibility;
 import org.shee33.act0.battlefield.BattlefieldConfig;
+import org.shee33.act0.battlefield.bot.mc.BotManager;
+import org.shee33.act0.battlefield.bot.mc.BotPlayer;
+import org.shee33.act0.battlefield.mapconfig.ActiveMapConfig;
+import org.shee33.act0.battlefield.mapconfig.ExternalMapBootstrap;
 import org.shee33.act0.battlefield.core.BreakthroughRules;
 import org.shee33.act0.battlefield.core.CapturePoint;
 import org.shee33.act0.battlefield.core.ConquestRules;
@@ -182,7 +187,7 @@ public final class BreakthroughMatch {
       this.squadManager = new SquadManager(this.squadSize, this.factionOf);
       this.squadManager.buildSquads();
       this.squadManager.initDeployContext(this::player, level, this.downedUntil, this.squadDeployEnemyBlockRadius);
-      this.arenaKey = ArenaKey.of(lobbyLevel);
+      this.arenaKey = resolveArenaKey(level, lobbyLevel, data);
       this.redeployService = new RedeployService(
          level,
          data,
@@ -990,6 +995,23 @@ public final class BreakthroughMatch {
       return this.level;
    }
 
+   public BattlefieldData data() {
+      return this.data;
+   }
+
+   public String arenaKey() {
+      return this.arenaKey;
+   }
+
+   private static String resolveArenaKey(ServerLevel level, ServerLevel lobbyLevel, BattlefieldData data) {
+      Optional<ActiveMapConfig> managed = ExternalMapBootstrap.findByDimensionKey(level.dimension());
+      if (managed.isPresent()) {
+         String name = data.mapName().trim();
+         return name.isEmpty() ? managed.get().arenaKey() : name;
+      }
+      return ArenaKey.of(lobbyLevel);
+   }
+
    public boolean isEnemyHit(UUID victimId, @Nullable UUID attackerId) {
       if (victimId != null && attackerId != null && !victimId.equals(attackerId)) {
          Faction victimFaction = this.factionOf.get(victimId);
@@ -1515,7 +1537,7 @@ public final class BreakthroughMatch {
 
          for (Entry<UUID, Faction> e : this.factionOf.entrySet()) {
             ServerPlayer p = this.player(e.getKey());
-            if (p != null) {
+            if (p != null && !(p instanceof BotPlayer)) {
                if (this.redeployService.isRedeploying(e.getKey())) {
                   this.clearRedeployState(p, true);
                } else {
@@ -1551,6 +1573,7 @@ public final class BreakthroughMatch {
          this.clearAllEnemyGlows();
          this.clearAllRelativeTeams();
          this.sendFireLockToAll(false);
+         BotManager.INSTANCE.despawnInLevel(this.server, this.level.dimension());
       }
    }
 
@@ -1565,7 +1588,7 @@ public final class BreakthroughMatch {
 
          for (UUID id : this.factionOf.keySet()) {
             ServerPlayer p = this.player(id);
-            if (p != null) {
+            if (p != null && !(p instanceof BotPlayer)) {
                if (this.redeployService.isRedeploying(id)) {
                   this.clearRedeployState(p, true);
                   p.setInvulnerable(false);
@@ -1598,6 +1621,7 @@ public final class BreakthroughMatch {
          this.clearAllEnemyGlows();
          this.clearAllRelativeTeams();
          this.sendFireLockToAll(false);
+         BotManager.INSTANCE.despawnInLevel(this.server, this.level.dimension());
       }
    }
 

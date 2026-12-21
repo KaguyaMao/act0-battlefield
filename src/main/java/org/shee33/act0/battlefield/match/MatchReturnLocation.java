@@ -9,6 +9,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.shee33.act0.battlefield.BattlefieldConfig;
 import org.shee33.act0.battlefield.data.BattlefieldData;
+import org.shee33.act0.battlefield.dimension.MapEditManager;
+import org.shee33.act0.battlefield.mapconfig.ExternalMapBootstrap;
 
 final class MatchReturnLocation {
    private MatchReturnLocation() {
@@ -49,6 +51,13 @@ final class MatchReturnLocation {
    @Nullable
    private static ServerLevel resolveDimension(ServerPlayer player, String location) {
       ResourceLocation loc = ResourceLocation.tryParse(location);
-      return loc == null ? null : player.server.getLevel(ResourceKey.create(Registries.DIMENSION, loc));
+      if (loc == null) {
+         return null;
+      }
+      ResourceKey<net.minecraft.world.level.Level> key = ResourceKey.create(Registries.DIMENSION, loc);
+      if (MapEditManager.isEditDimension(key) || ExternalMapBootstrap.isManagedDimension(key)) {
+         return null;
+      }
+      return player.server.getLevel(key);
    }
 }

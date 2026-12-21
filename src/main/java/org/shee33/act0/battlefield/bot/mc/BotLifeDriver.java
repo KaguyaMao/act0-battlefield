@@ -158,7 +158,7 @@ final class BotLifeDriver {
          }
       }
 
-      BattlefieldData.BaseSpawn base = BattlefieldData.get(context.match().level()).base(context.faction());
+      BattlefieldData.BaseSpawn base = context.match().data().base(context.faction());
       if (base != null) {
          this.addOption(options, context, RedeployPolicy.Kind.BASE, "", distance(goal, new Vec3(base.x(), base.y(), base.z())));
       }

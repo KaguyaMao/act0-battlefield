@@ -352,6 +352,58 @@ public final class BattlefieldData extends SavedData {
       this.setDirty();
    }
 
+   /** 深拷贝当前地图配置快照，用于在冻结配置与动态挂载的战斗/编辑维度之间同步数据。 */
+   public BattlefieldData copy() {
+      return load(this.save(new CompoundTag()));
+   }
+
+   /** 用来源配置完整覆盖当前维度的 BattlefieldData 并标脏。 */
+   public void copyFrom(BattlefieldData source) {
+      BattlefieldData cloned = source.copy();
+      this.points.clear();
+      this.points.putAll(cloned.points);
+      this.sectors.clear();
+      this.sectors.putAll(cloned.sectors);
+      this.alphaBase = cloned.alphaBase;
+      this.bravoBase = cloned.bravoBase;
+      this.area = cloned.area;
+      this.areaBoundary = cloned.areaBoundary;
+      this.areaPolygonCache = null;
+      this.presets.clear();
+      this.presets.putAll(cloned.presets);
+      this.mapName = cloned.mapName;
+      this.loadoutPresets.clear();
+      this.loadoutPresets.putAll(cloned.loadoutPresets);
+      this.tickets = cloned.tickets;
+      this.returnPoint = cloned.returnPoint;
+      this.factionNames = cloned.factionNames;
+      this.minPlayersToStart = cloned.minPlayersToStart;
+      this.maxPlayers = cloned.maxPlayers;
+      this.vanillaHudMode = cloned.vanillaHudMode;
+      this.pointZoneHud = cloned.pointZoneHud;
+      this.setDirty();
+   }
+
+   public Map<String, List<LoadoutPresetDef>> allLoadoutPresets() {
+      Map<String, List<LoadoutPresetDef>> copy = new LinkedHashMap<>();
+      for (Entry<String, List<LoadoutPresetDef>> e : this.loadoutPresets.entrySet()) {
+         copy.put(e.getKey(), List.copyOf(e.getValue()));
+      }
+
+      return copy;
+   }
+
+   public void putLoadoutPresets(Faction faction, SoldierClass soldierClass, List<LoadoutPresetDef> defs) {
+      String key = presetKey(faction, soldierClass);
+      if (defs == null || defs.isEmpty()) {
+         this.loadoutPresets.remove(key);
+      } else {
+         this.loadoutPresets.put(key, new ArrayList<>(defs));
+      }
+
+      this.setDirty();
+   }
+
    private static String presetKey(Faction faction, SoldierClass soldierClass) {
       return faction.name() + "#" + soldierClass.id();
    }

@@ -40,12 +40,10 @@ public final class LoadoutConfigService {
          mapName = mapNames.get(0);
       }
 
-      ServerLevel level = ArenaKey.levelFor(player.server, mapName);
-      if (level == null) {
+      BattlefieldData data = ArenaKey.dataFor(player.server, mapName, null);
+      if (data == null) {
          return LoadoutConfigDto.empty();
       }
-
-      BattlefieldData data = BattlefieldData.get(level);
       PlayerLoadoutStore.PlayerMapSelection sel = PlayerLoadoutStore.get(player.server).selection(player.getUUID(), mapName);
       List<FactionPresetsDto> factions = new ArrayList<>(Faction.values().length);
 

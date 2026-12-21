@@ -22,6 +22,7 @@ public final class Aew1Command {
       root.then(BreakthroughCommand.tree());
       LoadoutCommand.attachTo(root);
       FormationCommand.attachTo(root);
+      MapManageCommand.attachTo(root);
       dispatcher.register(root);
    }
 }
